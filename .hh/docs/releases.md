@@ -66,7 +66,8 @@ where upstream renames a field or reshapes data that the fork's own code still
 reads, the fork's lines merge untouched and fail only when run. So the check
 also reads the fork's changes, `git diff <release> hh-main` after the merge,
 against upstream's, `git diff <previous release> <release>`, for a name or shape
-upstream changed that the fork's lines still use, and adapts them in the merge.
+upstream changed that the fork's lines still use, and adapts them in the merge
+(diary decision 2026-11-30: a clean merge checked against upstream's changes).
 It then ships as `<release>.hh.1`.
 
 Commits taken from upstream between its releases are cherry-picked onto
