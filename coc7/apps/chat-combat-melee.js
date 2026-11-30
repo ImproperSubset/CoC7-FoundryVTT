@@ -521,15 +521,8 @@ export default class CoC7ChatCombatMelee {
    * @param {false|Array} allowed
    */
   static async _onRenderMessage (message, html, context, allowed) {
-    const isHeld = CoC7Utilities.isCardHeld(message)
     if (game.user.isGM || allowed) {
-      html.querySelectorAll('[data-action]').forEach((element) => {
-        if (isHeld && CoC7ChatCombatMelee.heldActions.includes(element.dataset.action)) {
-          element.disabled = true
-        } else if (game.user.isGM || allowed.includes(element.parentElement.dataset.actorUuid)) {
-          element.addEventListener('click', event => CoC7ChatCombatMelee._onClickEvent(event, message))
-        }
-      })
+      CoC7Utilities.activateCardActions(message, html, allowed, CoC7ChatCombatMelee.heldActions, event => CoC7ChatCombatMelee._onClickEvent(event, message))
     }
     if (game.user.isGM) {
       html.querySelectorAll('.change-actor').forEach((element) => {

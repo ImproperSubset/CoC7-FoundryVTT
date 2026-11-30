@@ -1,8 +1,5 @@
 # Plan
 
-- **New duplication**: `coc7/apps/chat-combat-melee.js:510-527` and
-  `coc7/apps/chat-combat-ranged.js:856-873`, a mainline set new since def0f082.
-  Remove it with `/hh-dedupe`, or keep it with the operator's agreement.
 - **Clean merges that break the fork**: issue 7. Add to `.hh/docs/releases.md`,
   under "Taking a new upstream release", that a merge can apply cleanly and
   still break the fork's code, such as a field upstream renamed that the fork's
