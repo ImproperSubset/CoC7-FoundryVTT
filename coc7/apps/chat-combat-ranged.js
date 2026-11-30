@@ -543,6 +543,17 @@ export default class CoC7ChatCombatRanged {
   }
 
   /**
+   * Add the prone target penalty back to a prone target that is no longer at point blank range
+   * @param {string} offset
+   */
+  #restoreProneTargetRanged (offset) {
+    if (this.#targets[offset].proneTarget === true && !this.#targets[offset].poolKeys.includes('proneTargetRanged')) {
+      this.#targets[offset].poolKeys.push('proneTargetRanged')
+      this.#targets[offset].poolKeys.sort()
+    }
+  }
+
+  /**
    * Click Event on dice roll
    * @param {ClickEvent} event
    * @param {Document} message
@@ -639,10 +650,7 @@ export default class CoC7ChatCombatRanged {
                   const index = check.#targets[offset].poolKeys.findIndex(k => k === 'pointBlankRange')
                   if (index > -1) {
                     check.#targets[offset].poolKeys.splice(index, 1)
-                    if (check.#targets[offset].proneTarget === true && !check.#targets[offset].poolKeys.includes('proneTargetRanged')) {
-                      check.#targets[offset].poolKeys.push('proneTargetRanged')
-                      check.#targets[offset].poolKeys.sort()
-                    }
+                    check.#restoreProneTargetRanged(offset)
                   }
                   const oldActive = check.#targets.findIndex(t => t.active)
                   if (oldActive > -1) {
@@ -700,10 +708,7 @@ export default class CoC7ChatCombatRanged {
                 check.#targets[offset].poolKeys.splice(index, 1)
                 if (set === 'pointBlankRange') {
                   check.#targets[offset].baseRange = true
-                  if (check.#targets[offset].proneTarget === true && !check.#targets[offset].poolKeys.includes('proneTargetRanged')) {
-                    check.#targets[offset].poolKeys.push('proneTargetRanged')
-                    check.#targets[offset].poolKeys.sort()
-                  }
+                  check.#restoreProneTargetRanged(offset)
                 }
               }
               check.updateMessage()
