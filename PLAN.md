@@ -1,13 +1,5 @@
 # Plan
 
-- **Clean merges that break the fork**: issue 7. Add to `.hh/docs/releases.md`,
-  under "Taking a new upstream release", that a merge can apply cleanly and
-  still break the fork's code, such as a field upstream renamed that the fork's
-  own code still reads, so after each merge the fork's uses of upstream's code
-  are checked, by `npm test` and by reading what the fork changed against
-  upstream's renames. Checked by reading the section; the issue is closed by the
-  commit.
-
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the
