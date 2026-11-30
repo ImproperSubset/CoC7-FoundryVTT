@@ -1,9 +1,9 @@
 import { documents } from './foundry-stubs.js'
+import { savedMeleeMessage } from './combat-cards.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatMelee from '../coc7/apps/chat-combat-melee.js'
 import CoC7ChatDropdown from '../coc7/apps/chat-dropdown.js'
-import CoC7DicePool from '../coc7/apps/dice-pool.js'
 
 const warnings = []
 globalThis.ui = {
@@ -39,27 +39,7 @@ async function respond (action, items, t) {
     buttons = options.buttons
   })
   warnings.length = 0
-  const message = {
-    id: 'message',
-    flags: {
-      CoC7: {
-        load: {
-          as: 'CoC7ChatCombatMelee',
-          attackerUuid: 'Actor.attacker',
-          checkRevealed: true,
-          dicePool: CoC7DicePool.newPool({}).toObject(),
-          isAutoSuccess: false,
-          isNoResponse: false,
-          itemUuid: '',
-          participant: CoC7ChatCombatMelee.participant.target,
-          poolKeys: [],
-          poolModifier: 0,
-          responded: false,
-          targetUuid: 'Actor.target'
-        }
-      }
-    }
-  }
+  const message = savedMeleeMessage({ participant: CoC7ChatCombatMelee.participant.target })
   await CoC7ChatCombatMelee._onClickEvent({ currentTarget: { dataset: { action } } }, message)
   return { buttons: buttons?.map(button => button.name), warnings: [...warnings] }
 }

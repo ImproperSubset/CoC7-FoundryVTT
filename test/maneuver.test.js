@@ -1,4 +1,5 @@
 import { documents, settings } from './foundry-stubs.js'
+import { savedMeleeMessage } from './combat-cards.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatMelee from '../coc7/apps/chat-combat-melee.js'
@@ -59,39 +60,6 @@ function item (kind) {
 }
 
 /**
- * Saved melee card message
- * @param {object} options
- * @param {integer} options.participant
- * @param {Array} options.poolKeys
- * @param {object} options.load extra saved values
- * @returns {object}
- */
-function message ({ participant, poolKeys = [], load = {} }) {
-  return {
-    id: 'message',
-    flags: {
-      CoC7: {
-        load: {
-          as: 'CoC7ChatCombatMelee',
-          attackerUuid: 'Actor.attacker',
-          checkRevealed: true,
-          dicePool: CoC7DicePool.newPool({}).toObject(),
-          isAutoSuccess: false,
-          isNoResponse: false,
-          itemUuid: 'Item.item',
-          participant,
-          poolKeys,
-          poolModifier: 0,
-          responded: false,
-          targetUuid: 'Actor.target',
-          ...load
-        }
-      }
-    }
-  }
-}
-
-/**
  * Load a melee card and return what it rolls with
  * @param {object} options
  * @param {number|null} options.attackerBuild
@@ -106,7 +74,7 @@ async function card ({ attackerBuild = 0, targetBuild = 0, response = false, kin
   documents['Actor.target'] = actor(targetBuild)
   documents['Item.item'] = item(kind)
   const participant = (response ? CoC7ChatCombatMelee.participant.target : CoC7ChatCombatMelee.participant.initiator)
-  const data = await (await CoC7ChatCombatMelee.loadFromMessage(message({ participant, poolKeys }))).getTemplateData()
+  const data = await (await CoC7ChatCombatMelee.loadFromMessage(savedMeleeMessage({ itemUuid: 'Item.item', participant, poolKeys }))).getTemplateData()
   return {
     buildTag: data.buildTag,
     difficulty: data.difficulty,
@@ -178,7 +146,7 @@ async function rolledDifficulty (participant, difficulty, t) {
   t.mock.method(CoC7Utilities, 'messageUpdatedWithRollThen', () => {})
   const action = (participant === CoC7ChatCombatMelee.participant.initiator ? 'attackerRoll' : 'targetRoll')
   const event = { currentTarget: { dataset: { action } }, target: { dataset: { skill: 'brawl' } } }
-  await CoC7ChatCombatMelee._onClickEvent(event, message({ participant, load: { difficulty, finalPoolModifier: 0 } }))
+  await CoC7ChatCombatMelee._onClickEvent(event, savedMeleeMessage({ itemUuid: 'Item.item', participant, difficulty, finalPoolModifier: 0 }))
   return rolled
 }
 

@@ -1,9 +1,5 @@
 # Plan
 
-- **New duplication**: `test/combat-cards.js:129-142`,
-  `test/maneuver.test.js:69-81` and
-  `test/melee-response-dropdown.test.js:42-54`, a test set new since def0f082.
-  Remove it with `/hh-dedupe`, or keep it with the operator's agreement.
 - **New duplication**: `test/chat-combat-ranged.test.js:60-78` and
   `test/combat-cards.js:160-178`, a test set new since def0f082. Remove it with
   `/hh-dedupe`, or keep it with the operator's agreement.
