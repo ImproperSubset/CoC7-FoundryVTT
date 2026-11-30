@@ -1,4 +1,5 @@
 import { documents, settings } from './foundry-stubs.js'
+import { savedRangedMessage } from './combat-cards.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatRanged from '../coc7/apps/chat-combat-ranged.js'
@@ -57,40 +58,16 @@ function weapon (shotgun) {
 async function target (shotgun, band, poolKeys = []) {
   documents['Actor.attacker'] = undefined
   documents['Item.weapon'] = weapon(shotgun)
-  const message = {
-    id: 'message',
-    flags: {
-      CoC7: {
-        load: {
-          as: 'CoC7ChatCombatRanged',
-          actorUuid: 'Actor.attacker',
-          aiming: false,
-          burst: false,
-          damage: [],
-          damageDealt: false,
-          damageRolled: false,
-          fullAuto: false,
-          itemUuid: 'Item.weapon',
-          multipleShots: false,
-          sceneUuid: '',
-          shots: [],
-          singleShot: true,
-          targets: [{
-            uuid: '',
-            extremeRange: band === 'extreme',
-            longRange: band === 'long',
-            outOfRange: false,
-            poolKeys,
-            poolModifier: 0
-          }],
-          totalBulletsFired: 0,
-          volleyMax: 0,
-          volleySize: 0,
-          weaponRolled: false
-        }
-      }
-    }
-  }
+  const message = savedRangedMessage({
+    targets: [{
+      uuid: '',
+      extremeRange: band === 'extreme',
+      longRange: band === 'long',
+      outOfRange: false,
+      poolKeys,
+      poolModifier: 0
+    }]
+  })
   const card = await CoC7ChatCombatRanged.loadFromMessage(message)
   const data = await card.getTemplateData()
   return {
