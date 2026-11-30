@@ -53,3 +53,44 @@ copies = [
   { file = "coc7/models/item/armor-sheet.js", text = "sha256:cb8ae7864da3ca9a25ee67725db896a65e5d723ff45ed0938f3a970bddf4a87d" },
   { file = "coc7/models/item/weapon-sheet.js", text = "sha256:8970e60b1d7eed8d22a5cfe1d687fcb5c5b8a15cdb9af64ad85190cc645b4588" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own updateMessage copies in its chat cards; every line is upstream's, so they are upstream's to change"
+copies = [
+  { file = "coc7/apps/chat-chase-obstacle.js", text = "sha256:fc9a9c32ef5f70dbda5bf0fb924cfb16d7c5baf26ae24a8d1fa2554447b49a46" },
+  { file = "coc7/apps/chat-combat-ranged.js", text = "sha256:feeecacb9559b942f02689ba6e3f09b70039187f656618f8d4300cc990562fee" },
+  { file = "coc7/apps/san-check-card.js", text = "sha256:451286f1dc5853e8e749e95f1fa78bf6b0b5dd26a69873073a3ffd3fba21b856" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own updateMessage copies in its chat cards; the match runs over three of the fork's closing braces in the melee card, but the copy is upstream's"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:878a3cc27826b3841a077095d5e666be17950e1e36d6d03717ea1753880daf41" },
+  { file = "coc7/apps/chat-combined-message.js", text = "sha256:878a3cc27826b3841a077095d5e666be17950e1e36d6d03717ea1753880daf41" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's untranslated English Pulp Luck keys in ko.json; the language files are upstream's"
+copies = [
+  { file = "static/lang/en.json", text = "sha256:cd3f8069ac633bbe05a4f455a94898dc0d36130e406abcbfad524d4b102aef25" },
+  { file = "static/lang/ko.json", text = "sha256:2c1eab56c598a5aacfe3455c50d47557e3ec9dabec3a0e2861117f1f6f30d482" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the fork's importer file picker copies upstream's Dhole's House picker; a shared helper would rewrite upstream's lines and conflict at every merge"
+copies = [
+  { file = "coc7/apps/actor-importer-dialog.js", text = "sha256:19dcc81566effb7fedced51e1697360fc27d0d46ccbc5a864960dce1c89bb4f4" },
+  { file = "coc7/apps/actor-importer-dialog.js", text = "sha256:42a3b8b9b6ba03cc3c64663eb609d22ecccbffc292be1468eb1dbaf0f127c83c" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the fork's three-line impossible difficulty guard inside upstream's melee roll code; a method for it saves no lines and adds a name to upstream's class"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:c2a3904218855e605195a251c2108517b5d2c6a2fa9c21dfb5146dbc841f3e08" },
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:1e0d44e06f7a938ab1f3089ddf93c8b828e842e5db331606212c647f1ff3dd21" },
+]
