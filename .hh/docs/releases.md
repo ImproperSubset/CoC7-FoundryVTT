@@ -61,7 +61,13 @@ the merge leaves it as it was: after the merge, run `npm install` to bring it in
 line with upstream's `package.json`, and commit it with the merge (diary
 decision 2026-11-16: releases built from the tracked lock file). The merge is
 checked by the fork's own tests, `npm test`, and by `npm run eslint` and a
-build. It then ships as `<release>.hh.1`.
+build. A merge that applies without a conflict can still break the fork's code:
+where upstream renames a field or reshapes data that the fork's own code still
+reads, the fork's lines merge untouched and fail only when run. So the check
+also reads the fork's changes, `git diff <release> hh-main` after the merge,
+against upstream's, `git diff <previous release> <release>`, for a name or shape
+upstream changed that the fork's lines still use, and adapts them in the merge.
+It then ships as `<release>.hh.1`.
 
 Commits taken from upstream between its releases are cherry-picked onto
 `hh-main` and ship as the next `.hh.<build>` release; the next release's merge
