@@ -1,0 +1,90 @@
+import { documents, settings } from './foundry-stubs.js'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
+
+settings.displayActorOnCard = false
+
+const ARMOR_ABSORBS = 'CoC7.ArmorAbsorbsDamage'
+
+/**
+ * Create a damage card message for a 1D3 bite that adds a damage bonus of -2, already rolled
+ * @param {object} options
+ * @param {int} options.total            The rolled total
+ * @param {string} options.targetArmor   The armor on the card
+ * @param {boolean} options.ignoreArmor  Whether the card ignores armor
+ * @param {boolean} options.hasTarget    Whether the card has a target
+ * @param {boolean} options.isDamageInflicted Whether the damage was already inflicted
+ * @returns {object}
+ */
+function message ({ total, targetArmor = '0', ignoreArmor = false, hasTarget = true, isDamageInflicted = false }) {
+  documents['Actor.attacker'] = { isToken: false, img: '', name: 'Attacker', uuid: 'Actor.attacker', system: { attribs: { db: { value: '-2' } } } }
+  documents['Item.bite'] = { name: 'Bite', img: '', uuid: 'Item.bite', system: { description: { value: '' }, properties: { addb: true, ahdb: false, spcl: false }, range: { normal: { damage: '1D3' } } } }
+  documents['Actor.target'] = { isToken: false, img: '', name: 'Target', uuid: 'Actor.target', dealt: [], dealDamage (amount, options) { this.dealt.push({ amount, options }) } }
+  return {
+    id: 'message',
+    rolls: [{ total, render: async () => '<div class="dice-roll"></div>' }],
+    flags: {
+      CoC7: {
+        load: {
+          as: 'CoC7ChatDamage',
+          attackerUuid: 'Actor.attacker',
+          cardOpen: true,
+          damageRange: 'normal',
+          ignoreArmor,
+          isCritical: false,
+          isDamageInflicted,
+          isImpale: false,
+          itemUuid: 'Item.bite',
+          resultText: '',
+          rollDamage: true,
+          targetArmor,
+          targetUuid: (hasTarget ? 'Actor.target' : undefined)
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The damage figure the card shows: the total, the Inflict pain button, or the damage inflicted
+ * @param {object} options see message
+ * @returns {string|int}
+ */
+async function cardDamage (options) {
+  const check = await CoC7ChatDamage.loadFromMessage(message(options))
+  return (await check.getTemplateData()).inflictDamageText
+}
+
+test('a roll below zero shows 0 damage, not the negative total, whether armor is counted or ignored', async () => {
+  assert.equal(await cardDamage({ total: -1, hasTarget: false }), 0)
+  assert.equal(await cardDamage({ total: -1, targetArmor: '0' }), 0)
+  assert.equal(await cardDamage({ total: -1, ignoreArmor: true }), 0)
+  assert.equal(await cardDamage({ total: -1, ignoreArmor: true, isDamageInflicted: true }), 0)
+})
+
+test('armor is said to absorb the damage only where armor brought the total to zero or less', async () => {
+  assert.equal(await cardDamage({ total: -1, targetArmor: '2' }), 0)
+  assert.equal(await cardDamage({ total: 0, targetArmor: '0' }), 0)
+  assert.equal(await cardDamage({ total: 2, targetArmor: '2' }), ARMOR_ABSORBS)
+  assert.equal(await cardDamage({ total: 2, targetArmor: '3' }), ARMOR_ABSORBS)
+})
+
+test('damage above zero still shows the total less any armor counted', async () => {
+  assert.equal(await cardDamage({ total: 3, targetArmor: '1' }), 2)
+  assert.equal(await cardDamage({ total: 3, targetArmor: '1', ignoreArmor: true }), 3)
+  assert.equal(await cardDamage({ total: 3, hasTarget: false }), 3)
+})
+
+test('Inflict pain on a roll below zero with armor ignored deals 0 and the card reads 0 inflicted', async (t) => {
+  const card = message({ total: -1, ignoreArmor: true })
+  let updated
+  t.mock.method(CoC7ChatDamage.prototype, 'updateMessage', function () {
+    updated = this
+  })
+  await CoC7ChatDamage._onClickEvent({ currentTarget: { dataset: { action: 'dealDamage' } } }, card)
+  assert.deepEqual(documents['Actor.target'].dealt, [{ amount: 0, options: { ignoreArmor: true } }])
+  const data = await updated.getTemplateData()
+  assert.equal(data.isDamageInflicted, true)
+  assert.equal(data.inflictDamageText, 0)
+})
