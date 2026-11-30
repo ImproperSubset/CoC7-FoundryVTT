@@ -390,7 +390,7 @@ export default class CoC7ChatDamage {
   }
 
   /**
-   * Work out rolled damage minus armor
+   * Work out rolled damage minus armor, a negative damage bonus can take the roll below zero but no less than zero damage is inflicted
    * @returns {string|int}
    */
   async #inflictDamageText () {
@@ -409,13 +409,13 @@ export default class CoC7ChatDamage {
       }
       const armor = parseInt(this.#targetArmor, 10)
       if (!isNaN(armor)) {
+        if (value > 0 && value - armor <= 0) {
+          return game.i18n.localize('CoC7.ArmorAbsorbsDamage')
+        }
         value = value - armor
       }
-      if (value <= 0) {
-        return game.i18n.localize('CoC7.ArmorAbsorbsDamage')
-      }
     }
-    return value
+    return Math.max(value, 0)
   }
 
   /**
