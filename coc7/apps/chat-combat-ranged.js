@@ -867,15 +867,8 @@ export default class CoC7ChatCombatRanged {
    * @param {false|Array} allowed
    */
   static async _onRenderMessage (message, html, context, allowed) {
-    const isHeld = CoC7Utilities.isCardHeld(message)
     if (game.user.isGM || allowed) {
-      html.querySelectorAll('[data-action]').forEach((element) => {
-        if (isHeld && CoC7ChatCombatRanged.heldActions.includes(element.dataset.action)) {
-          element.disabled = true
-        } else if (game.user.isGM || allowed.includes(element.parentElement.dataset.actorUuid)) {
-          element.addEventListener('click', event => CoC7ChatCombatRanged._onClickEvent(event, message))
-        }
-      })
+      CoC7Utilities.activateCardActions(message, html, allowed, CoC7ChatCombatRanged.heldActions, event => CoC7ChatCombatRanged._onClickEvent(event, message))
       html.querySelectorAll('.switch-target').forEach((element) => {
         if (game.user.isGM || allowed.includes(element.dataset.actorUuid)) {
           element.addEventListener('click', async event => CoC7ChatCombatRanged._onSwitchTargetEvent(event))

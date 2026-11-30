@@ -860,6 +860,25 @@ export default class CoC7Utilities {
   }
 
   /**
+   * Listen to the clicks on a combat card's action buttons the current user may use, and disable those held from them (diary decision 2026-11-16: combat cards held for the Keeper)
+   * @param {documents.ChatMessage} message
+   * @param {HTMLElement} html
+   * @param {false|Array} allowed
+   * @param {Array} heldActions actions disabled while the card is held
+   * @param {Function} onClick
+   */
+  static activateCardActions (message, html, allowed, heldActions, onClick) {
+    const isHeld = CoC7Utilities.isCardHeld(message)
+    html.querySelectorAll('[data-action]').forEach((element) => {
+      if (isHeld && heldActions.includes(element.dataset.action)) {
+        element.disabled = true
+      } else if (game.user.isGM || allowed.includes(element.parentElement.dataset.actorUuid)) {
+        element.addEventListener('click', onClick)
+      }
+    })
+  }
+
+  /**
    * Add Item summary to HTML Element
    * @param {HtmlElement} div
    * @param {object|Document} item
