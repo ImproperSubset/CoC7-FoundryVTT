@@ -13,6 +13,13 @@ disable-model-invocation: true
 Works in the current project, which keeps a diary in `diary/` (format in the
 `diary` rule). Nothing here waits for the operator's review.
 
+Only the operator invokes this skill. A session runs it through
+`/hh-wrap-supervised` instead, which reads this file, where its advisor
+supervising it asks for a wrap, where the operator asks it to wrap in any words,
+a standing instruction included, and for an advisor's own wrap (diary decision
+2026-11-30: hh-wrap-supervised run on the operator's word and for an advisor's
+own wrap).
+
 ## 1. Find this session's changes
 
 - The current diary file is today's, `diary/<today's date>.md`, created if it

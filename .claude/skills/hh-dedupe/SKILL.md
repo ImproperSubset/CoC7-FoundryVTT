@@ -55,6 +55,22 @@ the end of two functions that do different things, is left and reported.
   jscpd skills and their `npx skills add` lines do not apply: `/hh-rules` pins
   the two skills a project uses. An extracted function goes in a module its
   callers already import from, where there is one, before a new utility file.
+
+  In a fork, a project with an `upstream` remote, a set is removed only where
+  the removal deletes or rewrites no line of upstream's, so the fork's merge of
+  upstream's next release meets no more of upstream's lines changed than before.
+  Whose lines a copy's are is told by
+  `git blame -s <base>..HEAD -L <start>,<end> -- <file>`, run over each copy's
+  range, with `<base>` the commit `.hh/shared/hh-upstream-base` prints, where
+  the fork last met upstream: a line marked `^` is upstream's. Where the fork's
+  own lines can become a call with no line of upstream's rewritten, the set is
+  removed. Where a shared helper would take upstream's lines with it, such as a
+  loop of upstream's that the fork's lines sit inside, the set is kept and
+  recorded as below, its reason saying the removal would rewrite upstream's
+  lines. A set in the fork's own test files is fixed as any test set is (diary
+  decision 2026-11-30: a fork's copy removed only where no line of upstream's
+  changes).
+
 - **test**: use the test framework's own tools, which the rules pack's rule
   names; read it by its path, `.claude/rules/<pack>.md`, since it loads only
   once a file it covers is read: repeated setup becomes a fixture or setup hook
@@ -69,11 +85,13 @@ the end of two functions that do different things, is left and reported.
   that repeats only part of it is left. Where the new helper generalises an
   earlier one, rebuild the earlier one on it, so the copied code is written
   once. Repetition in tests is never skipped as boilerplate.
+
 - **test-and-mainline**: a test copies the project's own code, usually to work
   out its expected value the way the code does, so it cannot catch a bug in that
   logic. Change the test to state the expected value as a literal, or to check a
   property the result must have. If the copy is not computing an expected value,
   show the operator the set and ask.
+
 - **prose**: Markdown or text, usually docs that repeat each other, which drift
   apart once one copy changes. Show the operator the set and ask. The diary is
   not measured, since it is append-only.

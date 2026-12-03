@@ -13,8 +13,9 @@ As git's merge driver, named by `diary/*.md merge=hh-diary` in
 
     git config merge.hh-diary.driver '.hh/shared/hh-diary-merge %O %A %B %P'
 
-which bin/hh-background and bin/hh-advise run at every launch (diary decision
-2026-11-25: the diary driver's config set by the launch scripts), it reads
+which bin/hh-diary-driver runs for bin/hh-background and bin/hh-advise at
+every launch (diary decision 2026-11-25: the diary driver's config set by the
+launch scripts), it reads
 the common ancestor's file (%O), the current branch's (%A) and the merged
 branch's (%B). Where the ancestor's text begins both sides, it writes
 %B whole and then the lines %A added, with one blank line between, into %A,

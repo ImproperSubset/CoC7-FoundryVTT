@@ -2,12 +2,12 @@
   "lockfileVersion": 1,
   "sources": {
     "impropersubset/hh-rules": {
-      "requestedRef": "v0.32.0",
-      "resolvedRef": "15600864f8c4d6241a7be1b3d87582ecd1ff00b4",
-      "resolvedAt": "2026-11-28T01:10:35.788Z",
+      "requestedRef": "v0.33.0",
+      "resolvedRef": "94fea455760209bd94bd1ac7f093417e05864953",
+      "resolvedAt": "2026-12-03T02:19:55.613Z",
       "skills": {
         "hh-dedupe": {
-          "integrity": "sha256-2713533664e7e0f6bca5730c06c707c5137300d7c28f4934bd5719b7b9e78215"
+          "integrity": "sha256-db3a864d784299036826ec57f6f99c9f19d5a2e67aa6a1274d2d485383f80444"
         },
         "hh-drift": {
           "integrity": "sha256-bf7e4ed8c04a92a37c42171038b19e39de99f2495bac389963d94966a9132e34"
@@ -16,7 +16,7 @@
           "integrity": "sha256-9210576e815bd1d1626d18bd26d65c75aa54c697e78b0825c80e6f109d7eb0a8"
         },
         "hh-wrap": {
-          "integrity": "sha256-e71d7151e2e91269f4692a53f49097a1749ebebb6ab79d5f4f5ca957058690e9"
+          "integrity": "sha256-1b42be8e75f0463549c35fa44fe49d571e353c85c898027c95ce97e0cda2dba4"
         }
       },
       "skillSelection": [
@@ -34,13 +34,13 @@
           "integrity": "sha256-eff6bde595a3c3cdd8cd684beaaa8b568c70bcf4f43079a197ea1de94bf80979"
         },
         "principles": {
-          "integrity": "sha256-690303843b30fb0fd1b9be2fb41691756a28289769a222a54bd503c800c9a9dc"
+          "integrity": "sha256-6aba0f879307113ee005a1a7dd5f245cc5b1389ba8541c57f77e66e5794eedea"
         },
         "rule-load-test": {
           "integrity": "sha256-3f7e65befe053dd9e8c46dcafdc631e04d04851cb9f5f7ec76477507b0affd38"
         },
         "sandbox": {
-          "integrity": "sha256-21d2f27c90bf3475b33f791ce4d15365b169ed3370dbcd12e3d869bd8d100e4b"
+          "integrity": "sha256-4bae55b42ebbb4053217f2a495c2d97f69778b15d3c72c9bc05fb280b374211b"
         },
         "zsh": {
           "integrity": "sha256-05dd64b8db695fe62ff1e6d54e2556dfb8be24503f15db2f718b1e776916e265"
@@ -67,7 +67,7 @@
     "kucherenko/jscpd": {
       "requestedRef": "v5.4.1",
       "resolvedRef": "095d6ca33e9f291c144bb05ef653b2bfdc3c1453",
-      "resolvedAt": "2026-11-28T01:10:36.509Z",
+      "resolvedAt": "2026-12-03T02:19:56.344Z",
       "skills": {
         "dry-refactoring": {
           "integrity": "sha256-74527e92b67366feb4add0c167c502d5d8d0c405a784daf4e24c4f7d73fda119"
