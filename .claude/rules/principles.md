@@ -127,15 +127,34 @@ How Claude and the operator work together on this project.
 - A session writes its temporary files in its own scratchpad, the folder Claude
   Code names for it, or, where none is named, under a name only it uses, such as
   one `mktemp` makes. Where the named scratchpad cannot be written, the session
-  makes a folder with `mktemp -d` and uses it for the rest of the session.
-  `$TMPDIR` is one folder shared by every session on the machine, so a file at a
-  fixed name there may be another session's, and reading it into a commit, a
-  pull request or a message publishes that session's work; a cache of downloaded
-  packages that runs share on purpose, holding nothing a session wrote and read
-  into none of those, may keep a fixed name there (diary decision 2026-11-24:
-  temporary files a session's own) (diary decision 2026-11-27: package caches at
-  fixed names in TMPDIR) (diary decision 2026-11-27: a `mktemp -d` folder where
-  the scratchpad cannot be written).
+  makes a folder and uses it for the rest of the session. A background session,
+  whose `$CLAUDE_JOB_DIR` names a folder of eight lowercase hexadecimal
+  characters, its short id, makes it with
+  `mktemp -d "$TMPDIR/hh-job-$(basename "$CLAUDE_JOB_DIR").XXXXXX"`, a name
+  hh-rules' scripts find to remove the folder once the session is ended; any
+  other session makes it with `mktemp -d`, and nothing removes it (diary
+  decision 2026-12-01: a background session's temporary folder named by its id
+  and removed when the session is ended). `$TMPDIR` is one folder shared by
+  every session on the machine, so a file at a fixed name there may be another
+  session's, and reading it into a commit, a pull request or a message publishes
+  that session's work; a cache of downloaded packages that runs share on
+  purpose, holding nothing a session wrote and read into none of those, may keep
+  a fixed name there (diary decision 2026-11-24: temporary files a session's
+  own) (diary decision 2026-11-27: package caches at fixed names in TMPDIR)
+  (diary decision 2026-11-27: a `mktemp -d` folder where the scratchpad cannot
+  be written). The volume `$TMPDIR` is on can fill: commands then answer
+  `Disk quota exceeded` or `No space left on device`, or show no output where
+  they should, and the scratchpad cannot be written, nor a `mktemp -d` folder,
+  which is on the same volume. The session then tells the operator at once, or
+  the hh-advise session it reports to, since every session on the machine is
+  stopped by it, and removes nothing there but its own folders. To finish what
+  it has in hand, it makes a folder under its working directory, runs each
+  command that writes temporary files with `TMPDIR` set to that folder, sends
+  the command's output and exit status to a file there, and reads the file with
+  the Read tool. That folder is never staged, so `git add -A` and `git add .`
+  are not run while it is there, and it is removed before the wrap and before
+  the session ends (diary decision 2026-12-02: what a session does when the
+  temporary volume is full).
 - A request to another Claude that applies a rule quotes the rule and states its
   whole scope. A narrower list of cases in the request is read as the scope, and
   the cases it leaves out are missed (diary decision 2026-11-01: requests to
@@ -416,15 +435,32 @@ How Claude and the operator work together on this project.
   operator's GitHub login is not masked, so this rule does not reach a command
   that uses it, such as `gh` or `git` (diary decision 2026-11-21: secrets masked
   by the sandbox, the gh login excepted).
-- The credential files a session has no use for are denied to it, not masked: a
+- The operator's credential files are denied to a session, not masked: a
   `permissions.deny` list in the project's `.claude/settings.json`, and the same
-  list in the user settings, refuses a read of `~/.ssh`, `~/.aws/credentials`,
+  list in the user settings, refuses a read of `~/.ssh`, the whole of `~/.aws`,
   `~/.gnupg`, `~/.netrc` and `~/.claude/.credentials.json` by Claude's file
   tools, and in a Bash command a redirection from one or a file command Claude
   Code recognizes that names one, such as `cat`, `head`, `tail`, `sed` and
   `tee`. It does not refuse another program that reads one, such as `ssh-keygen`
   or `tar`, nor writing to them (diary decision 2026-11-20: credential deny
-  rules in project and user settings).
+  rules in project and user settings) (diary decision 2026-12-02: a session's
+  AWS access a narrow role's credentials file, with ~/.aws denied).
+- A session uses AWS only in sandboxed commands, naming the profile its
+  project's `CLAUDE.md` records the operator's agreement to, a role limited to
+  the job, with the temporary credentials the operator or its hh-advise session
+  wrote for that profile with `~/git/hh-rules/bin/hh-aws-session`, outside the
+  sandbox, into the folder the user settings' `env` names to the AWS tools. It
+  never uses the operator's sign-in in `~/.aws`, and runs no AWS command outside
+  the sandbox, where a command reads that sign-in whole; a client session never
+  runs `hh-aws-session` itself. Where a command answers that the credentials are
+  missing or expired, the session tells its hh-advise session, or the operator
+  where it has none, and goes on with what needs no AWS; `aws sso login` is the
+  operator's. This is a rule: the sandbox holds a sandboxed command to it, and
+  nothing holds a command run outside the sandbox. On a machine whose user
+  settings do not yet hold the two variables hh-rules' `.hh/docs/machine.md`
+  gives, a project's sessions use AWS as the project's own `CLAUDE.md` has it,
+  under its narrow profile (diary decision 2026-12-02: a session's AWS access a
+  narrow role's credentials file, with ~/.aws denied).
 - A secret a session can read unmasked, found in any file, variable or log, is
   raised with the operator at once, with its location and what uses it, and
   settled with them: retired if nothing uses it, otherwise blocked or masked in
@@ -507,7 +543,19 @@ How Claude and the operator work together on this project.
   operator has not asked for, supervising or not, and passes nothing on; a
   release the operator has asked for, or asked hh-advise to make, goes ahead as
   asked (diary decision 2026-11-24: releases made only when the operator asks,
-  none asked about or awaited).
+  none asked about or awaited). Before it is made, whoever makes it, the
+  hh-advise session included, reads everything it carries since the last
+  release, such as the commits since that release's tag, or the whole project
+  where there is none, and tells the operator in plain words what it carries. A
+  release asked for without saying what it is for covers all of that, and goes
+  ahead at once. One asked for to ship a named change goes ahead at once where
+  it carries nothing else; where it carries more, the session says what beyond
+  that change, and the release is not made until the operator says to go on.
+  Only the operator gives that word: a supervising hh-advise session's does not
+  stand for it. A session with no operator at its window tells the operator
+  through the hh-advise session it reports to. Telling what an asked-for release
+  carries is not asking about making one (diary decision 2026-12-02: what a
+  release carries read and told before it is made).
 - Pushed is published. Anything wrong in pushed commits is fixed by a new
   commit; rewriting pushed history does not remove it, because clones, forks and
   caches keep the old commits. A pushed secret is revoked or rotated at once,

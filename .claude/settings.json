@@ -26,7 +26,7 @@
   "permissions": {
     "deny": [
       "Read(~/.ssh/**)",
-      "Read(~/.aws/credentials)",
+      "Read(~/.aws/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.netrc)",
       "Read(~/.claude/.credentials.json)"
