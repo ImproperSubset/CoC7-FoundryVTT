@@ -13,6 +13,17 @@ disable-model-invocation: true
 Works in the current project, which keeps a diary in `diary/` (format in the
 `diary` rule). Nothing here waits for the operator's review.
 
+The diary, the plan, the docs and every other tracked file the wrap writes or
+changes are written with the Write and Edit tools, never with a shell command
+such as `cat >>`, `sed -i` or `echo >`, so the format hook runs on them (diary
+decision 2026-12-03: tracked files written with the edit tools, a formatter's
+change staged again). Each command a step acts on, the formatter run, the commit
+and the push check among them, gets a Bash call to itself, its output read
+whole, never cut by `| tail` or `| head`, whose status would stand in for the
+command's; the next step's command waits for a later response, once that result
+has been read (diary decision 2026-12-03: a relied-on command seen before what
+depends on it).
+
 Only the operator invokes this skill. A session runs it through
 `/hh-wrap-supervised` instead, which reads this file, where its advisor
 supervising it asks for a wrap, where the operator asks it to wrap in any words,
@@ -61,7 +72,8 @@ own wrap).
   was tried and failed, problems found, test results and numbers worth keeping.
   History and statistics that would tempt a doc edit go here. The entry records
   what was done: it names no next task, nothing owed and no change proposed,
-  which go in the plan in sections 4 and 5.
+  which sections 4 and 5 settle, putting in the plan only what they leave for
+  the operator.
 - Append one `CC_DIARY_DECISION` entry per decision about work done or a rule
   now in force, with the options considered and why each rejected one was
   rejected. A decision that reverses one still in force carries `Replaces`, or
@@ -69,10 +81,10 @@ own wrap).
   the old decision is not enough.
 - An agreed design for work not yet done gets no entry: it belongs in its plan
   task, each choice in it a provisional decision, `- CC_PLAN_DECISION: <topic>`
-  nested under the task in the form the principles give. One the task does not
-  hold yet is a loose end for section 5 (diary decision 2026-11-12: what is true
-  and what is planned) (diary decision 2026-11-13: provisional decisions in the
-  plan, and what the wrap fixes there).
+  nested under the task in the form the `diary` rule gives. One the task does
+  not hold yet is a loose end for section 5 (diary decision 2026-11-12: what is
+  true and what is planned) (diary decision 2026-11-13: provisional decisions in
+  the plan, and what the wrap fixes there).
 
 ## 3. Clean the docs
 
@@ -81,11 +93,16 @@ own wrap).
   `rulesync.lock` lists as `resolvedRuleNames` and under `skills`, and comments
   in changed code), find history: dates, counts that will go stale,
   "previously", "used to", "was changed", and accounts of how something came to
-  be. A figure in a reference file on outside work, pinned to the version it was
-  read at, is not history and stays (diary decision 2026-11-24: dated figures
-  kept in a reference file on outside work).
+  be. A reference file under `.hh/docs/` on outside work, such as a study of
+  another project or a survey of tools, keeps the dates, counts and versions it
+  read, each pinned to the version or commit it was read at, since a figure
+  about one version does not go stale and the file's findings rest on it: such a
+  figure is not history and stays (diary decision 2026-11-24: dated figures kept
+  in a reference file on outside work).
 - Rewrite each so it states what is. Move any history worth keeping into the
-  diary entry. A reason that prevents a future edit stays.
+  diary entry. A reason that marks where the rule stops or prevents a future
+  edit stays (diary decision 2026-12-03: a reason kept where it marks where the
+  rule stops or prevents a future edit).
 - In the same lines, find what is not yet true: a TODO or an intended behaviour
   in a comment, a doc line describing what is not built. Each is a finding left
   for the operator in section 4, proposing that it move to the plan (diary
@@ -136,16 +153,21 @@ section says.
   in the plan, and what the wrap fixes there).
 
 - Read the whole plan against the form the principles give it: one list of tasks
-  in order, the next first, and unscheduled work under `## Later`. Report as a
-  finding each passage that is not a task, such as a decision or its reason,
-  reference, history, a record of what was done, or a rule already in force,
-  naming where it belongs (the docs and the diary, a `.hh/docs/` file, or the
-  diary), and each task outside the list or `## Later`. A choice in a task's
-  design not written as a provisional decision is a finding too. A provisional
-  decision whose work is done, by commits this check names, belongs in the
-  diary, and is moved below. Nothing else is moved here (diary decision
-  2026-11-05: the plan as an ordered task list) (diary decision 2026-11-13:
-  provisional decisions in the plan, and what the wrap fixes there).
+  in order, the next first, then tasks waiting on a trigger under `## Waiting`,
+  and unscheduled work under `## Later`. Report as a finding each passage that
+  is not a task, such as a decision or its reason, reference, history, a record
+  of what was done, or a rule already in force, naming where it belongs (the
+  docs and the diary, a `.hh/docs/` file, or the diary), and each task outside
+  the list, `## Waiting` or `## Later`. A task under `## Waiting` whose text
+  does not open with `Trigger:`, or whose trigger names no event that the
+  operator or an hh-advise session could tell has happened, is a finding too,
+  since a waiting task nothing can release is never taken up again (diary
+  decision 2026-12-03: a plan's Waiting section, each task with its trigger). A
+  choice in a task's design not written as a provisional decision is a finding
+  too. A provisional decision whose work is done, by commits this check names,
+  belongs in the diary, and is moved below. Nothing else is moved here (diary
+  decision 2026-11-05: the plan as an ordered task list) (diary decision
+  2026-11-13: provisional decisions in the plan, and what the wrap fixes there).
 
 - List each exception to a check added since the base that cites no diary
   decision, since an exception needs the operator's agreement and the diary is
@@ -181,9 +203,8 @@ section says.
     rule says;
   - a plan item finished in every part, by commits named: removed from the plan;
   - a provisional decision whose work is done, by commits named: moved into the
-    diary as a decision entry, its heading in place of the marker and those
-    commits as its `Commits`, and removed from the plan; whether a doc then
-    carries it is checked with the rest by `--carried` (diary decision
+    diary as the `diary` rule says, those commits as its `Commits`; whether a
+    doc then carries it is checked with the rest by `--carried` (diary decision
     2026-11-13: provisional decisions in the plan, and what the wrap fixes
     there).
 
@@ -237,15 +258,15 @@ section says.
   ```
 
 - A client, a session in a worktree of its own that works with an advisor
-  through `/hh-connect`, adds its own `Wrap finding` and `Loose end` lines as
-  this skill asks, and changes no other session's task, since another session
+  through `/hh-connect`, adds its own `Wrap finding` lines and `## Later` tasks
+  as this skill asks, and changes no other session's task, since another session
   may be changing it: a finding that belongs to another task goes in its report
   to the advisor, not into that task, and the summary entry says so, as does an
   answer of hh-advise's that changes another task. A session on the project's
   checkout adds it to the task as above (diary decision 2026-11-23: the wrap
   resolves its findings where hh-advise can answer).
 
-## 5. Put the session's loose ends in the plan
+## 5. Decide the session's loose ends
 
 - Go back over the whole session, this conversation and the messages from other
   sessions, for what it leaves undone:
@@ -264,19 +285,22 @@ section says.
     not yet sent).
 
 - Where hh-advise answers for the operator, each goes to it with section 4's
-  findings and is done as it answers, as section 4 says. Each other goes into
-  the plan, with no agreement asked: one that belongs to a task already there is
-  added to that task, saying what is to be done; any other is a line of its own
-  beside the `Wrap finding` lines. A client's loose end that belongs to another
-  task goes in its report to the advisor instead, as section 4 says of a
-  finding. The commit that settles it removes it.
+  findings and is done as it answers, as section 4 says, and what its answer
+  leaves for the operator goes under `## Later` as below. Otherwise decide each,
+  with no agreement asked, wherever a reasonable decision can be made, and do
+  what the decision calls for in the wrap: finish it where it is small, add what
+  is to be done to the task it belongs to, or say in the report why nothing is
+  owed. One that, after careful thought, cannot be settled without the
+  operator's answer goes under `## Later` as a task of its own, led by a short
+  name in bold, holding what is undone, who it is owed to or waits on, and the
+  question that settles it. No line for it goes at the top of the plan, since
+  the top of the plan is the next task. A client's loose end that belongs to
+  another task goes in its report to the advisor instead, as section 4 says of a
+  finding (diary decision 2026-12-03: a wrap's loose ends and moot tasks
+  decided, or put under Later).
 
-  ```markdown
-  - **Loose end**: <what is undone, who it is owed to or waits on, and what
-    settles it>.
-  ```
-
-- Say in the report how many went into the plan, and where.
+- Say in the report each loose end, what was decided and done, and each put
+  under `## Later`.
 
 ## 6. Record the metrics
 
@@ -326,19 +350,23 @@ section says.
   another branch is not taken for the last: the last line
   `git grep -n '^Tests set aside:' <base> -- diary/` prints gives its file and
   line, and the tests listed under it are read there with
-  `git show <base>:<file>`. Each entry on this wrap's list that it does not
-  hold, or holds fewer times, is a finding, left for the operator as section 4
-  says and put in the plan the same way, or decided by hh-advise where it
-  answers, unless a line in the plan already holds it; an entry the last list
-  holds as often was raised before, and is listed again but not raised, so a
-  test the operator agreed to keep is raised once. A test set aside is never
-  changed here unless hh-advise's answer says so: whether it is fixed, deleted
-  or kept as it is, is the operator's to decide, or hh-advise's where it
-  answers. Where such a pack's line is missing, or `hh-metrics` failed, the
-  report says the tests set aside were not counted, and the entry has no
-  `Tests set aside:` line (diary decision 2026-11-24: tests set aside counted by
-  the test runner, each listed by name) (diary decision 2026-11-23: the wrap
-  resolves its findings where hh-advise can answer).
+  `git show <base>:<file>`. Where that `git grep` prints nothing and its result
+  shows no `Exit code` line, the diary holds no earlier list, and every entry is
+  compared with an empty one; where it shows an `Exit code` line, it failed, and
+  the report says the list was not compared, with its error (diary decision
+  2026-12-03: the exit status line as Claude Code shows it). Each entry on this
+  wrap's list that it does not hold, or holds fewer times, is a finding, left
+  for the operator as section 4 says and put in the plan the same way, or
+  decided by hh-advise where it answers, unless a line in the plan already holds
+  it; an entry the last list holds as often was raised before, and is listed
+  again but not raised, so a test the operator agreed to keep is raised once. A
+  test set aside is never changed here unless hh-advise's answer says so:
+  whether it is fixed, deleted or kept as it is, is the operator's to decide, or
+  hh-advise's where it answers. Where such a pack's line is missing, or
+  `hh-metrics` failed, the report says the tests set aside were not counted, and
+  the entry has no `Tests set aside:` line (diary decision 2026-11-24: tests set
+  aside counted by the test runner, each listed by name) (diary decision
+  2026-11-23: the wrap resolves its findings where hh-advise can answer).
 
 - List the duplication new since step 1's base: `.hh/shared/hh-clones` in a
   project, or `bin/hh-clones` in hh-rules itself, with `--since <base>` and the
@@ -352,13 +380,13 @@ section says.
   with hh-advise's agreement standing for the operator's (diary decision
   2026-11-23: new duplication in the plan, or decided by hh-advise). Otherwise,
   for each set it lists, add a line at the top of the plan's list of work, below
-  any `Wrap finding` and `Loose end` lines and above every other item, with no
-  agreement asked, since the commit check never fails on a copy and a new one
-  otherwise goes unseen. An earlier wrap's lines stay. The commit that removes
-  the copies, or that records the operator's agreement to keep them in
-  `.jscpd-judged.toml`, removes the line (diary decision 2026-11-23: new
-  duplication in the plan, or decided by hh-advise) (diary decision 2026-11-13:
-  kept copy sets recorded by their text).
+  any `Wrap finding` lines and above every other item, with no agreement asked,
+  since the commit check never fails on a copy and a new one otherwise goes
+  unseen. An earlier wrap's lines stay. The commit that removes the copies, or
+  that records the operator's agreement to keep them in `.jscpd-judged.toml`,
+  removes the line (diary decision 2026-11-23: new duplication in the plan, or
+  decided by hh-advise) (diary decision 2026-11-13: kept copy sets recorded by
+  their text).
 
   ```markdown
   - **New duplication**: <each place, file:start-end>, a <case> set new since
@@ -370,27 +398,44 @@ section says.
 
 ## 7. Review the whole plan
 
-- Read every task in the plan, `## Later` included, against the project as it
-  now stands, not only this session's work: the code, the docs, the diary's
-  decisions, and what other sessions and hh-rules have changed. List each task
-  that may be moot: done elsewhere, overtaken by a decision, its reason gone, or
-  waiting on something that no longer applies. Say why for each.
-- List too each task a short discussion with the operator could settle, drop, or
-  move under `## Later`: one waiting on a decision of the operator's, one whose
-  design needs one choice, one whose start depends on something not named. Give
-  each the question that would settle it and the answer recommended.
-- Leave out the tasks section 4 already reported. Change nothing in the plan
-  here, since each change needs the operator's agreement; both lists go in the
-  report, so each task is put to the operator at every wrap until it is settled
-  (diary decision 2026-11-12: the wrap reviews the whole plan).
+- Read every task in the plan, `## Waiting` and `## Later` included, against the
+  project as it now stands, not only this session's work: the code, the docs,
+  the diary's decisions, and what other sessions and hh-rules have changed. Find
+  each task that may be moot: done elsewhere, overtaken by a decision, its
+  reason gone, or waiting on something that no longer applies. Leave out the
+  tasks section 4 already reported.
+- Decide each, with no agreement asked: a task that is moot is removed from the
+  plan, and the report names it and why; one that, after careful thought, the
+  wrap cannot decide is moved under `## Later`, with the question that settles
+  it, unless it is there already. Where hh-advise answers for the operator, a
+  client's wrap sends each with section 4's findings in its one message and does
+  as the answer says, and what the answer leaves for the operator goes under
+  `## Later`. The wrap lists no task a short discussion could settle: such a
+  task is raised in a planning session, an hh-advise session's focus picked for
+  the plan (diary decision 2026-11-12: the wrap reviews the whole plan) (diary
+  decision 2026-12-03: a wrap's loose ends and moot tasks decided, or put under
+  Later).
 
 ## 8. Commit
 
 - Append `Wrapped at <commit noted in step 1>` to the session summary entry.
 
 - Stage the diary files, the cleaned docs, the docs whose citations step 4 fixed
-  and the plan by explicit path, and commit locally:
-  `Wrap: diary and doc cleanup`.
+  and the plan by explicit path.
+
+- Run the commit's checks on what is staged before committing:
+  `prek run --files <each staged path>`, the paths written out. A formatter that
+  rewrites a file makes prek report its hook failed, with files modified, and
+  the commit takes what is staged, not what the formatter wrote: stage the files
+  it changed again, by explicit path, and run it once more. Go on only once it
+  passes. A hook that fails without changing files would refuse the commit: fix
+  what it reports and run it again, or, where the fix is not the wrap's to make,
+  report it and make no commit (diary decision 2026-12-03: tracked files written
+  with the edit tools, a formatter's change staged again).
+
+- Commit locally: `Wrap: diary and doc cleanup`. Where the commit fails, nothing
+  was committed: deal with what it reports as for the run above and commit
+  again, or report it and push nothing.
 
 - Push the branch. Run `.hh/shared/hh-push-check` in a project, or
   `bin/hh-push-check` in hh-rules itself, and act on its first line, which is
@@ -400,9 +445,12 @@ section says.
     Run the `git push --no-follow-tags origin <branch>` it prints, with no read.
   - `read first:`, with exit 3: the repository is public, or its visibility
     could not be read. Read everything the push would make public, as the
-    principles say, with the three commands it prints, each in a call of its
-    own: `git fetch --prune origin`, so the remote's branches are known as they
-    now are, a deleted one no longer among them;
+    principles say: the commits the remote lacks with their changes, for secrets
+    and infrastructure details the hooks do not know, such as a secret in a
+    format gitleaks lacks or a server not in the operator's patterns. Read them
+    with the three commands it prints, each in a call of its own:
+    `git fetch --prune origin`, so the remote's branches are known as they now
+    are, a deleted one no longer among them;
     `git log -p --cc <branch> --not --remotes=origin --output=<file>`, which
     writes to a file the script made the commits no branch of the remote holds,
     a merge's own changes among them; and `wc -l <file>`, which gives its number
@@ -419,8 +467,10 @@ section says.
     check sends the branch alone and reads from a file) (diary decision
     2026-11-23: the wrap's push read removed once done).
   - `no push:`, with exit 2: the project has no remote named `origin`, the wrap
-    is on no branch, or one of the script's other refusals, which the line
-    names. Push nothing.
+    is on no branch, the index holds changes staged and not committed, as a
+    commit a hook refused leaves it, or one of the script's other refusals,
+    which the line names. Push nothing (diary decision 2026-12-03: the push
+    check refuses changes staged and not committed).
 
   Any other first line or exit, or a missing script, is no answer: do not push.
   Push nothing else: no tag, and never with force. A push with nothing new
@@ -432,11 +482,11 @@ section says.
   could not count them, then entries written, docs cleaned, the commit hash,
   step 4's findings, each with where it is and whether it was fixed or added to
   the plan, or, where hh-advise answered it, what it decided and what the wrap
-  did, step 5's loose ends, each with where it went in the plan or what
-  hh-advise decided and what was done, and step 7's tasks that may be moot and
-  tasks to settle, each with its question; or, for each, that it found none; and
-  what was pushed, or why nothing was, with what the read found where it stopped
-  the push.
+  did, step 5's loose ends, each with what was decided and done, or that it went
+  under `## Later`, or what hh-advise decided and what was done, and step 7's
+  tasks that may be moot, each removed with why or moved under `## Later` with
+  its question; or, for each, that it found none; and what was pushed, or why
+  nothing was, with what the read found where it stopped the push.
 
 - The wrap makes no release and does not ask about one, of the operator or of
   hh-advise, since a release is made only when the operator asks for one. The

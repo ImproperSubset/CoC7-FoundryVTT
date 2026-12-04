@@ -2,7 +2,11 @@
 
 The words Claude and the operator use with each other. This file holds terms
 shared across projects; a project's own terms are in the `## Glossary` section
-of its `CLAUDE.md` (diary decision 2026-11-01: glossaries).
+of its `CLAUDE.md`.
+
+<!--
+(diary decision 2026-11-01: glossaries)
+-->
 
 ## How the glossary works
 
@@ -18,7 +22,12 @@ of its `CLAUDE.md` (diary decision 2026-11-01: glossaries).
   in the rules that define them.
 - Definitions are plain words, written for the operator.
 - An entry says what a term means now. Renames and earlier meanings go in the
-  diary (diary decision 2026-11-01: glossary entries hold current meaning only).
+  diary.
+
+<!--
+(diary decision 2026-11-01: glossary entries hold current meaning only)
+-->
+
 - A local glossary may say what an overloaded word means in that project, for
   example "rules" in a board-game project.
 
@@ -29,16 +38,29 @@ of its `CLAUDE.md` (diary decision 2026-11-01: glossaries).
   chooses to install.
 - **install**: what a project does with an hh-rules rule, skill or rules pack:
   it lists it in its `rulesync.jsonc`, and `/hh-rules` puts the files into the
-  project at its pinned tag (diary decision 2026-11-14: install as the word for
-  a project's use of hh-rules).
+  project at its pinned tag.
+
+<!--
+(diary decision 2026-11-14: install as the word for a project's use of hh-rules)
+-->
+
 - **plan**: the project's ordered list of tasks the operator wants done, next
-  first, `PLAN.md` at the project root. Claude says what it will add before
-  adding it, except the lines `/hh-wrap` adds (diary decision 2026-11-24: the
-  wrap's lines in the plan's glossary entry).
+  first, `PLAN.md` at the project root. Claude says what it will change before
+  changing it, except what `/hh-wrap` adds or removes, and an advisor's move of
+  a task whose trigger has happened.
+
+<!--
+(diary decision 2026-12-03: the plan's glossary entry and what changes it
+without asking)
+-->
+
 - **diary**: Claude's dated record in `diary/` of what happened in each session,
   what was decided and why. It is Claude's record; the operator does not need to
   read it.
 - **wrap**: running `/hh-wrap` after a stretch of work, so Claude records the
   work in the diary and takes history out of the docs. The session can carry on
-  afterwards (diary decision 2026-11-03: when the operator wraps, without a ban
-  on reminders).
+  afterwards.
+
+<!--
+(diary decision 2026-11-03: when the operator wraps, without a ban on reminders)
+-->
