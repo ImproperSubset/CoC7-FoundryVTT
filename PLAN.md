@@ -1,12 +1,5 @@
 # Plan
 
-- **Migrate to hh-rules v0.34.0**: the next work to start. In `CLAUDE.md`, move
-  each of its four diary-decision citations out of its sentence into one HTML
-  comment after its passage, at the left margin with a blank line before and
-  after, each citation in the form it had, changing no other word. Checked by
-  `.hh/shared/hh-drift` and `.hh/shared/hh-drift --carried` passing, and by
-  `CLAUDE.md` holding four citations before and after.
-
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the

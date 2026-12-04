@@ -9,15 +9,22 @@ The fork exposes `game.CoC7.sanCheck`, the importer helpers on `game.CoC7` and
 `game.CoC7.actorImporterType` for the operator's modules, which call them; each
 merge of an upstream release keeps them. `game.CoC7.developLuck(message)` is one
 of them: it applies `actor.developLuck()`'s gain to a rolled Luck check card's
-d100, at most once per card, and returns whether it did (diary decision
-2026-11-16: a Luck improvement from a rolled Luck check card).
+d100, at most once per card, and returns whether it did.
+
+<!--
+(diary decision 2026-11-16: a Luck improvement from a rolled Luck check card)
+-->
 
 ## Branches
 
 - `hh-main` is the fork's one working branch: upstream's latest release with the
   fork's commits on top. Each new upstream release is merged into it, with the
-  fork's own tests as the check, and a release's source is kept by its tag
-  (diary decision 2026-11-14: upstream releases merged into hh-main).
+  fork's own tests as the check, and a release's source is kept by its tag.
+
+<!--
+(diary decision 2026-11-14: upstream releases merged into hh-main)
+-->
+
 - The fork's `develop` and `master` mirror upstream and are never changed.
 - A pull request to upstream targets `develop`, so a branch going into one
   carries only its own commits, rebased onto `develop`. `actor-importer-types`
@@ -32,8 +39,12 @@ Versions, releases and taking a new upstream release are in
 
 - The fork's own path-scoped rule `.claude/rules/coc7-foundryvtt-code.md`, the
   maintainer's style and where UI strings go, loads when a source file, template
-  or language file is read or edited; read it before writing code (diary
-  decision 2026-11-19: the fork's code style in a path-scoped rule).
+  or language file is read or edited; read it before writing code.
+
+<!--
+(diary decision 2026-11-19: the fork's code style in a path-scoped rule)
+-->
+
 - Before every commit: `npx eslint --fix` on the changed files only (never the
   whole tree), then `npm run eslint` with zero errors and zero warnings,
   `npx cspell` on the changed files against `cspell.json`, `npm test`, and
@@ -43,8 +54,11 @@ Versions, releases and taking a new upstream release are in
 ## Tests
 
 The tests are `test/**/*.js`: `node:test` files run by `npm test`, and the
-helpers they share. Everything else is mainline code (diary decision 2026-11-14:
-test file globs).
+helpers they share. Everything else is mainline code.
+
+<!--
+(diary decision 2026-11-14: test file globs)
+-->
 
 ## Glossary
 
