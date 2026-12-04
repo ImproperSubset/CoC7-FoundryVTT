@@ -7,10 +7,13 @@ a protected path does not exist, the sandbox creates an empty read-only file
 there when the command starts, which a command inside the sandbox may see as a
 character device, and removes it when the command ends. One stays only where a
 session is killed, or exits, while a sandboxed command runs, and `claude doctor`
-lists those left (diary decision 2026-11-30: sandbox placeholders made for a
-command's length). Inside the sandbox they look like project files, which is a
-known Claude Code bug (anthropics/claude-code#78419) (diary decision 2026-11-20:
-sandbox placeholder files explained).
+lists those left. Inside the sandbox they look like project files, which is a
+known Claude Code bug (anthropics/claude-code#78419).
+
+<!--
+(diary decision 2026-11-30: sandbox placeholders made for a command's length)
+(diary decision 2026-11-20: sandbox placeholder files explained)
+-->
 
 - The paths are `.bashrc`, `.bash_profile`, `.profile`, `.zshrc`, `.zprofile`,
   `.gitconfig`, `.gitmodules`, `.ripgreprc`, `.mcp.json`, `.idea`, `.vscode`,
@@ -31,8 +34,13 @@ sandbox placeholder files explained).
   `.gitmodules`, `.ripgreprc`, `.idea` and `.vscode` are made in the project's
   own folder only, and a folder sandboxed commands may write to that is not
   above the project gets no placeholder. `claude doctor` lists those left in the
-  folders above the project too, and its warning says how to remove them (diary
-  decision 2026-12-02: sandbox placeholders in the folders above the project).
+  folders above the project too, and its warning says how to remove them.
+
+<!--
+(diary decision 2026-12-02: sandbox placeholders in the folders above the
+project)
+-->
+
 - In the project's `.git`, and in a linked worktree in the main checkout's
   `.git`, the sandbox denies writes to `config` and `hooks`. Both normally
   exist, but git writes the config through `config.lock` beside it, which does
@@ -43,8 +51,12 @@ sandbox placeholder files explained).
   that writes the config, such as `git worktree add -b` from a remote branch,
   which records the branch's upstream. A script that sets the config reads it
   first and writes only where it differs, and never removes the lock, which a
-  git process may hold (diary decision 2026-11-30: the diary driver written only
-  where it differs).
+  git process may hold.
+
+<!--
+(diary decision 2026-11-30: the diary driver written only where it differs)
+-->
+
 - Git does not show them where the operator's global git ignore file lists these
   paths. They still appear in a directory listing, a file search and
   `git status --ignored`.

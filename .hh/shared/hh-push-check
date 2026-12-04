@@ -15,7 +15,9 @@
 #                            another answer, or gh failed
 #   no push: ...     exit 2  the project has no remote named origin, HEAD is
 #                            on no branch, the branch's name holds a character
-#                            a shell would act on, origin pushes to another
+#                            a shell would act on, the index holds changes
+#                            staged and not committed, or git could not read
+#                            it, origin pushes to another
 #                            address than it fetches from, origin has more
 #                            than one address, git could not list them, or no
 #                            file with a plain name could be made for the read
@@ -29,7 +31,11 @@
 # The branch's name goes into the commands printed, so one a shell would act on
 # is refused. A name and password written into the address are left out of what
 # is printed and of what gh is given (diary decision 2026-11-21: a push made by
-# the wrap). The push printed sends the branch alone, with --no-follow-tags,
+# the wrap). Changes staged and not committed are what a wrap's commit that a
+# hook refused leaves, so they stop the push, and the session that missed the
+# refusal does not push the branch without its wrap (diary decision 2026-12-03:
+# the push check refuses changes staged and not committed). The push printed
+# sends the branch alone, with --no-follow-tags,
 # since a user's push.followTags would send tags too, and the read is written
 # to a file, made under TMPDIR, whose name the commands carry (diary decision
 # 2026-11-23: the wrap's push check sends the branch alone and reads from a
@@ -44,6 +50,18 @@ if ! branch="$(git symbolic-ref --quiet --short HEAD)"; then
 fi
 if [[ ! "${branch}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
     echo "no push: the branch's name holds a character a shell would act on"
+    exit 2
+fi
+# A commit a hook refused leaves its changes staged, and the push would send
+# the branch without them.
+git diff --cached --quiet
+staged=$?
+if [[ ${staged} -eq 1 ]]; then
+    echo "no push: the index holds changes staged and not committed"
+    exit 2
+fi
+if [[ ${staged} -ne 0 ]]; then
+    echo "no push: git could not read the index"
     exit 2
 fi
 if ! url="$(git remote get-url --push origin 2>/dev/null)"; then

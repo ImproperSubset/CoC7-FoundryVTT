@@ -1,20 +1,27 @@
 ---
 name: hh-push-down
 description: >-
-  Audit the project's AI guidance files, its CLAUDE.md and rules, for guidance
+  Audit the project's AI guidance files, its CLAUDE.md and rules, for passages
+  that should not be there at all, such as one said in another file that loads
+  with it, a single case, a reason that neither marks the rule's edge nor
+  prevents a future edit, or a citation left in the text, and for guidance
   placed higher than the work it applies to, which belongs further down as a
-  rule triggered by file patterns or as a skill, and for stray material the
-  principles keep out of docs. Reports labelled findings; applies only what the
-  operator agrees.
+  rule triggered by file patterns or as a skill. Reports labelled findings;
+  applies only what the operator agrees.
 disable-model-invocation: true
 ---
 # Push specificity down
 
-Works on the project in the current working directory. The aim is that a session
-loads, before it reads a file, only the guidance every piece of work needs, and
-that guidance for one kind of work loads when that work's files are touched.
-This skill finds the passages that miss that aim and proposes where each goes.
-It changes nothing until the operator agrees a finding, and then makes only that
+Works on the project in the current working directory. Each passage is asked two
+things, in this order: whether it should exist at all, by the principles' test
+that a passage stays in a `CLAUDE.md` or a rule where a session would act
+wrongly without it, and, if it should, where it loads. The aim is that a session
+loads, before it reads a file, only the guidance every piece of work needs, that
+guidance for one kind of work loads when that work's files are touched, and that
+nothing loads that changes no session's action (diary decision 2026-12-03: the
+push-down asks first whether a passage should exist). This skill finds the
+passages that miss that aim and proposes where each goes, or that it be cut. It
+changes nothing until the operator agrees a finding, and then makes only that
 change. No outside tool makes this judgment; the record of what loads is Claude
 Code's own `InstructionsLoaded` hook (diary decision 2026-11-24: the push-down
 built as a skill, with no frontmatter checker adopted).
@@ -64,7 +71,16 @@ The record counts only where the run exits 0. Each line of the log is one file,
 with its `file_path`, which for a rule linked into `.claude/rules/` is the
 link's target, and its `load_reason`. The files loaded at the start are those
 with `session_start`; an `include` line is a file a `CLAUDE.md` imports, and
-loads with it. Give each its size in words, `wc -w` on the file, and the total.
+loads with it. Give each its size in the words that load, which leave out its
+frontmatter and the comments that start at the left margin, and the total, with
+this command, the files' paths written out at its end; every size in this skill
+is counted so (diary decision 2026-12-03: the push-down counts the words that
+load):
+
+```shell
+awk 'FNR==1 {fm=0; c=0; if (/^---$/) {fm=1; next}} fm {if (/^---$/) fm=0; next} /^<!--/ {c=1} c {if (/-->/) c=0; next} {w[FILENAME]+=NF; t+=NF} END {for (f in w) print w[f], f; print t, "total"}' <file> ...
+```
+
 Then list the path-scoped rules in `.claude/rules/` that did not load, each with
 its `paths:` patterns and size, comparing the log's paths with each rule's
 target, which `realpath` gives for a link: they are read in step 2 too, for a
@@ -77,11 +93,43 @@ files loaded at the start.
 ## 2. Judge each passage's reach
 
 Read each file loaded at the start, passage by passage: a bullet, a paragraph,
-or a section where its parts stand or fall together. In a client, read only the
+or a section where its parts stand or fall together. In a client, judge only the
 project's own `CLAUDE.md` files and its own rules, those whose names carry its
-prefix; the shared rules are listed in step 1 and not read here (diary decision
-2026-11-27: the push-down in a client judges its own files only). For each
-passage, say which work it applies to:
+prefix; the shared rules are listed in step 1, and read only to answer the
+question below whether another file that loads with a passage says it (diary
+decision 2026-11-27: the push-down in a client judges its own files only).
+
+First ask of each sentence, and report each answer that finds something:
+
+- Would a session act wrongly without it? A sentence that changes no session's
+  action is a candidate to cut.
+- Does another file that loads with it say it, such as a rule that loads at the
+  same start or the skill that runs the work? Name both files and both passages;
+  the copy in the file that loads more often is the one to cut, or to cut to a
+  pointer. In a client, where the other file is a shared rule, the client's own
+  copy is the one cut, whichever loads more often (diary decision 2026-12-03:
+  the push-down in a client reads the shared rules to compare).
+- Is it a single case, one situation written into a general passage? Say what
+  loads at that moment, if anything does, as a place to move it; where nothing
+  does, list it as a candidate to cut or keep, with what a session would do
+  wrongly without it.
+- Where it gives a reason, led by "since", "because", "so" or the like, does the
+  reason mark the rule's edge, letting a session apply it to a case the text
+  does not name or saying what it does not cover, or prevent a future edit,
+  stopping a later session from undoing the choice? Either keeps it. One that
+  only tells how the rule came about, or repeats what the rule already says, is
+  a candidate to cut, the rest of the sentence left as it is.
+
+These questions judge every sentence, whatever the diary holds. For each
+finding, a cut here or a move in step 3, check the earlier decisions on the
+passage as step 3 says. A decision in force on it is named beside the finding
+and does not bar it: the operator weighs both. An option a decision entry lists
+as rejected, or a limit a past pass set itself, such as "any cut beyond" some
+passages, records what that work did not do, and is no ground for leaving a
+passage unjudged or a finding out (diary decision 2026-12-03: the push-down
+judges every passage whatever the diary holds).
+
+Then, for each passage that should exist, say which work it applies to:
 
 - **All work**: whatever the session is doing, from its first turn, such as how
   to talk with the operator, how to settle a task, or what a claim needs behind
@@ -104,8 +152,9 @@ of a path-scoped rule decide many cases:
 - It loads at the first matching read, so guidance needed before the session
   touches any such file, such as settling a task's scope before work starts,
   cannot be scoped to those files.
-- Work that no file marks, such as waiting on a long run, stays where it is
-  however rarely it comes up: there is nothing to trigger it.
+- Work that no file marks, such as waiting on a long run, cannot be moved down:
+  there is nothing to trigger it. Where it is a single case, it is listed as a
+  candidate to cut or keep, as above.
 - **A shared rule's patterns are the same in every project.** Where the trigger
   is a project's own layout, such as the testing rules that apply when source is
   edited, and source lives in `src/` in one project and `lib/` or the root in
@@ -140,8 +189,8 @@ For each passage placed higher than its reach, give:
 A shared rule's new rule or new scope is written with its patterns twice, as
 `globs` for rulesync and as `paths` for hh-rules' own sessions, as hh-rules'
 `.claude/rules/hh-rules-rule-files.md` says. A client's own rule carries only
-`paths`, and its name is `.claude/rules/<project>-<topic>.md`, as the principles
-say.
+`paths`, and its name is `.claude/rules/<project>-<topic>.md`, as the
+`rule-load-test` rule says.
 
 ## 4. Name stray material
 
@@ -149,10 +198,13 @@ Name each passage that, by the principles' rules for docs in their section "Docs
 and the diary", belongs nowhere in the guidance files: history, dates, counts or
 versions that go stale, save in a reference file under `.hh/docs/` on outside
 work; how the system used to work; a restatement of what the code shows; a
-reason that prevents no future edit; anything not yet true, such as behaviour
-not built or a decision on work not done, which belongs in the plan; reference
-read on demand, which belongs in `.hh/docs/`; or material for people, which
-belongs in the README. Say where each would go, or that it is to be cut.
+reason that prevents no future edit and marks no edge of its rule; a passage
+said in two files that load together, as step 2 finds; a citation left in the
+text of a `CLAUDE.md` or a rule, where the principles put it in a comment after
+its passage; anything not yet true, such as behaviour not built or a decision on
+work not done, which belongs in the plan; reference read on demand, which
+belongs in `.hh/docs/`; or material for people, which belongs in the README. Say
+where each would go, or that it is to be cut.
 
 ## 5. Report, and apply what is agreed
 
@@ -173,7 +225,8 @@ says of every change to hh-rules. For each move agreed, the session making it:
 
 - write the rule, skill or `.hh/docs/` file, and remove the passage from where
   it was; a `.hh/docs/` file is named in `CLAUDE.md`, and a project's new
-  path-scoped rule is named in `CLAUDE.md` too, as the principles say;
+  path-scoped rule is named in `CLAUDE.md` too, as the `rule-load-test` rule
+  says;
 - run the rule-load test on each new or changed path-scoped rule, reading one
   file it covers; it passes on the log, as the `rule-load-test` rule says;
 - run step 1 again, and say what now loads at the start and its size.
