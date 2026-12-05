@@ -59,5 +59,4 @@ Lead with whether anything was found. Then the findings, grouped as mechanical
 (section 1), silent overrides, decisions the docs do not carry, and docs that
 contradict a decision, each with its file and line and the decision it concerns.
 End with hh-drift's counts: the decisions in force, how many are cited, marked
-docless and neither, and the findings (diary decision 2026-11-03: hh-drift
-counts decisions in force).
+docless and neither, and the findings.

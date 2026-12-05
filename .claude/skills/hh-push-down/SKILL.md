@@ -1,13 +1,13 @@
 ---
 name: hh-push-down
 description: >-
-  Audit the project's AI guidance files, its CLAUDE.md and rules, for passages
-  that should not be there at all, such as one said in another file that loads
-  with it, a single case, a reason that neither marks the rule's edge nor
-  prevents a future edit, or a citation left in the text, and for guidance
-  placed higher than the work it applies to, which belongs further down as a
-  rule triggered by file patterns or as a skill. Reports labelled findings;
-  applies only what the operator agrees.
+  Audit the project's AI guidance files, its CLAUDE.md and rules, and in
+  hh-rules its skills too, for passages that should not be there at all, such as
+  one said in another file that loads with it, a single case, a reason that
+  neither marks the rule's edge nor prevents a future edit, or a citation left
+  in the text, and for guidance placed higher than the work it applies to, which
+  belongs further down as a rule triggered by file patterns or as a skill.
+  Reports labelled findings; applies only what the operator agrees.
 disable-model-invocation: true
 ---
 # Push specificity down
@@ -18,13 +18,11 @@ that a passage stays in a `CLAUDE.md` or a rule where a session would act
 wrongly without it, and, if it should, where it loads. The aim is that a session
 loads, before it reads a file, only the guidance every piece of work needs, that
 guidance for one kind of work loads when that work's files are touched, and that
-nothing loads that changes no session's action (diary decision 2026-12-03: the
-push-down asks first whether a passage should exist). This skill finds the
-passages that miss that aim and proposes where each goes, or that it be cut. It
-changes nothing until the operator agrees a finding, and then makes only that
-change. No outside tool makes this judgment; the record of what loads is Claude
-Code's own `InstructionsLoaded` hook (diary decision 2026-11-24: the push-down
-built as a skill, with no frontmatter checker adopted).
+nothing loads that changes no session's action. This skill finds the passages
+that miss that aim and proposes where each goes, or that it be cut. It changes
+nothing until the operator agrees a finding, and then makes only that change. No
+outside tool makes this judgment; the record of what loads is Claude Code's own
+`InstructionsLoaded` hook.
 
 The ladder, from what loads most to what loads least: the shared principles; a
 rules pack's rule; the project's `CLAUDE.md`; a path-scoped rule, which loads
@@ -39,18 +37,18 @@ What is judged and what only reported:
   `.claude/rules/`, those whose names carry its prefix, are judged, and a move
   the operator agrees is made here. A subsystem's guidance in the project's own
   files, which matters only to work on that code, is moved into a rule triggered
-  by its directories or file names (diary decision 2026-11-24: the push-down
-  covers clients' own files, by rules triggered on patterns). The shared rules
-  hh-rules installs are listed with their sizes in step 1 and not judged: they
-  are audited once, in hh-rules before a tag, against hh-rules' decisions on
-  where each passage sits, which a client cannot read (diary decision
-  2026-11-27: the push-down in a client judges its own files only).
+  by its directories or file names. The shared rules hh-rules installs are
+  listed with their sizes in step 1 and not judged: they are audited once, in
+  hh-rules before a tag, against hh-rules' decisions on where each passage sits,
+  which a client cannot read. Skills are not judged in a client, neither the
+  shared ones nor its own.
 - In hh-rules itself, its own `CLAUDE.md` and path-scoped rules, and every
   shared rule in `rules/`, the principles and every pack among them, are all
   judged. `.claude/rules/` links only some of them, so a rule in `rules/` it
   does not link is judged as a client that installs it would load it: at the
-  start where it has no `globs`, on its `globs` otherwise. A move in a shared
-  rule reaches clients only at the next tag.
+  start where it has no `globs`, on its `globs` otherwise. Every skill in
+  `skills/` and `plugins/` is judged too, on step 2's first questions only, as
+  that step says. A move in a shared rule reaches clients only at the next tag.
 - The operator's own `~/.claude/CLAUDE.md` and `~/.claude/rules/`, which load in
   every project, are listed in step 1 with their sizes and not judged.
 
@@ -74,8 +72,7 @@ with `session_start`; an `include` line is a file a `CLAUDE.md` imports, and
 loads with it. Give each its size in the words that load, which leave out its
 frontmatter and the comments that start at the left margin, and the total, with
 this command, the files' paths written out at its end; every size in this skill
-is counted so (diary decision 2026-12-03: the push-down counts the words that
-load):
+is counted so:
 
 ```shell
 awk 'FNR==1 {fm=0; c=0; if (/^---$/) {fm=1; next}} fm {if (/^---$/) fm=0; next} /^<!--/ {c=1} c {if (/-->/) c=0; next} {w[FILENAME]+=NF; t+=NF} END {for (f in w) print w[f], f; print t, "total"}' <file> ...
@@ -96,8 +93,7 @@ Read each file loaded at the start, passage by passage: a bullet, a paragraph,
 or a section where its parts stand or fall together. In a client, judge only the
 project's own `CLAUDE.md` files and its own rules, those whose names carry its
 prefix; the shared rules are listed in step 1, and read only to answer the
-question below whether another file that loads with a passage says it (diary
-decision 2026-11-27: the push-down in a client judges its own files only).
+question below whether another file that loads with a passage says it.
 
 First ask of each sentence, and report each answer that finds something:
 
@@ -107,8 +103,7 @@ First ask of each sentence, and report each answer that finds something:
   same start or the skill that runs the work? Name both files and both passages;
   the copy in the file that loads more often is the one to cut, or to cut to a
   pointer. In a client, where the other file is a shared rule, the client's own
-  copy is the one cut, whichever loads more often (diary decision 2026-12-03:
-  the push-down in a client reads the shared rules to compare).
+  copy is the one cut, whichever loads more often.
 - Is it a single case, one situation written into a general passage? Say what
   loads at that moment, if anything does, as a place to move it; where nothing
   does, list it as a candidate to cut or keep, with what a session would do
@@ -126,8 +121,18 @@ passage as step 3 says. A decision in force on it is named beside the finding
 and does not bar it: the operator weighs both. An option a decision entry lists
 as rejected, or a limit a past pass set itself, such as "any cut beyond" some
 passages, records what that work did not do, and is no ground for leaving a
-passage unjudged or a finding out (diary decision 2026-12-03: the push-down
-judges every passage whatever the diary holds).
+passage unjudged or a finding out.
+
+In hh-rules, read next every skill in `skills/` and `plugins/`: its `SKILL.md`
+and each file in its folder that it names. Ask each passage the questions above,
+where the other file that says it is a script's header, a rule that loads with
+the skill or another skill it runs, and the skill's copy is the one cut, to a
+pointer, whichever loads more often; report history too, as step 4 names it. A
+citation not in the settled form is a finding as well: one in the skill's text,
+or an entry in its `citations.md` under a heading or item label the skill no
+longer has, or for a passage that is gone. A skill's passage stops there and
+goes to step 5: where it loads is not asked, since a skill loads only when run
+by name.
 
 Then, for each passage that should exist, say which work it applies to:
 
@@ -209,13 +214,13 @@ where each would go, or that it is to be cut.
 ## 5. Report, and apply what is agreed
 
 Lead with what was audited: the files loaded at the start with their sizes and
-total, from step 1. Then the findings, each a bullet labelled as the principles
-say for reply items, under a letter no earlier reply in the conversation has
-used: the file and the passage's first words, the judgment of step 2, the
-proposal of step 3 or the name of step 4, and the words it would move. Passages
-limited by a shared rule's fixed patterns are grouped apart, each with that
-limit stated. End with the words that would leave the start if every finding
-were agreed.
+total, from step 1, and in hh-rules the skills read. Then the findings, each a
+bullet labelled as the principles say for reply items, under a letter no earlier
+reply in the conversation has used: the file and the passage's first words, the
+judgment of step 2, the proposal of step 3 or the name of step 4, and the words
+it would move. Passages limited by a shared rule's fixed patterns are grouped
+apart, each with that limit stated. End with the words that would leave the
+start if every finding were agreed.
 
 Apply nothing without the operator's agreement, finding by finding. In hh-rules,
 the session running this skill makes no move itself: an agreed move is a task
