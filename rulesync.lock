@@ -2,21 +2,21 @@
   "lockfileVersion": 1,
   "sources": {
     "impropersubset/hh-rules": {
-      "requestedRef": "v0.34.0",
-      "resolvedRef": "650116621af2c8ee4362ff837372d581f8da93ea",
-      "resolvedAt": "2026-12-04T04:12:47.679Z",
+      "requestedRef": "v0.35.0",
+      "resolvedRef": "11ab20de581de8a7f3dcd6ef6477adf381213354",
+      "resolvedAt": "2026-12-05T23:35:01.620Z",
       "skills": {
         "hh-dedupe": {
-          "integrity": "sha256-db3a864d784299036826ec57f6f99c9f19d5a2e67aa6a1274d2d485383f80444"
+          "integrity": "sha256-00fc0a7dbd8f79c5d88df240d7f0a72de4a454ed645068d6023d6df3edce870b"
         },
         "hh-drift": {
-          "integrity": "sha256-bf7e4ed8c04a92a37c42171038b19e39de99f2495bac389963d94966a9132e34"
+          "integrity": "sha256-7cb3dc8aef21de6e1629501020c1bf46ca104df3ac5bef0c038b47eeb62343c6"
         },
         "hh-push-down": {
-          "integrity": "sha256-de10f2d1afc39669fd9736eb571733e576b885fafdb12200d738e71ca13701a6"
+          "integrity": "sha256-43e22efa4789ec4fae57b3b0e898e2177cd9ddc34c2ba92fcdf122e3aa475345"
         },
         "hh-wrap": {
-          "integrity": "sha256-81ab14aaf3fa5ea21501f51f3008bba038c904a8c28d19b18289c3ee7cc0e0c5"
+          "integrity": "sha256-eea47a4081d7e31480533255b763c883f8fba5462f0f91fa7db45af725d4590e"
         }
       },
       "skillSelection": [
@@ -34,13 +34,16 @@
           "integrity": "sha256-baeacf5f9a5bc437788d4ee9969f9b47e7f54359310afe86c39dd767a7095610"
         },
         "principles": {
-          "integrity": "sha256-0ce0ca58e511167662ab54441657807dcf58697ca70d45d53bdd6027ce19743b"
+          "integrity": "sha256-7940a57b435d2681b063dbbb78459add6674b85495f3312b2278a05a315199cb"
         },
         "rule-load-test": {
           "integrity": "sha256-f8601c7bd18b1069491011b1fed203eb7dc46408f1413747fe7aacd2a8293018"
         },
         "sandbox": {
           "integrity": "sha256-889f4e347c46784aebf11bacf59700e7b51f85d3332b6410b0c38ee518334461"
+        },
+        "testing": {
+          "integrity": "sha256-e4994701af09a5e4d0b6455972df00ad25cbe2d9d13b7c4924c7ba7828391cdc"
         },
         "zsh": {
           "integrity": "sha256-550b7e376351343a70ecca1e0a4c279efd2a28434c17a214a41c12b71e412ded"
@@ -52,6 +55,7 @@
         "principles",
         "rule-load-test",
         "sandbox",
+        "testing",
         "zsh"
       ],
       "rulesPath": "rules",
@@ -61,13 +65,14 @@
         "principles",
         "rule-load-test",
         "sandbox",
+        "testing",
         "zsh"
       ]
     },
     "kucherenko/jscpd": {
       "requestedRef": "v5.4.1",
       "resolvedRef": "095d6ca33e9f291c144bb05ef653b2bfdc3c1453",
-      "resolvedAt": "2026-12-04T04:12:48.184Z",
+      "resolvedAt": "2026-12-05T23:35:02.148Z",
       "skills": {
         "dry-refactoring": {
           "integrity": "sha256-74527e92b67366feb4add0c167c502d5d8d0c405a784daf4e24c4f7d73fda119"

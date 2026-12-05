@@ -67,9 +67,7 @@ the end of two functions that do different things, is left and reported.
   removed. Where a shared helper would take upstream's lines with it, such as a
   loop of upstream's that the fork's lines sit inside, the set is kept and
   recorded as below, its reason saying the removal would rewrite upstream's
-  lines. A set in the fork's own test files is fixed as any test set is (diary
-  decision 2026-11-30: a fork's copy removed only where no line of upstream's
-  changes).
+  lines. A set in the fork's own test files is fixed as any test set is.
 
 - **test**: use the test framework's own tools, which the rules pack's rule
   names; read it by its path, `.claude/rules/<pack>.md`, since it loads only
@@ -99,16 +97,14 @@ the end of two functions that do different things, is left and reported.
 A set left unfixed, by `dry-refactoring`'s triage or for any other reason, is
 reported with its reason. One the operator agrees to keep, or leaves to a plan
 task, is recorded, the hh-advise session's agreement standing for the operator's
-while it supervises (diary decision 2026-11-23: new duplication in the plan, or
-decided by hh-advise): copy the block the listing printed under the set into
+while it supervises: copy the block the listing printed under the set into
 `.jscpd-judged.toml` at the project root, with its `verdict`, `kept` or `task`,
 and a one-line `reason`, and commit it. `hh-clones` then skips the set while its
 copies' text is unchanged, however their lines move, and lists it again once any
-copy's text changes (diary decision 2026-11-13: kept copy sets recorded by their
-text). Nothing is excluded from jscpd, and no disabling comment is added,
-without the operator's agreement. A wider helper that would also cover code
-jscpd does not flag, because each use differs after the shared part, is outside
-the run: propose it to the operator rather than build it.
+copy's text changes. Nothing is excluded from jscpd, and no disabling comment is
+added, without the operator's agreement. A wider helper that would also cover
+code jscpd does not flag, because each use differs after the shared part, is
+outside the run: propose it to the operator rather than build it.
 
 ## 3. Check and report
 
@@ -124,19 +120,17 @@ the run: propose it to the operator rather than build it.
 
 When the operator asks for similar functions, functions that do the same job
 written differently, which no clone set shows. It is never run at commit or at a
-wrap, since its pairs need reading and nearly all prove different jobs (diary
-decision 2026-11-13: similar functions only on request).
+wrap, since its pairs need reading and nearly all prove different jobs.
 
 - Run `.hh/shared/hh-clones --similar` with the same `--test` globs as step 1.
   It lists pairs with their scores from jscpd's shape check, which compares the
   syntax of whole functions, within one file too, at a loose bar, highest score
   first. jscpd's semantic check, a code-embedding model, is not used: nearly
   every pair it gave proved two different jobs, it took minutes on a large
-  project and needed a large model on each machine (diary decision 2026-11-27:
-  the semantic check removed). Pairs already judged are skipped, as recorded in
-  `.jscpd-judged.toml`, and the summary counts them; one listed again says why,
-  its score risen. Exit 2 means the check could not run; stop and report it, as
-  in step 1.
+  project and needed a large model on each machine. Pairs already judged are
+  skipped, as recorded in `.jscpd-judged.toml`, and the summary counts them; one
+  listed again says why, its score risen. Exit 2 means the check could not run;
+  stop and report it, as in step 1.
 - Read both functions of every pair, in full, with their callers. Most pairs at
   these bars are related code, not duplicates: a function and its inverse, two
   parsers of different layouts. Keep a pair only when both do the same job, and
@@ -153,5 +147,4 @@ decision 2026-11-13: similar functions only on request).
   with the operator's agreement, or hh-advise's while it supervises, or `task`
   for one left to a plan task, which the reason names. A pair listed again
   replaces its old entry. A merged pair needs no entry, since it is gone. Commit
-  the record with the work it records (diary decision 2026-11-06: a record of
-  judged similar pairs).
+  the record with the work it records.
