@@ -1,9 +1,73 @@
 # Plan
 
 - **Flame Pistol sets a hit target on fire**: after a Flame Pistol hits, the
-  target rolls Luck, and on a failure it gets a burning condition. First
-  question: which hook in the attack flow can ask for that roll and apply the
-  condition.
+  target's owner is whispered a Luck roll to click, and on a failure the target
+  gets Foundry's Burning status, which burns at the start of the character's
+  turn until someone removes it. Two generic fork changes carry it. First, where
+  a hit's damage is dealt (the ranged attack card's deal-damage step, and the
+  damage card's, which serves melee and opposed attacks), for each enabled
+  effect on the weapon holding an Effect Macro script under "When called by
+  external methods", the fork calls
+  `effectmacro.utils.callMacro(effect, "never", context)` with the event `hit`,
+  the attacker, target, weapon, damage dealt and whether the hit was critical,
+  doing nothing where Effect Macro is not installed, and announces the hit as a
+  Foundry hook. Second, CoC7's clickable check link can carry a check callback,
+  as books and chases already use, and a weapon accepts the results, passing
+  each to the same script with the event `check result`. A card updated by a
+  Luck spend or a push reports again, so the script acts on the latest result.
+  The fire itself is world data: the Flame Pistol, kept in a compendium, carries
+  the on-hit script and a switched-off Burning effect with an Effect Macro "When
+  the combatant starts its turn" script, which the on-hit script copies onto the
+  target. Effect Macro must be installed on each instance that uses it. First
+  checks: that Effect Macro's editor shows on an effect owned by a weapon, that
+  a weapon taken from a compendium keeps its effects' scripts, and that a
+  switched-off effect on a weapon runs no turn-start script.
+
+  - CC_PLAN_DECISION: on-hit behaviour through Effect Macro
+    - Operator's words: "I don't really like adding mechanics directly to the
+      main flow. That just grows without bound."; "I'm OK with trying Effect
+      Macro."
+    - Options considered: Effect Macro scripts on the weapon's and the
+      condition's effects, the fork calling the weapon's on a hit; a turn-start
+      step of the fork's own; DAE; the mechanic built into the attack flow.
+    - Chosen: Effect Macro, because it already runs an effect's script at a
+      combatant's turn start in any system, and one fork call on a hit serves
+      any weapon's on-hit behaviour with no more fork code. The call is made
+      where damage is dealt, because there the hit is confirmed and the target
+      fixed.
+    - Rejected: a turn step of the fork's own, because Effect Macro has one;
+      DAE, because its README says it is written only for dnd5e and other
+      systems are not supported; the attack flow, because each new mechanic
+      would grow it.
+  - CC_PLAN_DECISION: the burn's damage
+    - Operator's words: "I think at the beginning of the character's turn.";
+      "It's the smallest amount of damage the weapon could do. So, for 1d6+3,
+      the mimimum would be 1+3=4."; "I'm going to rule that armor doesn't reduce
+      burn damage."; "'put out' here just means that someone removes the
+      condition."
+    - Options considered: burning at the start of each round or of the
+      character's turn; a first burn of the weapon formula's minimum or of the
+      damage the hit did; armour reducing each burn or not.
+    - Chosen: at the start of the burning character's turn, the first burn the
+      weapon damage formula's minimum, doubling each turn after, armour ignored,
+      until the status is removed.
+    - Rejected: the round's start, the hit's damage and armour, by the
+      operator's ruling.
+  - CC_PLAN_DECISION: the check's result through its callback
+    - Operator's words: "The does seem like a much better approach."; "You
+      should fold the improved approach into the plan."
+    - Options considered: an "on a failure, apply this effect" option on check
+      requests; every roll announcing its result as an event; the clickable
+      check link carrying CoC7's existing check callback to the weapon, which
+      passes each result to its effect's script.
+    - Chosen: the callback, because CoC7 already reports a check's result to the
+      document that asked for it on every post and update of its card, the
+      Keeper's client standing in where the player cannot update the card, and
+      the consequence stays in the script that handled the hit.
+    - Rejected: an option on the request, because it adds a second way of
+      reporting a result; an event for every roll, because each script would
+      have to match a result to its own request, on whichever client happened to
+      hear it.
 
 - **Skill costs from the skill's own effects**: a skill's own Active Effects,
   with "apply to actor" unchecked, set a cost that each roll of that skill
