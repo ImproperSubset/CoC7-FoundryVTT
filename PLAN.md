@@ -11,3 +11,8 @@
   yet built; a passage that belongs where it loads instead; the same thing said
   twice; one of the project's own rules `CLAUDE.md` does not name; and a line
   carrying a decision without its citation.
+
+- **Flame Pistol sets a hit target on fire**: after a Flame Pistol hits, the
+  target rolls Luck, and on a failure it gets a burning condition. First
+  question: which hook in the attack flow can ask for that roll and apply the
+  condition.
