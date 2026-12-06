@@ -3,6 +3,7 @@
     <div class="flexrow">
       <input type="text" name="name" value="{{document.name}}" placeholder="{{localize 'CoC7.Name'}}" />
     </div>
+    {{!-- isKeeper, not editable: editable follows document permission, so an owning player would get working boxes (diary decision 2026-12-06: spell header switch and labels) --}}
     {{#if isKeeper}}
       <div class="flexrow">
         <label>{{localize 'CoC7.Source'}}:</label>
