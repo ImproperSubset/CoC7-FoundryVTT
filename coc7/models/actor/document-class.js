@@ -1426,7 +1426,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {boolean} options.hideDifficulty (optional) Prevent difficulty changes on bonus selection dialog
    * @param {integer} options.difficulty (optional) This defaults to the world setting (regular: 1, hard: 2, extreme: 3, critical: 4)
    * @param {boolean} options.preventStandby (optional) Overwrite GM standby rolls world setting
-   * @returns {object}
+   * @returns {object|undefined} undefined if no roll was made
    */
   async runRoll (options = {}) {
     if (typeof options.cardType === 'undefined') {
@@ -1437,6 +1437,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     }
     options.actor = this
     const check = await CoC7RollNormalize.trigger(options)
+    if (typeof check === 'undefined') {
+      return
+    }
     return {
       result: check.total, // Final result
       successLevel: check.successLevel, // Success level

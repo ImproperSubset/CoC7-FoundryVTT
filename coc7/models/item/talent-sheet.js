@@ -1,5 +1,6 @@
 import { FOLDER_ID, DICE_POOL_REASONS, TALENT_ADJUSTMENT_TYPES } from '../../constants.js'
 import CoC7ActiveEffect from '../../apps/active-effect.js'
+import CoC7ActorCosts from '../../apps/actor-costs.js'
 import CoC7ModelsItemGlobalSheet from './global-sheet.js'
 import CoC7Utilities from '../../apps/utilities.js'
 
@@ -171,6 +172,7 @@ export default class CoC7ModelsItemTalentSheet extends CoC7ModelsItemGlobalSheet
           })
         }
         context._investigatorKeys.sort(CoC7Utilities.sortByLabelKey)
+        context._costListCosts = CONFIG.Item.dataModels.spell.availableCosts()
         break
       case 'keeper':
         context.enrichedDescriptionKeeper = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
@@ -219,6 +221,35 @@ export default class CoC7ModelsItemTalentSheet extends CoC7ModelsItemGlobalSheet
             })
           }
           break
+        case 'adjustment-cost-add':
+          {
+            event.preventDefault()
+            this.element.dispatchEvent(new Event('change')) // Submit any unsaved changes
+            const item = event.currentTarget.closest('.adjustable-list-item')
+            if (item && typeof item.dataset.index !== 'undefined') {
+              const index = Number(item.dataset.index)
+              const adjustments = foundry.utils.duplicate(this.document.system.adjustments)
+              adjustments[index].config.costs = CoC7ActorCosts.adjustmentCosts(adjustments[index].config).concat([{ modify: 'mp', value: '' }])
+              this.document.update({ 'system.adjustments': adjustments })
+            }
+          }
+          break
+        case 'adjustment-cost-remove':
+          {
+            event.preventDefault()
+            this.element.dispatchEvent(new Event('change')) // Submit any unsaved changes
+            const item = event.currentTarget.closest('.adjustable-list-item')
+            const row = event.currentTarget.closest('.adjustable-item-row')
+            if (item && typeof item.dataset.index !== 'undefined' && row && typeof row.dataset.costIndex !== 'undefined') {
+              const index = Number(item.dataset.index)
+              const adjustments = foundry.utils.duplicate(this.document.system.adjustments)
+              const costs = CoC7ActorCosts.adjustmentCosts(adjustments[index].config)
+              costs.splice(Number(row.dataset.costIndex), 1)
+              adjustments[index].config.costs = costs
+              this.document.update({ 'system.adjustments': adjustments })
+            }
+          }
+          break
         case 'adjustments-remove':
           {
             event.preventDefault()
@@ -255,7 +286,7 @@ export default class CoC7ModelsItemTalentSheet extends CoC7ModelsItemGlobalSheet
     const index = event.currentTarget.closest('.adjustable-list-item')?.dataset?.index ?? ''
     if (typeof this.document.system.adjustments[index] !== 'undefined' && dataList.type === 'Item' && typeof dataList.uuid === 'string' && this.isEditable) {
       const item = await fromUuid(dataList.uuid)
-      if (item.type === 'skill' && ['addSkillChoice', 'showOnSkillCheck'].includes(this.document.system.adjustments[index].type) && (item.flags?.[FOLDER_ID]?.cocidFlag?.id ?? '').length) {
+      if (item.type === 'skill' && ['addSkillChoice', 'costOnSkillCheck', 'showOnSkillCheck'].includes(this.document.system.adjustments[index].type) && (item.flags?.[FOLDER_ID]?.cocidFlag?.id ?? '').length) {
         const adjustments = foundry.utils.duplicate(this.document.system.adjustments)
         adjustments[index].config.cocid = item.flags[FOLDER_ID].cocidFlag.id
         await this.document.update({

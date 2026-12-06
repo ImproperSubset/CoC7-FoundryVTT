@@ -1,4 +1,5 @@
 import { FOLDER_ID, DICE_POOL_REASONS, TALENT_ADJUSTMENT_TYPES } from '../../constants.js'
+import CoC7ActorCosts from '../../apps/actor-costs.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7Utilities from '../../apps/utilities.js'
 
@@ -55,8 +56,21 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
    * @returns {Array}
    */
   readableAdjustments () {
-    return this.adjustments.filter(r => ['disableCombatPool', 'luckButton', 'showOnInvestigatorCheck', 'showOnSkillCheck', 'takingDamage', 'takingSanityLoss'].includes(r.type)).map(r => {
+    return this.adjustments.filter(r => ['costOnSkillCheck', 'disableCombatPool', 'luckButton', 'showOnInvestigatorCheck', 'showOnSkillCheck', 'takingDamage', 'takingSanityLoss'].includes(r.type)).map(r => {
       switch (r.type) {
+        case 'costOnSkillCheck':
+          {
+            const actor = this.parent?.actor ?? this.actor
+            const costs = CoC7ActorCosts.adjustmentCosts(r.config)
+            if (actor && costs.length) {
+              const names = actor.items.filter(doc => doc.type === 'skill' && CoC7ActorCosts.matchesCoCID(r.config.cocid, doc.flags?.[FOLDER_ID]?.cocidFlag?.id)).map(doc => doc.name)
+              if (names.length) {
+                const availableCosts = CoC7ActorCosts.availableCosts
+                return game.i18n.localize('CoC7.Talent.Type.CostOnSkillCheck') + ': ' + names.join(', ') + ' (' + costs.map(cost => (availableCosts[cost.modify]?.label ?? cost.modify) + ' ' + cost.value).join(', ') + ')'
+              }
+            }
+          }
+          break
         case 'disableCombatPool':
           if (typeof DICE_POOL_REASONS[r.config.disable]?.label === 'string') {
             return game.i18n.localize('CoC7.Talent.Type.DisableCombatPool') + ': ' + game.i18n.localize(DICE_POOL_REASONS[r.config.disable].label)
@@ -113,6 +127,9 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
     switch (type) {
       case 'addSkillChoice':
         output.config = { cocid: '' }
+        break
+      case 'costOnSkillCheck':
+        output.config = { cocid: '', costs: [] }
         break
       case 'disableCombatPool':
         {

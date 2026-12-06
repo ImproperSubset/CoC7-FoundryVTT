@@ -94,3 +94,46 @@ copies = [
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:c2a3904218855e605195a251c2108517b5d2c6a2fa9c21dfb5146dbc841f3e08" },
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:1e0d44e06f7a938ab1f3089ddf93c8b828e842e5db331606212c647f1ff3dd21" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "the talent sheet's adjustments context mirrors upstream's item sheet code shape; removing it means changing upstream files, which would conflict at every merge"
+copies = [
+  { file = "coc7/models/item/experience-package-sheet.js", text = "sha256:f72aa1682e894a37486cf8e82be5e0a50677f8c7c0aa8a7c1af8766309f19f9b" },
+  { file = "coc7/models/item/spell-sheet.js", text = "sha256:b17dd1aefa11e7307537c6be7d08da821744ed5b2dafa9f89f83a643ed0b5811" },
+  { file = "coc7/models/item/talent-sheet.js", text = "sha256:bf931c4183bea327ce4c388fc811f76d7d3e36856176b5b0c8541ce3aa51e1e5" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the skill cost card lines mirror upstream's spell card losses table; sharing it would make upstream's spell.hbs use the partial, which would conflict at every merge for no behaviour gain"
+copies = [
+  { file = "static/templates/chat/parts/costs-spent.hbs", text = "sha256:302c974ec0bae4d79c98f3d0ace24bc054238dfd87c47adc4f7d84394fdc672c" },
+  { file = "static/templates/chat/spell.hbs", text = "sha256:e2ab23e437ab5e75d353a7a3eb66bbfb16325ecce4b364a590d4438582893d40" },
+  { file = "static/templates/chat/spell.hbs", text = "sha256:9a9dac2475c9401bf0c2ea11ffe1262553c8028dd14367a16b208da83fd43148" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the talent sheet's cost row add and remove handlers mirror upstream's spell sheet row handlers; removing it means changing upstream files, which would conflict at every merge"
+copies = [
+  { file = "coc7/models/item/spell-sheet.js", text = "sha256:5cf12a9f906dba091786d79297da51a669da23cae972a9ac3419f31dbfcb795d" },
+  { file = "coc7/models/item/talent-sheet.js", text = "sha256:71d24e8d37c88fba7f63052b677ca1597409e805c7719d25c430f6b83fea2963" },
+  { file = "coc7/models/item/talent-sheet.js", text = "sha256:37d0b89d290292a13fb53c65666ad27dc7503db793a7efbcb1749fd2c5a31836" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own updateMessage in both group cards, newly matched because the fork's skill cost return shifted the window; removing it means changing upstream files"
+copies = [
+  { file = "coc7/apps/chat-combined-message.js", text = "sha256:485bd0883f6ffc2c85002cf42e7ca9973c2ba3e3ed68b31819d93086265646be" },
+  { file = "coc7/apps/chat-opposed-message.js", text = "sha256:48e1e1a82ce28aa5b48300d774054eb95ba3197492affa636007e6cf47e97f02" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "each Cast test states its own expected changes in full, so the reader sees each case's values without a helper"
+copies = [
+  { file = "test/spell-cast.test.js", text = "sha256:f55a3dd8eec0ff33d22304cb2fc28b9e975b8c4312fd326cd03f55bdc8a2cb8f" },
+  { file = "test/spell-cast.test.js", text = "sha256:d3d15c86c8ac3d2726752a993bd1d4bffa51a14aee6dae56183d726fb4ba7975" },
+]

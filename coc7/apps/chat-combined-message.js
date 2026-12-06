@@ -1,5 +1,6 @@
 // cSpell:words combinedall combinedany
 import { FOLDER_ID } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7ActorPickerDialog from './actor-picker-dialog.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
@@ -311,8 +312,10 @@ export default class CoC7ChatCombinedMessage {
           const check = await CoC7ChatCombinedMessage.loadFromMessage(message)
           const actorUuid = Object.keys(check.#actorRolls)[0] ?? ''
           document.querySelector('li.chat-message.message[data-message-id="' + message.id + '"] .expanded').classList.remove('expanded')
-          await check.#actorRolls[actorUuid].dicePool.pushRoll()
-          check.updateMessage()
+          if (await check.#spendSkillCosts(actorUuid, { isPush: true })) {
+            await check.#actorRolls[actorUuid].dicePool.pushRoll()
+            check.updateMessage()
+          }
         }
         break
       case 'removeRoll':
@@ -335,8 +338,9 @@ export default class CoC7ChatCombinedMessage {
           const check = await CoC7ChatCombinedMessage.loadFromMessage(message)
           const actorUuid = event.currentTarget.dataset.actorUuid
           if (check && actorUuid) {
-            await check.rollForActor(actorUuid)
-            check.updateMessage()
+            if (await check.rollForActor(actorUuid)) {
+              check.updateMessage()
+            }
           }
         }
         break
@@ -617,6 +621,7 @@ export default class CoC7ChatCombinedMessage {
       data.rollActors[actorUuid] = {
         portrait: this.#actorRolls[actorUuid].portrait,
         actorName: this.#actorRolls[actorUuid].name,
+        costsSpent: this.#actorRolls[actorUuid].costsSpent ?? [],
         rolls: []
       }
       const anyPushing = this.#actorRolls[actorUuid].rolls.reduce((c, r) => c || r.pushing || !r.isPushable, false)
@@ -717,11 +722,43 @@ export default class CoC7ChatCombinedMessage {
   }
 
   /**
+   * Spend the actor's talent costs once for the skills of the actor's d100
+   * @param {string} actorUuid
+   * @param {object} options
+   * @param {boolean} options.isPush
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  async #spendSkillCosts (actorUuid, { isPush = false } = {}) {
+    const actor = await fromUuid(actorUuid)
+    const skills = []
+    for (const roll of this.#actorRolls[actorUuid].rolls) {
+      if (roll.type === 'skill') {
+        // Look the skill up without adding it, as the d100 may still be refused
+        const skill = CoC7ActorCosts.skillForKey(actor, roll.key)
+        if (skill) {
+          skills.push(skill)
+        }
+      }
+    }
+    if (skills.length === 0) {
+      return true
+    }
+    if (typeof this.#actorRolls[actorUuid].costsSpent === 'undefined') {
+      this.#actorRolls[actorUuid].costsSpent = []
+    }
+    return await CoC7ActorCosts.spendForSkillCheck(actor, skills, this.#actorRolls[actorUuid].costsSpent, { isPush })
+  }
+
+  /**
    * Perform all rolls for Actor
    * @param {string} actorUuid
+   * @returns {Promise<boolean>} false if the roll was stopped
    */
   async rollForActor (actorUuid) {
     if (typeof this.#actorRolls[actorUuid] !== 'undefined') {
+      if (!await this.#spendSkillCosts(actorUuid)) {
+        return false
+      }
       const poolModifiers = [0]
       for (const roll of this.#actorRolls[actorUuid].rolls) {
         poolModifiers.push(roll.poolModifier)
@@ -729,6 +766,7 @@ export default class CoC7ChatCombinedMessage {
       this.#actorRolls[actorUuid].dicePool.poolModifierRange(Math.min(...poolModifiers), Math.max(...poolModifiers))
       await this.#actorRolls[actorUuid].dicePool.roll()
     }
+    return true
   }
 
   /**

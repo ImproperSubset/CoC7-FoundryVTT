@@ -122,6 +122,7 @@
   </div>
 {{/each}}
 {{#if (eq @root.foundryGeneration 13)}}<div class="never-expand" data-action="expandRoll"></div>{{/if}}
+{{> 'systems/CoC7/templates/chat/parts/costs-spent.hbs'}}
 {{#if isBlind}}
   <div class="coc7-card-buttons in-third-place flexrow">
     {{#if buttons.revealCheck}}

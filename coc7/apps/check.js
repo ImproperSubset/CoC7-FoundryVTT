@@ -1,4 +1,5 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7ModelsItemSkillSystem from '../models/item/skill-system.js'
 import CoC7RollNormalize from './roll-normalize.js'
@@ -15,6 +16,7 @@ export default class CoC7Check {
   #callbackUuid
   #cardOpen
   #cardType
+  #costsSpent
   #customFlavor
   #dicePool
   #isCombat
@@ -23,6 +25,7 @@ export default class CoC7Check {
   #isForcedSuccess
   #isStandby
   #key
+  #preventSkillCosts
   #rollMode
   #standbyRightIcon
   #type
@@ -38,6 +41,7 @@ export default class CoC7Check {
     // this.#callbackUuid = undefined
     this.#cardOpen = true
     this.#cardType = CoC7RollNormalize.CARD_TYPE.NORMAL
+    this.#costsSpent = []
     this.#customFlavor = false
     this.#dicePool = CoC7DicePool.newPool({
       difficulty: CoC7DicePool.difficultyLevel[game.settings.get(FOLDER_ID, 'defaultCheckDifficulty')],
@@ -55,6 +59,7 @@ export default class CoC7Check {
     this.isInitiativeRoll = false
     this.#isStandby = false
     // this.#key = undefined
+    this.#preventSkillCosts = false
     // this.message = undefined
     /* // FoundryVTT V13 */
     this.#rollMode = game.settings.get('core', (game.release.generation === 13 ? 'rollMode' : 'messageMode'))
@@ -90,6 +95,7 @@ export default class CoC7Check {
       // 'callbackUuid' - not always set
       'cardOpen',
       // 'cardType' - New field
+      // 'costsSpent' - New field
       'customFlavor',
       'dicePool',
       'isCombat',
@@ -98,6 +104,7 @@ export default class CoC7Check {
       'isForcedSuccess',
       'isStandby',
       // 'key' - not needed for manual roll
+      // 'preventSkillCosts' - New field
       'rollMode',
       'standbyRightIcon'
       // 'type' - not needed for manual roll
@@ -115,6 +122,9 @@ export default class CoC7Check {
       if (typeof load.cardType !== 'undefined') {
         check.#cardType = load.cardType
       }
+      if (typeof load.costsSpent !== 'undefined') {
+        check.#costsSpent = load.costsSpent
+      }
       check.#customFlavor = load.customFlavor
       check.#dicePool = CoC7DicePool.fromObject(load.dicePool)
       check.#isCombat = load.isCombat
@@ -123,6 +133,9 @@ export default class CoC7Check {
       check.#isForcedSuccess = load.isForcedSuccess
       check.#isStandby = load.isStandby
       check.#key = load.key
+      if (typeof load.preventSkillCosts !== 'undefined') {
+        check.#preventSkillCosts = load.preventSkillCosts
+      }
       check.#rollMode = load.rollMode
       check.#standbyRightIcon = load.standbyRightIcon
       check.#type = load.type
@@ -444,6 +457,23 @@ export default class CoC7Check {
   }
 
   /**
+   * Talent costs are not spent on this roll
+   * @returns {boolean}
+   */
+  get preventSkillCosts () {
+    return this.#preventSkillCosts
+  }
+
+  /**
+   * Talent costs are not spent on this roll
+   * (diary decision 2026-12-05: a chase speed check spends no talent cost)
+   * @param {boolean} value
+   */
+  set preventSkillCosts (value) {
+    this.#preventSkillCosts = (value === true)
+  }
+
+  /**
    * Image to use on right of standby
    * @returns {string}
    */
@@ -528,6 +558,7 @@ export default class CoC7Check {
       bonusType: game.i18n.localize(this.#dicePool.poolModifier < 0 ? 'CoC7.DiceModifierPenalty' : 'CoC7.DiceModifierBonus'),
       buttons,
       cardOpen: this.#cardOpen,
+      costsSpent: this.#costsSpent,
       diceGroups,
       difficulty: this.#dicePool.difficulty,
       difficultyLevels: [
@@ -630,6 +661,7 @@ export default class CoC7Check {
             appliedDevelopment: this.#appliedDevelopment,
             cardOpen: this.#cardOpen,
             cardType: this.#cardType,
+            costsSpent: this.#costsSpent,
             callbackContext: this.#callbackContext,
             callbackUuid: this.#callbackUuid,
             customFlavor: this.#customFlavor,
@@ -640,6 +672,7 @@ export default class CoC7Check {
             isForcedSuccess: this.#isForcedSuccess,
             isStandby: this.#isStandby,
             key: this.#key,
+            preventSkillCosts: this.#preventSkillCosts,
             rollMode: this.#rollMode,
             standbyRightIcon: this.#standbyRightIcon,
             type: this.#type
@@ -698,12 +731,30 @@ export default class CoC7Check {
   }
 
   /**
+   * Spend the actor's talent costs for a skill check's d100
+   * @param {object} options
+   * @param {boolean} options.isPush
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  async #spendSkillCosts ({ isPush = false } = {}) {
+    if (this.#type !== CoC7Check.type.skill || !this.item || this.#preventSkillCosts) {
+      return true
+    }
+    return await CoC7ActorCosts.spendForSkillCheck(await this.#asyncActor, [this.item], this.#costsSpent, { isPush })
+  }
+
+  /**
    * Perform the current roll
+   * @returns {Promise<boolean>} false if the roll was stopped
    */
   async #performRoll () {
     if (!this.#isStandby) {
+      if (!await this.#spendSkillCosts()) {
+        return false
+      }
       await this.#dicePool.roll()
     }
+    return true
   }
 
   /**
@@ -731,6 +782,7 @@ export default class CoC7Check {
   /**
    * Roll is a Skill check
    * @param {string} uuid
+   * @returns {Promise<boolean>} false if the roll was stopped
    */
   async rollSkill (uuid) {
     this.#type = CoC7Check.type.skill
@@ -738,7 +790,7 @@ export default class CoC7Check {
     this.item = await fromUuid(this.#key)
     if (this.item) {
       await this.#setThreshold()
-      await this.#performRoll()
+      return await this.#performRoll()
     } else {
       throw new Error('Item Not Found')
     }
@@ -973,8 +1025,10 @@ export default class CoC7Check {
         {
           const check = await CoC7Check.loadFromMessage(message)
           document.querySelector('li.chat-message.message[data-message-id="' + message.id + '"] .expanded').classList.remove('expanded')
-          await check.#dicePool.pushRoll()
-          check.updateMessage()
+          if (await check.#spendSkillCosts({ isPush: true })) {
+            await check.#dicePool.pushRoll()
+            check.updateMessage()
+          }
         }
         break
       case 'revealCheck':
@@ -988,8 +1042,10 @@ export default class CoC7Check {
         {
           const check = await CoC7Check.loadFromMessage(message)
           check.standby = false
-          await check.#dicePool.roll()
-          check.updateMessage()
+          if (await check.#spendSkillCosts()) {
+            await check.#dicePool.roll()
+            check.updateMessage()
+          }
         }
         break
       case 'setValue':

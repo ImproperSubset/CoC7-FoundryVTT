@@ -117,6 +117,7 @@ export default class CoC7RollNormalize {
       poolModifierDefault: 0,
       poolModifierKnow: options.poolModifierKnow ?? 0,
       poolModifierIdea: options.poolModifierIdea ?? 0,
+      preventSkillCosts: options.preventSkillCosts ?? false,
       preventStandby: options.preventStandby ?? false,
       rollType: options.rollType ?? CoC7RollNormalize.ROLL_TYPE.MANUAL,
       runRoll: options.runRoll ?? true,
@@ -374,6 +375,7 @@ export default class CoC7RollNormalize {
           check.flatDiceModifier = config.flatDiceModifier
           check.flatThresholdModifier = config.flatThresholdModifier
           check.standby = !config.preventStandby && game.settings.get(FOLDER_ID, 'stanbyGMRolls') && game.user.isGM && config.hasPlayerOwner
+          check.preventSkillCosts = config.preventSkillCosts
           if (check.standby && config.standbyRightIcon !== '') {
             check.standbyRightIcon = config.standbyRightIcon
           }
@@ -388,7 +390,9 @@ export default class CoC7RollNormalize {
           check.cardType = config.cardType
           switch (config.rollType) {
             case CoC7RollNormalize.ROLL_TYPE.SKILL:
-              await check.rollSkill(config.key)
+              if (await check.rollSkill(config.key) === false) {
+                return
+              }
               break
             case CoC7RollNormalize.ROLL_TYPE.ATTRIBUTE:
               await check.rollAttribute(config.key)
