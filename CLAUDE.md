@@ -46,10 +46,14 @@ Versions, releases and taking a new upstream release are in
 -->
 
 - Before every commit: `npx eslint --fix` on the changed files only (never the
-  whole tree), then `npm run eslint` with zero errors and zero warnings,
-  `npx cspell` on the changed files against `cspell.json`, `npm test`, and
-  `git diff` to confirm only our lines changed and `.editorconfig` line endings
-  and final newlines hold.
+  whole tree), then `git diff` to confirm only our lines changed and
+  `.editorconfig` line endings and final newlines hold. `npm run eslint` and
+  `npm test` run as commit checks, in `prek.toml`. cspell is not run: upstream's
+  `cspell.json` sets up editors, and upstream runs it nowhere.
+
+<!--
+(diary decision 2026-12-05: cspell not run in the fork)
+-->
 
 ## Tests
 
