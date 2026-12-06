@@ -3,15 +3,31 @@
     <div class="flexrow">
       <input type="text" name="name" value="{{document.name}}" placeholder="{{localize 'CoC7.Name'}}" />
     </div>
+    {{!-- isKeeper, not editable: editable follows document permission, so an owning player would get working boxes (diary decision 2026-12-06: spell header switch and labels) --}}
     {{#if isKeeper}}
       <div class="flexrow">
         <label>{{localize 'CoC7.Source'}}:</label>
         <input type="text" name="system.source" value="{{document.system.source}}" />
+        <label>{{localize 'CoC7.SpellCost'}}:</label>
+        <input type="text" name="system.costText" value="{{document.system.costText}}" />
       </div>
       <div class="flexrow">
-        <label>{{localize 'CoC7.SpellCastingTime'}}:</label>
+        <label>{{localize 'CoC7.Spell.Cost.CastingTime'}}:</label>
         <input type="text" name="system.castingTime" value="{{document.system.castingTime}}" />
       </div>
+    {{else}}
+      {{#if document.system.costText}}
+        <div class="flexrow">
+          <label>{{localize 'CoC7.SpellCost'}}:</label>
+          <span>{{document.system.costText}}</span>
+        </div>
+      {{/if}}
+      {{#if document.system.castingTime}}
+        <div class="flexrow">
+          <label>{{localize 'CoC7.Spell.Cost.CastingTime'}}:</label>
+          <span>{{document.system.castingTime}}</span>
+        </div>
+      {{/if}}
     {{/if}}
   </div>
   <div class="spell-casting flexcol">
