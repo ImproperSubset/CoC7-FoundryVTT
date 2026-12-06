@@ -3,23 +3,26 @@ import { mock } from 'node:test'
 import CoC7ModelsItemSpellSystem from '../coc7/models/item/spell-system.js'
 
 /**
- * Roll whose total is the one a test set for its formula, remembering each formula rolled
+ * Roll whose total is the one a test set for its formula, remembering each formula rolled and the data it was rolled with
  */
 export class TestRoll {
   static CHAT_TEMPLATE = 'dice-template'
 
   static formulas = []
 
+  static rollData = []
+
   static totals = {}
 
   /**
-   * Remember the formula
+   * Remember the formula and its data
    * @param {string} formula
    * @param {object} data
    * @param {object} options
    */
   constructor (formula, data = {}, options = {}) {
     this.formula = formula
+    this.data = data
     this.options = options
   }
 
@@ -40,6 +43,7 @@ export class TestRoll {
       throw new Error('Test roll has no total for ' + this.formula)
     }
     TestRoll.formulas.push(this.formula)
+    TestRoll.rollData.push(this.data)
     this.total = TestRoll.totals[this.formula]
     return this
   }
@@ -141,6 +145,7 @@ settings.displayCheckSuccessLevel = false
  */
 export function setRolls (totals, answer = 'proceed') {
   TestRoll.formulas = []
+  TestRoll.rollData = []
   TestRoll.totals = totals
   TestDialog.answer = answer
   TestDialog.shown = []

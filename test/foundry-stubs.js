@@ -42,6 +42,10 @@ globalThis.CONFIG = strict('CONFIG', {
     }
   })
 })
+// Foundry 13's effect modes, as its CONST names them
+globalThis.CONST = strict('CONST', {
+  ACTIVE_EFFECT_MODES: strict('CONST.ACTIVE_EFFECT_MODES', { CUSTOM: 0, MULTIPLY: 1, ADD: 2, DOWNGRADE: 3, UPGRADE: 4, OVERRIDE: 5 })
+})
 globalThis.fromUuid = async (uuid) => {
   if (!(uuid in documents)) {
     throw new Error('Test stub fromUuid has no ' + uuid)

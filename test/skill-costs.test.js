@@ -270,6 +270,17 @@ test('a user who cannot change the actor spends nothing and rolls no d100', asyn
   assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.Talent.CostOnSkillCheckOwnerMustRoll'])
 })
 
+test('a cost that cannot be rolled spends nothing, rolls no d100 and is told', async (t) => {
+  setRolls({ 1: 1 })
+  const actor = psychic({ mp: 10, costs: [{ modify: 'mp', value: 'abc' }, { modify: 'san', value: '1' }] })
+  const d100s = countD100s(t)
+  const warned = t.mock.method(ui.notifications, 'warn')
+  assert.equal(await rollFromSheet(t, actor, 'Psychometry'), undefined)
+  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.equal(d100s.roll.mock.callCount(), 0)
+  assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.CostUnrollable'])
+})
+
 test('an opposed card spends when the actor\'s skill is rolled, and keeps the spend', async (t) => {
   setRolls({ '1D6+4': 9 })
   const actor = psychic({ mp: 10 })

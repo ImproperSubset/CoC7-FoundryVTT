@@ -576,8 +576,22 @@ export default class CoC7ChatCombatRanged {
    * Click Event on dice roll
    * @param {ClickEvent} event
    * @param {Document} message
+   * @returns {Promise}
    */
   static async _onClickEvent (event, message) {
+    // A roll spends the weapon's attack cost, so the card makes one at a time (diary decision 2026-12-05: weapon costs set by weapon effects)
+    if (event.currentTarget?.dataset?.action === 'range-initiator-roll') {
+      return await CoC7ActorCosts.oneRollAtATime(message.id, () => CoC7ChatCombatRanged.#onClickEvent(event, message))
+    }
+    return await CoC7ChatCombatRanged.#onClickEvent(event, message)
+  }
+
+  /**
+   * Click Event on dice roll
+   * @param {ClickEvent} event
+   * @param {Document} message
+   */
+  static async #onClickEvent (event, message) {
     switch (event.currentTarget?.dataset?.action) {
       case 'toggleValue':
         {
@@ -744,7 +758,7 @@ export default class CoC7ChatCombatRanged {
           const check = await CoC7ChatCombatRanged.loadFromMessage(message)
           if (check) {
             if (await check.rollCard()) {
-              check.updateMessage()
+              await check.updateMessage()
             }
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })

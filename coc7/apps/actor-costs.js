@@ -2,6 +2,8 @@ import { FOLDER_ID } from '../constants.js'
 import CoC7Utilities from './utilities.js'
 
 export default class CoC7ActorCosts {
+  static #rolling = new Set()
+
   /**
    * Spell cost picker entries keyed by value
    * @returns {object}
@@ -196,6 +198,24 @@ export default class CoC7ActorCosts {
       return false
     }
     return await CoC7ActorCosts.rollAndSpend(actor, costs, weapon.name, costsSpent, { rollData: actor.getRollData() })
+  }
+
+  /**
+   * Make a card's roll that spends a cost, ignoring a click on the same card while one is being made, as a second click while the Hit Points offer is open would pay and roll again
+   * @param {string} key The card's message id
+   * @param {Function} roll Makes the roll and saves the card
+   * @returns {Promise<*>} what roll returns, or undefined if ignored
+   */
+  static async oneRollAtATime (key, roll) {
+    if (CoC7ActorCosts.#rolling.has(key)) {
+      return undefined
+    }
+    CoC7ActorCosts.#rolling.add(key)
+    try {
+      return await roll()
+    } finally {
+      CoC7ActorCosts.#rolling.delete(key)
+    }
   }
 
   /**

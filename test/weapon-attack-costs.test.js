@@ -51,29 +51,31 @@ function mergeObject (original, other) {
 }
 
 /**
- * Apply an Override change to a key with no schema field as Foundry 13 and 14 do: the value cast by the type of the current value, then merged into the target
+ * Apply an Override or Add change to a key with no schema field as Foundry 13 and 14 do: the value cast by the type of the current value, Add then adding it to the current value, which appends to text, and the result merged into the target
  * @param {object} target
  * @param {object} change
  * @returns {object}
  */
-function applyOverride (target, change) {
-  if (change.mode !== 5 && change.type !== 'override') {
-    throw new Error('Test stub applies only Override changes')
+function applyChange (target, change) {
+  const add = (change.mode === 2 || change.type === 'add')
+  if (!add && change.mode !== 5 && change.type !== 'override') {
+    throw new Error('Test stub applies only Override and Add changes')
   }
   const current = change.key.split('.').reduce((c, k) => c?.[k], target) ?? null
-  const changed = { [change.key]: (typeof current === 'string' ? String(change.value) : change.value) }
+  const delta = (typeof current === 'string' ? String(change.value) : change.value)
+  const changed = { [change.key]: (add && current !== null ? current + delta : delta) }
   mergeObject(target, changed)
   return changed
 }
 
 // Foundry 13 applies a change through the effect, Foundry 14 through the class
 ActiveEffect.prototype.apply = function (target, change) {
-  return applyOverride(target, change)
+  return applyChange(target, change)
 }
 ActiveEffect.prototype.shouldApplyChange = function (change, { phase }) {
   return change.phase === phase
 }
-ActiveEffect.applyChange = applyOverride
+ActiveEffect.applyChange = applyChange
 
 /**
  * A weapon whose own effect overrides its attack costs
@@ -81,17 +83,21 @@ ActiveEffect.applyChange = applyOverride
  * @param {boolean} options.rngd
  * @param {object} options.costs values keyed by spell cost picker value, no effect where empty
  * @param {boolean} options.disabled the effect's enable toggle is off
+ * @param {boolean} options.add the effect's changes Add rather than Override
+ * @param {integer} options.copies how many such effects the weapon carries
  * @param {object} options.system data the card reads that replaces the defaults
  * @returns {Document}
  */
-function costlyWeapon ({ rngd = true, costs = { mp: '1' }, disabled = false, system = {} } = {}) {
+function costlyWeapon ({ rngd = true, costs = { mp: '1' }, disabled = false, add = false, copies = 1, system = {} } = {}) {
   const effects = []
   if (Object.keys(costs).length > 0) {
-    effects.push({
-      name: 'Draws on the wielder',
-      changes: Object.entries(costs).map(([key, value]) => ({ key: 'system.attackCost.' + key, mode: 5, type: 'override', value })),
-      disabled
-    })
+    for (let copy = 0; copy < copies; copy++) {
+      effects.push({
+        name: 'Draws on the wielder',
+        changes: Object.entries(costs).map(([key, value]) => ({ key: 'system.attackCost.' + key, mode: (add ? 2 : 5), type: (add ? 'add' : 'override'), value })),
+        disabled
+      })
+    }
   }
   const item = weaponWithEffects({
     rngd,
@@ -159,9 +165,10 @@ function savedShot (bulletsShot = 1) {
  * @param {Function} card CoC7ChatCombatMelee or CoC7ChatCombatRanged
  * @param {object} message
  * @param {object} dataset the clicked control's data
+ * @param {integer} clicks clicks made at once, before the first has finished
  * @returns {Promise<object|undefined>}
  */
-async function clickRoll (t, card, message, dataset) {
+async function clickRoll (t, card, message, dataset, clicks = 1) {
   t.mock.method(card.prototype, 'getTemplateData', async () => ({
     targets: [{ active: true, damage: '1D10', difficulty: 1, extremeRange: false, finalPoolModifier: 0, name: 'Target', uuid: 'Actor.target' }]
   }))
@@ -169,7 +176,7 @@ async function clickRoll (t, card, message, dataset) {
   t.mock.method(card.prototype, 'updateMessage', function () {
     updated = this
   })
-  await card._onClickEvent({ currentTarget: { dataset }, target: { dataset } }, message)
+  await Promise.all(Array.from({ length: clicks }, () => card._onClickEvent({ currentTarget: { dataset }, target: { dataset } }, message)))
   return updated
 }
 
@@ -177,10 +184,11 @@ async function clickRoll (t, card, message, dataset) {
  * Click a ranged card's roll, returning the card it saved, or undefined when it saved none
  * @param {object} t
  * @param {object} load saved values of the ranged card
+ * @param {integer} clicks clicks made at once, before the first has finished
  * @returns {Promise<object|undefined>}
  */
-async function rollRanged (t, load = {}) {
-  return await clickRoll(t, CoC7ChatCombatRanged, savedRangedMessage(load), { action: 'range-initiator-roll' })
+async function rollRanged (t, load = {}, clicks = 1) {
+  return await clickRoll(t, CoC7ChatCombatRanged, savedRangedMessage(load), { action: 'range-initiator-roll' }, clicks)
 }
 
 /**
@@ -332,6 +340,36 @@ for (const generation of [13, 14]) {
     assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 0)
     assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.CostUnrollable'])
+  })
+
+  on('a weapon\'s costs are rolled with the attacker\'s roll data', async (t) => {
+    const actor = attacker({ mp: 10 })
+    actor.getRollData = () => ({ pow: 50 })
+    countRolls(t, costlyWeapon())
+    await rollRanged(t)
+    assert.deepEqual(TestRoll.rollData, [{ pow: 50 }])
+  })
+
+  on('two Add effects of 1 on an attack cost set nothing, as only Override sets one', () => {
+    assert.deepEqual({ ...costlyWeapon({ add: true, copies: 2 }).system.attackCost }, EMPTY_COSTS)
+  })
+
+  on('a second click on a ranged roll before the first has finished spends and rolls once', async (t) => {
+    const actor = attacker({ mp: 10 })
+    const rolls = countRolls(t, costlyWeapon())
+    await rollRanged(t, {}, 2)
+    assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 9 }])
+    assert.equal(rolls.d100s.mock.callCount(), 1)
+    assert.equal(rolls.ammunition.mock.callCount(), 1)
+  })
+
+  on('a second click on a melee attack before the first has finished spends and rolls once', async (t) => {
+    const actor = attacker({ mp: 10 })
+    attacker({}, 'Actor.target')
+    const rolls = countRolls(t, costlyWeapon({ rngd: false }))
+    await clickRoll(t, CoC7ChatCombatMelee, savedMeleeMessage({ finalPoolModifier: 0, itemUuid: 'Item.weapon' }), { action: 'attackerRoll', skill: 'skill' }, 2)
+    assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 9 }])
+    assert.equal(rolls.d100s.mock.callCount(), 1)
   })
 
   on('a melee attack spends 1 MP before its d100', async (t) => {

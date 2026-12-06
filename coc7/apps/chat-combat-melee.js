@@ -207,8 +207,22 @@ export default class CoC7ChatCombatMelee {
    * Click Event on dice roll
    * @param {ClickEvent} event
    * @param {Document} message
+   * @returns {Promise}
    */
   static async _onClickEvent (event, message) {
+    // The attacker's roll spends the weapon's attack cost, so the card makes one at a time (diary decision 2026-12-05: weapon costs set by weapon effects)
+    if (event.currentTarget?.dataset?.action === 'attackerRoll') {
+      return await CoC7ActorCosts.oneRollAtATime(message.id, () => CoC7ChatCombatMelee.#onClickEvent(event, message))
+    }
+    return await CoC7ChatCombatMelee.#onClickEvent(event, message)
+  }
+
+  /**
+   * Click Event on dice roll
+   * @param {ClickEvent} event
+   * @param {Document} message
+   */
+  static async #onClickEvent (event, message) {
     switch (event.currentTarget?.dataset?.action) {
       case 'attackerRoll':
         {
@@ -250,7 +264,7 @@ export default class CoC7ChatCombatMelee {
                 CoC7ChatDamage.createFromCombatMelee({ attacker: message.id })
               })
             }
-            check.updateMessage()
+            await check.updateMessage()
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableModification', { localize: true })
           }
