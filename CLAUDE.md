@@ -70,6 +70,14 @@ Versions, releases and taking a new upstream release are in
 (diary decision 2026-11-19: the fork's code style in a path-scoped rule)
 -->
 
+- The fork guards against a player's mistakes, not against a player who sets out
+  to cheat: what a player can bring about only on purpose, such as by editing a
+  chat card's data from the browser console, needs no defence.
+
+<!--
+(diary decision 2026-12-06: guarding against mistakes, not cheating)
+-->
+
 - Before every commit: `npx eslint --fix` on the changed files only (never the
   whole tree), then `git diff` to confirm only our lines changed and
   `.editorconfig` line endings and final newlines hold. `npm run eslint` and
