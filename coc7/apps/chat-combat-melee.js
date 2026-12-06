@@ -1,4 +1,5 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, DICE_POOL_REASONS } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7ActorPickerDialog from './actor-picker-dialog.js'
 import CoC7ChatDropdown from './chat-dropdown.js'
 import CoC7ChatDamage from './chat-damage.js'
@@ -12,6 +13,7 @@ export default class CoC7ChatCombatMelee {
   #asyncItem
   #attackerMessageId
   #checkRevealed
+  #costsSpent
   #damageMessageId
   #dicePool
   #isAutoSuccess
@@ -29,6 +31,7 @@ export default class CoC7ChatCombatMelee {
    */
   constructor () {
     this.#checkRevealed = true
+    this.#costsSpent = []
     this.#dicePool = CoC7DicePool.newPool({ })
     this.#isAutoSuccess = false
     this.#isHeld = false
@@ -120,6 +123,7 @@ export default class CoC7ChatCombatMelee {
       // 'attackerMessageId' - for target only
       'attackerUuid',
       'checkRevealed',
+      // 'costsSpent' - new field
       // 'damageMessageId'
       'isAutoSuccess',
       // 'isHeld' - new field
@@ -139,6 +143,9 @@ export default class CoC7ChatCombatMelee {
       check.#attackerMessageId = load.attackerMessageId
       check.attacker = load.attackerUuid
       check.#checkRevealed = load.checkRevealed
+      if (typeof load.costsSpent !== 'undefined') {
+        check.#costsSpent = load.costsSpent
+      }
       check.#damageMessageId = load.damageMessageId
       check.#dicePool = CoC7DicePool.fromObject(load.dicePool)
       check.#isAutoSuccess = load.isAutoSuccess
@@ -211,6 +218,10 @@ export default class CoC7ChatCombatMelee {
           const skill = attacker.items.get(event.target.dataset.skill)
           const threshold = skill?.system?.value
           if (threshold) {
+            // The attacker's roll spends the weapon's attack cost, the defender's does not (diary decision 2026-12-05: weapon costs set by weapon effects)
+            if (!await CoC7ActorCosts.spendForAttack(attacker, await check.item, check.#costsSpent)) {
+              break
+            }
             if (message.flags[FOLDER_ID].load.difficulty === CoC7DicePool.difficultyLevel.impossible) {
               check.#dicePool = CoC7DicePool.newPool({ difficulty: CoC7DicePool.difficultyLevel.impossible })
             }
@@ -640,6 +651,7 @@ export default class CoC7ChatCombatMelee {
       buttons: {},
       canLuckAwayConsequences: game.settings.get(FOLDER_ID, 'pulpRuleLuckMalfunction'),
       checkRevealed: this.#checkRevealed,
+      costsSpent: this.#costsSpent,
       diceGroup,
       difficulty: CoC7DicePool.difficultyLevel.regular,
       displayActorOnCard: (attacker ? game.settings.get(FOLDER_ID, 'displayActorOnCard') : false),
@@ -836,6 +848,7 @@ export default class CoC7ChatCombatMelee {
             attackerUuid: data.attackerUuid,
             cardOpen: true,
             checkRevealed: this.#checkRevealed,
+            costsSpent: this.#costsSpent,
             damageMessageId: this.#damageMessageId,
             difficulty: data.difficulty,
             finalPoolModifier: data.finalPoolModifier,

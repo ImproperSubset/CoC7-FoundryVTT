@@ -257,6 +257,16 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
     super.prepareBaseData()
     this.bonusDice = 0
     this.#bonusDiceEffects = []
+    // Never saved, set by the weapon's own ActiveEffects; an own property each, as Foundry merges a change into an own property and assigns over any other (diary decision 2026-12-05: weapon costs set by weapon effects)
+    this.attackCost = CONFIG.Item.dataModels.spell.availableCosts().reduce((c, e) => { c[e.value] = ''; return c }, {})
+  }
+
+  /**
+   * Costs the weapon's own ActiveEffects set for each attack roll, those left empty skipped
+   * @returns {Array} costs, each { modify, value }
+   */
+  get attackCosts () {
+    return Object.keys(this.attackCost ?? {}).filter(k => (this.attackCost[k] ?? '').toString().trim() !== '').map(k => ({ modify: k, value: this.attackCost[k] }))
   }
 
   /**

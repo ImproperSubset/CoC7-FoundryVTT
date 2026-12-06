@@ -1,4 +1,5 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, DICE_POOL_REASONS, TARGET_ALLOWED } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
@@ -9,6 +10,7 @@ export default class CoC7ChatCombatRanged {
   #asyncItem
   #badConsequence
   #burst
+  #costsSpent
   #damage
   #damageDealt
   #damageRolled
@@ -31,6 +33,7 @@ export default class CoC7ChatCombatRanged {
     // this.#asyncActor = undefined
     // this.#asyncItem = undefined
     this.#badConsequence = false
+    this.#costsSpent = []
     this.#weaponRolled = false
     this.#singleShot = false
     this.#multipleShots = false
@@ -283,15 +286,23 @@ export default class CoC7ChatCombatRanged {
   }
 
   /**
-   * Roll Damage
+   * Roll the shots, spending the weapon's attack cost before each shot's d100; a cost not spent stops that shot and those after it
+   * @returns {Promise<boolean>} false if no shot was rolled because a cost was not spent
    */
   async rollCard () {
+    const attacker = (await this.attacker)
     const item = (await this.item)
     const data = await this.getTemplateData()
     if (this.#fullAuto || this.#multipleShots) {
       const itemSkill = ((this.#burst || this.#fullAuto) ? item.system.skillAlternative : item.system.skillMain)
       let anyRolledSuccess = false
       for (const offset in this.#shots) {
+        if (!await CoC7ActorCosts.spendForAttack(attacker, item, this.#costsSpent)) {
+          if (Number(offset) === 0) {
+            return false
+          }
+          break
+        }
         await this.#shots[offset].dicePool.roll()
         if (this.#shots[offset].dicePool.isRolledSuccess) {
           anyRolledSuccess = true
@@ -311,6 +322,9 @@ export default class CoC7ChatCombatRanged {
     } else {
       const activeTarget = data.targets.find(t => t.active)
       if (activeTarget) {
+        if (!await CoC7ActorCosts.spendForAttack(attacker, item, this.#costsSpent)) {
+          return false
+        }
         const itemSkill = ((this.#burst || this.#fullAuto) ? item.system.skillAlternative : item.system.skillMain)
         const shot = {
           bulletsShot: Math.min(item.system.ammo || 0, (this.#burst && !isNaN(Number(item.system.usesPerRound.burst || 1)) ? Number(item.system.usesPerRound.burst || 1) : 1)),
@@ -346,6 +360,7 @@ export default class CoC7ChatCombatRanged {
       }
     }
     this.#weaponRolled = true
+    return true
   }
 
   /**
@@ -489,6 +504,7 @@ export default class CoC7ChatCombatRanged {
       'actorUuid',
       'aiming',
       'burst',
+      // 'costsSpent' - new field
       'damage',
       'damageDealt',
       'damageRolled',
@@ -515,6 +531,9 @@ export default class CoC7ChatCombatRanged {
       check.attacker = load.actorUuid
       check.#aiming = load.aiming
       check.#burst = load.burst
+      if (typeof load.costsSpent !== 'undefined') {
+        check.#costsSpent = load.costsSpent
+      }
       check.#damage = load.damage
       check.#damageDealt = load.damageDealt
       check.#damageRolled = load.damageRolled
@@ -724,8 +743,9 @@ export default class CoC7ChatCombatRanged {
         {
           const check = await CoC7ChatCombatRanged.loadFromMessage(message)
           if (check) {
-            await check.rollCard()
-            check.updateMessage()
+            if (await check.rollCard()) {
+              check.updateMessage()
+            }
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }
@@ -955,6 +975,7 @@ export default class CoC7ChatCombatRanged {
       bonusDiceEffects: (item?.type === 'weapon' ? (item.system.bonusDiceEffects ?? []) : []),
       burst: this.#burst,
       canLuckAwayConsequences: game.settings.get(FOLDER_ID, 'pulpRuleLuckMalfunction'),
+      costsSpent: this.#costsSpent,
       damage: this.#damage,
       damageDealt: this.#damageDealt,
       damageRolled: this.#damageRolled,
@@ -1161,6 +1182,7 @@ export default class CoC7ChatCombatRanged {
             aiming: this.#aiming,
             badConsequence: this.#badConsequence,
             burst: this.#burst,
+            costsSpent: this.#costsSpent,
             damage: this.#damage,
             damageDealt: this.#damageDealt,
             damageRolled: this.#damageRolled,

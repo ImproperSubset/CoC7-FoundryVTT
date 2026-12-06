@@ -1,12 +1,12 @@
 import { documents, settings } from './foundry-stubs.js'
-import { actor, clearCreatedCard, createdCard, savedMeleeMessage, savedRangedMessage, weapon } from './combat-cards.js'
+// The spell cost picker a prepared weapon reads, set up before the combat cards set up their chat messages
+import './actor-costs.js'
+import { actor, clearCreatedCard, createdCard, savedMeleeMessage, savedRangedMessage } from './combat-cards.js'
+import { weaponWithEffects } from './weapon-effects.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatMelee from '../coc7/apps/chat-combat-melee.js'
 import CoC7ChatCombatRanged from '../coc7/apps/chat-combat-ranged.js'
-import CoC7ModelsActiveEffectDocumentClass from '../coc7/models/active-effect/document-class.js'
-import CoC7ModelsItemDocumentClass from '../coc7/models/item/document-class.js'
-import CoC7ModelsItemWeaponSystem from '../coc7/models/item/weapon-system.js'
 
 settings.messageMode = 'publicroll' // cspell:disable-line
 settings.pulpRuleProne = false
@@ -43,42 +43,10 @@ ActiveEffect.applyChange = applyAdd
  * @returns {Document}
  */
 function weaponWithEffect ({ rngd, disabled = false, transfer = false }) {
-  const effect = new CoC7ModelsActiveEffectDocumentClass()
-  Object.assign(effect, {
-    active: !disabled,
-    name: 'Bent sights',
-    changes: [{ key: 'system.bonusDice', mode: 2, value: '-1' }],
-    disabled,
-    system: {
-      changes: [{ key: 'system.bonusDice', phase: 'initial', priority: 20, type: 'add', value: '-1' }]
-    },
-    transfer
+  return weaponWithEffects({
+    rngd,
+    effects: [{ name: 'Bent sights', changes: [{ key: 'system.bonusDice', mode: 2, type: 'add', value: '-1' }], disabled, transfer }]
   })
-  const item = new CoC7ModelsItemDocumentClass()
-  const system = new CoC7ModelsItemWeaponSystem()
-  const data = weapon(rngd).system
-  delete data.bonusDice
-  // The card's template data reads these too
-  Object.assign(data, {
-    ammo: 6,
-    description: { value: '' },
-    range: { normal: { damage: '1D10' }, long: { damage: null }, extreme: { damage: null } },
-    skillMain: undefined,
-    usesPerRound: { max: 1 }
-  })
-  data.properties.spcl = false
-  // The card reads these, which the real model would find on the item's actor
-  Object.defineProperties(system, Object.getOwnPropertyDescriptors(data))
-  Object.assign(item, {
-    effects: [effect],
-    name: 'Revolver',
-    getRollData: () => system,
-    system,
-    type: 'weapon'
-  })
-  item.system.prepareBaseData()
-  item.prepareEmbeddedDocuments()
-  return item
 }
 
 /**

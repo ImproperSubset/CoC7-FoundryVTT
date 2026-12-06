@@ -175,6 +175,41 @@ export default class CoC7ActorCosts {
       ui.notifications.warn('CoC7.Talent.CostOnSkillCheckOwnerMustRoll', { localize: true })
       return false
     }
+    return await CoC7ActorCosts.rollAndSpend(actor, costs, skills.map(doc => doc.name).join(', '), costsSpent, { isPush })
+  }
+
+  /**
+   * Roll and spend the weapon's own attack costs for one attack roll's d100
+   * (diary decision 2026-12-05: weapon costs set by weapon effects)
+   * @param {Document} actor The attacker
+   * @param {Document} weapon
+   * @param {Array} costsSpent The card's record of what was spent, added to when something is
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  static async spendForAttack (actor, weapon, costsSpent) {
+    const costs = (weapon?.type === 'weapon' ? (weapon.system.attackCosts ?? []) : [])
+    if (costs.length === 0) {
+      return true
+    }
+    if (!actor.canUserModify(game.user, 'update')) {
+      ui.notifications.warn('CoC7.Weapon.AttackCostOwnerMustRoll', { format: { weapon: weapon.name } })
+      return false
+    }
+    return await CoC7ActorCosts.rollAndSpend(actor, costs, weapon.name, costsSpent, { rollData: actor.getRollData() })
+  }
+
+  /**
+   * Roll every cost, then spend the totals from the actor and record them on the card; nothing is spent if any cost cannot be rolled
+   * @param {Document} actor
+   * @param {Array} costs each { modify, value }
+   * @param {string} name Name of what costs this
+   * @param {Array} costsSpent The card's record of what was spent, added to when something is
+   * @param {object} options
+   * @param {boolean} options.isPush
+   * @param {object} options.rollData Data the costs' formulas are rolled with
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  static async rollAndSpend (actor, costs, name, costsSpent, { isPush = false, rollData = {} } = {}) {
     const availableCosts = CoC7ActorCosts.availableCosts
     const totals = {}
     const dice = []
@@ -182,7 +217,16 @@ export default class CoC7ActorCosts {
       if (typeof availableCosts[cost.modify]?.label !== 'string' || (cost.value ?? '').toString().trim() === '') {
         continue
       }
-      const newRoll = await new Roll(cost.value.toString(), {}, { reason: availableCosts[cost.modify].label }).roll()
+      let newRoll
+      try {
+        newRoll = await new Roll(cost.value.toString(), rollData, { reason: availableCosts[cost.modify].label }).roll()
+      } catch (err) {
+        newRoll = undefined
+      }
+      if (typeof newRoll === 'undefined' || !Number.isFinite(Number(newRoll.total))) {
+        ui.notifications.warn('CoC7.CostUnrollable', { format: { formula: cost.value.toString(), name } })
+        return false
+      }
       if (!newRoll.isDeterministic) {
         dice.push(await newRoll.render({ flavor: availableCosts[cost.modify].label }))
       }
@@ -191,7 +235,7 @@ export default class CoC7ActorCosts {
     if (Object.keys(totals).length === 0) {
       return true
     }
-    const spent = await CoC7ActorCosts.spend(actor, totals, skills.map(doc => doc.name).join(', '))
+    const spent = await CoC7ActorCosts.spend(actor, totals, name)
     if (spent === false) {
       return false
     }
