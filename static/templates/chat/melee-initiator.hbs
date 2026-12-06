@@ -58,6 +58,7 @@
 </div>
 {{#if rolled}}
   {{~> 'systems/CoC7/templates/chat/parts/roll-no-formula-dice.hbs' actorUuid=actorUuid}}
+  {{> 'systems/CoC7/templates/chat/parts/costs-spent.hbs'}}
 {{else}}
   {{#if (eq @root.foundryGeneration 13)}}<div class="never-expand" data-action="expandRoll"></div>{{/if}}
   {{#if targetName}}

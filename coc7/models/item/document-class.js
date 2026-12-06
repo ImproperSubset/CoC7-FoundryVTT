@@ -665,6 +665,10 @@ export default class CoC7ModelsItemDocumentClass extends Item {
       if (!change.key) {
         continue
       }
+      // An attack cost is text, which any mode but Override would append to rather than add to, so only Override sets one (diary decision 2026-12-05: weapon costs set by weapon effects)
+      if (change.key.startsWith('system.attackCost.') && (game.release.generation < 14 ? change.mode !== CONST.ACTIVE_EFFECT_MODES.OVERRIDE : change.type !== 'override')) {
+        continue
+      }
       const bonusDice = this.system.bonusDice
       /* // FoundryVTT V13 */
       if (game.release.generation < 14) {

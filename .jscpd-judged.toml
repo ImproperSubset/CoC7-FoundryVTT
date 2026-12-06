@@ -137,3 +137,11 @@ copies = [
   { file = "test/spell-cast.test.js", text = "sha256:f55a3dd8eec0ff33d22304cb2fc28b9e975b8c4312fd326cd03f55bdc8a2cb8f" },
   { file = "test/spell-cast.test.js", text = "sha256:d3d15c86c8ac3d2726752a993bd1d4bffa51a14aee6dae56183d726fb4ba7975" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own roll block, repeated in the attacker's and the defender's melee roll; the fork's attack cost spend moved the attacker copy's edge, and sharing it would change upstream's code and conflict at every merge"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:156261af868cb64a62ddfb43e6c96e0070d9cba2d6abc25ec186d7f5d25940a1" },
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:90f7deb81e2ec3c1461d047f61bf62b89913c043c46778bbaf6923ee2e9df573" },
+]
