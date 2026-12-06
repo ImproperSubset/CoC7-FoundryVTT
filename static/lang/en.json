@@ -809,6 +809,7 @@
   "CoC7.Chase.AdjustedMovementShort": "ADJ. MOV: {value}",
 
   "CoC7.SpellCastingTime": "Casting Time",
+  "CoC7.SpellCost": "Cost",
   "CoC7.CallSpell": "Call",
   "CoC7.DismissSpell": "Dismiss",
   "CoC7.ContactSpell": "Contact",

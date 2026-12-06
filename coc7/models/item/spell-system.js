@@ -27,6 +27,8 @@ export default class CoC7ModelsItemSpellSystem extends CoC7ModelsItemGlobalSyste
       learned: false,
       */
       castingTime: new fields.StringField({ initial: '' }),
+      // The book's cost text, shown in the header; not costs.others, which the update migration empties (diary decision 2026-12-06: the cost line read from a new costText field)
+      costText: new fields.StringField({ initial: '' }),
       costs: new fields.SchemaField({
         hitPoints: new fields.StringField({ initial: '0' }),
         magicPoints: new fields.StringField({ initial: '0' }),
