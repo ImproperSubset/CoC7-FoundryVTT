@@ -34,6 +34,7 @@ compendium is the worked example.
 
 <!--
 (diary decision 2026-12-06: on-hit behaviour through Effect Macro)
+(diary decision 2026-12-06: a ranged hit announced for each shot that hit)
 (diary decision 2026-12-06: the check's result through its callback)
 -->
 
