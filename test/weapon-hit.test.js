@@ -240,6 +240,17 @@ async function dealRangedDamage (t) {
   await CoC7ChatCombatRanged._onClickEvent({ currentTarget: { dataset: { action: 'deal-range-damage' } } }, message)
 }
 
+/**
+ * Check the hook announced dealRangedDamage's two hits, 4 damage and then 9 critical, in order
+ * @param {object} actors from combatants
+ */
+function assertRangedHitsAnnounced (actors) {
+  assert.deepEqual(calls.callAll, [
+    ['weaponHitCoC7', hitContext(actors, 4, false)],
+    ['weaponHitCoC7', hitContext(actors, 9, true)]
+  ])
+}
+
 test('a ranged card deals each hit\'s damage, saves itself as dealt, then runs the on-hit script once for each hit', async (t) => {
   reset()
   const actors = combatants()
@@ -252,10 +263,7 @@ test('a ranged card deals each hit\'s damage, saves itself as dealt, then runs t
     { effect: 'On hit', type: 'never', context: hitContext(actors, 4, false) },
     { effect: 'On hit', type: 'never', context: hitContext(actors, 9, true) }
   ])
-  assert.deepEqual(calls.callAll, [
-    ['weaponHitCoC7', hitContext(actors, 4, false)],
-    ['weaponHitCoC7', hitContext(actors, 9, true)]
-  ])
+  assertRangedHitsAnnounced(actors)
 })
 
 test('a script that throws stops neither the other effects\' scripts nor the hook', async (t) => {
@@ -278,10 +286,7 @@ test('a script that throws stops neither the other effects\' scripts nor the hoo
     { effect: 'Broken', type: 'never', context: hitContext(actors, 9, true) },
     { effect: 'On hit', type: 'never', context: hitContext(actors, 9, true) }
   ])
-  assert.deepEqual(calls.callAll, [
-    ['weaponHitCoC7', hitContext(actors, 4, false)],
-    ['weaponHitCoC7', hitContext(actors, 9, true)]
-  ])
+  assertRangedHitsAnnounced(actors)
 })
 
 test('a check link carries a callback to the weapon and its context', async () => {
