@@ -22,15 +22,17 @@ the damage card, the fork runs the "When called by external methods" script of
 each of the weapon's enabled effects, with `this` holding `event: 'hit'`,
 `attacker`, `target`, `weapon`, `damage` (as dealt, 0 where armour took it all)
 and `isCritical`, then calls the hook `weaponHitCoC7` with the same object; the
-damage card's apply-a-value action is not a hit. A CoC7 check link can carry
-`callbackUuid` and `callbackContext`, plain text with no comma or colon; a
-weapon named as `callbackUuid` passes each report of that check's result, the
-first and every later update of its card, to the same scripts with
-`event: 'check result'`, `actor`, `callbackContext`, `check`, `isSuccess`,
-`successLevel` and `messageId`, on a client that owns the weapon, the Keeper's
-where the roller does not. Without Effect Macro no script runs and the hook
-still fires. The Flame Pistol in the local `coc7e` world's `Fork weapons`
-compendium is the worked example.
+damage card's apply-a-value action is not a hit. The card is saved as dealt
+before the scripts run, and a script that throws stops neither the other scripts
+nor the hook. A CoC7 check link can carry `callbackUuid` and `callbackContext`,
+plain text with no comma or colon; a weapon named as `callbackUuid` passes each
+report of that check's result, the first and every later update of its card, to
+the same scripts with `event: 'check result'`, `actor`, `callbackContext`,
+`check`, `isSuccess`, `successLevel` and `messageId`, on a client that owns the
+weapon, the Keeper's where the roller does not. Without Effect Macro no script
+runs and the hook still fires. The Flame Pistol is the worked example: its rules
+and its export, scripts included, are in `.hh/docs/flame-pistol.md` and
+`.hh/docs/flame-pistol.json`.
 
 <!--
 (diary decision 2026-12-06: on-hit behaviour through Effect Macro)

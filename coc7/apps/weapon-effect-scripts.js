@@ -12,7 +12,12 @@ export default class CoC7WeaponEffectScripts {
     for (const effect of weapon.effects ?? []) {
       // hasMacro first, callMacro warns where the effect has no such script
       if (effect.active && globalThis.effectmacro.utils.hasMacro(effect, 'never')) {
-        await globalThis.effectmacro.utils.callMacro(effect, 'never', context)
+        // One effect's broken script stops neither the others nor the hook
+        try {
+          await globalThis.effectmacro.utils.callMacro(effect, 'never', context)
+        } catch (err) {
+          console.error(err)
+        }
       }
     }
   }

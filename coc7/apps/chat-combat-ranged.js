@@ -469,6 +469,7 @@ export default class CoC7ChatCombatRanged {
 
   /**
    * Deal damage
+   * @returns {Array} each hit dealt, { target, damage, isCritical }, for weaponHits once the card is saved
    */
   async dealDamage () {
     const hits = []
@@ -494,6 +495,14 @@ export default class CoC7ChatCombatRanged {
       }
     }
     this.#damageDealt = true
+    return hits
+  }
+
+  /**
+   * Pass each hit dealDamage returned to the weapon's own effects, once the card is saved as dealt
+   * @param {Array} hits from dealDamage
+   */
+  async weaponHits (hits) {
     if (hits.length) {
       const attacker = (await this.attacker)
       const weapon = (await this.item)
@@ -833,8 +842,9 @@ export default class CoC7ChatCombatRanged {
         {
           const check = await CoC7ChatCombatRanged.loadFromMessage(message)
           if (check) {
-            await check.dealDamage()
-            check.updateMessage()
+            const hits = await check.dealDamage()
+            await check.updateMessage()
+            await check.weaponHits(hits)
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }

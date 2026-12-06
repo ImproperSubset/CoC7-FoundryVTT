@@ -221,9 +221,11 @@ test('a damage card for an attack that is not a weapon runs no script and announ
   assert.deepEqual(calls.callAll, [])
 })
 
-test('a ranged card deals each hit\'s damage, then runs the on-hit script once for each hit', async () => {
-  reset()
-  const actors = combatants()
+/**
+ * Click a ranged card's Deal damage for two hits on the target, the second critical, noting in calls.callMacro when the card is saved
+ * @param {object} t test context
+ */
+async function dealRangedDamage (t) {
   const part = total => ({ icon: '', method: '', formula: '1D6+3', total, rolls: [] })
   const hit = (isCritical, parts) => ({ isCritical, dealt: false, actorName: 'Target', targetUuid: 'Actor.target', resultString: '', blastRangeDamage: [], parts })
   const message = savedRangedMessage({
@@ -232,12 +234,48 @@ test('a ranged card deals each hit\'s damage, then runs the on-hit script once f
     damage: [hit(false, [part(6)]), hit(true, [part(9), part(4)])]
   })
   message.rolls = []
-  const card = await CoC7ChatCombatRanged.loadFromMessage(message)
-  await card.dealDamage()
+  t.mock.method(CoC7ChatCombatRanged.prototype, 'updateMessage', async () => {
+    calls.callMacro.push('card saved')
+  })
+  await CoC7ChatCombatRanged._onClickEvent({ currentTarget: { dataset: { action: 'deal-range-damage' } } }, message)
+}
+
+test('a ranged card deals each hit\'s damage, saves itself as dealt, then runs the on-hit script once for each hit', async (t) => {
+  reset()
+  const actors = combatants()
+  await dealRangedDamage(t)
   // Each part dealt less 2 armor: 6 gives 4, 9 and 4 give 7 and 2
   assert.deepEqual(actors.target.dealt.map(d => d.amount), [6, 9, 4])
+  // Saved before any script runs, so a slow or broken script leaves no live Deal damage button
   assert.deepEqual(calls.callMacro, [
+    'card saved',
     { effect: 'On hit', type: 'never', context: hitContext(actors, 4, false) },
+    { effect: 'On hit', type: 'never', context: hitContext(actors, 9, true) }
+  ])
+  assert.deepEqual(calls.callAll, [
+    ['weaponHitCoC7', hitContext(actors, 4, false)],
+    ['weaponHitCoC7', hitContext(actors, 9, true)]
+  ])
+})
+
+test('a script that throws stops neither the other effects\' scripts nor the hook', async (t) => {
+  reset()
+  const actors = combatants()
+  actors.weapon.effects.unshift(effect('Broken', { scripts: { never: 'oops(' } }))
+  const callMacro = globalThis.effectmacro.utils.callMacro
+  globalThis.effectmacro.utils.callMacro = async (effect, type, context) => {
+    await callMacro(effect, type, context)
+    if (effect.name === 'Broken') {
+      throw new Error('broken script')
+    }
+  }
+  t.mock.method(console, 'error', () => {})
+  await dealRangedDamage(t)
+  assert.deepEqual(calls.callMacro, [
+    'card saved',
+    { effect: 'Broken', type: 'never', context: hitContext(actors, 4, false) },
+    { effect: 'On hit', type: 'never', context: hitContext(actors, 4, false) },
+    { effect: 'Broken', type: 'never', context: hitContext(actors, 9, true) },
     { effect: 'On hit', type: 'never', context: hitContext(actors, 9, true) }
   ])
   assert.deepEqual(calls.callAll, [
