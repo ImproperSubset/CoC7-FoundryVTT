@@ -4,6 +4,7 @@ import CoC7ChatCombatMelee from './chat-combat-melee.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
+import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
 
 export default class CoC7ChatDamage {
   #asyncAttacker
@@ -441,6 +442,20 @@ export default class CoC7ChatDamage {
   }
 
   /**
+   * The hit's damage was dealt, pass it to the weapon's own effects
+   * @param {int} damage damage dealt
+   */
+  async #weaponHit (damage) {
+    await CoC7WeaponEffectScripts.hit({
+      attacker: (await this.attacker),
+      target: (await this.target),
+      weapon: (await this.item),
+      damage,
+      isCritical: this.#isCritical
+    })
+  }
+
+  /**
    * Roll Armor
    * @param {string} messageId
    */
@@ -642,12 +657,14 @@ export default class CoC7ChatDamage {
             const damage = await check.#inflictDamageText()
             if (typeof damage !== 'string') {
               const targetActor = (await check.target)
-              targetActor.dealDamage(damage, { ignoreArmor: true })
+              const damageTaken = targetActor.dealDamage(damage, { ignoreArmor: true })
               check.#isDamageInflicted = true
               check.updateMessage()
+              await check.#weaponHit(await damageTaken)
             } else if (damage === game.i18n.localize('CoC7.ArmorAbsorbsDamage')) {
               check.#isDamageInflicted = true
               check.updateMessage()
+              await check.#weaponHit(0)
             } else {
               ui.notifications.warn('CoC7.Errors.UnparsableModification', { localize: true })
             }

@@ -2635,6 +2635,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {int} options.difficulty
    * @param {int} options.poolModifier
    * @param {int} options.modifier deprecated use poolModifier instead
+   * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
+   * @param {string} options.callbackContext passed to the callback with the check
    */
   async attributeCheck (attributeName, fastForward = false, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
@@ -2668,6 +2670,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     if (typeof options.blind !== 'undefined') {
       config.isBlind = (options.blind === 'false' ? false : !!options.blind)
     }
+    if (typeof options.callbackUuid !== 'undefined' && typeof options.callbackContext !== 'undefined') {
+      config.callbackUuid = options.callbackUuid
+      config.callbackContext = options.callbackContext
+    }
     CoC7RollNormalize.trigger(config)
   }
 
@@ -2680,6 +2686,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {int} options.difficulty
    * @param {int} options.poolModifier
    * @param {int} options.modifier deprecated use poolModifier instead
+   * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
+   * @param {string} options.callbackContext passed to the callback with the check
    */
   async characteristicCheck (characteristicName, fastForward = false, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
@@ -2712,6 +2720,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     config.fastForward = fastForward
     if (typeof options.blind !== 'undefined') {
       config.isBlind = (options.blind === 'false' ? false : !!options.blind)
+    }
+    if (typeof options.callbackUuid !== 'undefined' && typeof options.callbackContext !== 'undefined') {
+      config.callbackUuid = options.callbackUuid
+      config.callbackContext = options.callbackContext
     }
     CoC7RollNormalize.trigger(config)
   }
@@ -2896,6 +2908,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {int} options.difficulty
    * @param {int} options.poolModifier
    * @param {int} options.modifier deprecated use poolModifier instead
+   * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
+   * @param {string} options.callbackContext passed to the callback with the check
    */
   async skillCheck (skillData, fastForward, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
@@ -2926,6 +2940,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     config.fastForward = fastForward
     if (typeof options.blind !== 'undefined') {
       config.isBlind = (options.blind === 'false' ? false : !!options.blind)
+    }
+    if (typeof options.callbackUuid !== 'undefined' && typeof options.callbackContext !== 'undefined') {
+      config.callbackUuid = options.callbackUuid
+      config.callbackContext = options.callbackContext
     }
     CoC7RollNormalize.trigger(config)
   }

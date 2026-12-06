@@ -3,6 +3,7 @@ import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
+import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
 
 export default class CoC7ChatCombatRanged {
   #aiming
@@ -470,6 +471,7 @@ export default class CoC7ChatCombatRanged {
    * Deal damage
    */
   async dealDamage () {
+    const hits = []
     for (const offset in this.#damage) {
       const actor = await fromUuid(this.#damage[offset].targetUuid)
       if (!actor) {
@@ -488,9 +490,17 @@ export default class CoC7ChatCombatRanged {
           total: totalTaken,
           armor: totalAbsorbed
         })
+        hits.push({ target: actor, damage: totalTaken, isCritical: this.#damage[offset].isCritical })
       }
     }
     this.#damageDealt = true
+    if (hits.length) {
+      const attacker = (await this.attacker)
+      const weapon = (await this.item)
+      for (const hit of hits) {
+        await CoC7WeaponEffectScripts.hit({ attacker, weapon, ...hit })
+      }
+    }
   }
 
   /**

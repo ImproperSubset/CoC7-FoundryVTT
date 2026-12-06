@@ -32,6 +32,8 @@ import deprecated from '../deprecated.js'
  *   [icon]: icon to use (font awesome).
  *   [blind]: will trigger a blind roll.
  *   [pushing]: will trigger a pushed roll
+ *   [callbackUuid]: uuid of a document whose system.updateRoll is given the check, with callbackContext
+ *   [callbackContext]: text passed to the callback, both are needed
  *
  * [DISPLAYED_NAME: name to display.]
  *
@@ -43,6 +45,8 @@ import deprecated from '../deprecated.js'
  */
 export default class CoC7Link {
   #blind
+  #callbackContext
+  #callbackUuid
   #check
   #combat
   #difficulty
@@ -165,6 +169,8 @@ export default class CoC7Link {
    * @param {string|boolean} data.combat optional
    * @param {string|boolean} data.pushing optional
    * @param {string} data.label optional
+   * @param {string} data.callbackUuid optional
+   * @param {string} data.callbackContext optional
    * @returns {CoC7Link}
    */
   static async fromDropData (data) {
@@ -209,6 +215,8 @@ export default class CoC7Link {
       cls.#label = data.label
       cls.#hasLabel = true
     }
+    cls.#callbackUuid = data.callbackUuid
+    cls.#callbackContext = data.callbackContext
     return cls
   }
 
@@ -420,6 +428,10 @@ export default class CoC7Link {
         }
         if (this.#rolls) {
           options.push('rolls:' + this.#rolls)
+        }
+        if (this.#callbackUuid && this.#callbackContext) {
+          options.push('callbackUuid:' + this.#callbackUuid)
+          options.push('callbackContext:' + this.#callbackContext)
         }
         toggles = true
         break
