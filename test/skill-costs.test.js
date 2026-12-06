@@ -3,11 +3,15 @@ import { changes, investigator, setRolls, TestDialog, TestRoll } from './actor-c
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ActorCosts from '../coc7/apps/actor-costs.js'
+import CoC7ChaseParticipant from '../coc7/models/chase/participant.js'
+import CoC7ChaseParticipantDialog from '../coc7/apps/chase-participant-dialog.js'
 import CoC7ChatChaseObstacle from '../coc7/apps/chat-chase-obstacle.js'
 import CoC7ChatCombinedMessage from '../coc7/apps/chat-combined-message.js'
 import CoC7ChatOpposedMessage from '../coc7/apps/chat-opposed-message.js'
 import CoC7Check from '../coc7/apps/check.js'
 import CoC7DicePool from '../coc7/apps/dice-pool.js'
+import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
+import CoC7ModelsItemChaseSheet from '../coc7/models/item/chase-sheet.js'
 import CoC7RollNormalize from '../coc7/apps/roll-normalize.js'
 
 game.user = { id: 'user', isGM: false }
@@ -74,6 +78,8 @@ function psychic ({ pattern = PSYCHOMETRY, costs = [{ modify: 'mp', value: '1D6+
   const actor = investigator({ mp, items, canUpdate })
   actor.system.infos = { type: '' }
   actor.system.special = {}
+  actor.getFirstItemByCoCID = cocid => skills.find(doc => doc.flags.CoC7.cocidFlag.id === cocid)
+  actor.getItemByName = name => skills.find(doc => doc.name === name)
   actor.getItemOrAdd = async key => skills.find(doc => doc.uuid === key)
   documents[actor.uuid] = actor
   return actor
@@ -363,4 +369,100 @@ test('a chase obstacle\'s skill check spends before its d100', async (t) => {
   await CoC7ChatChaseObstacle._onClickEvent({ currentTarget: button }, { id: 'message', flags: { CoC7: { load } } })
   assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 1 }])
   assert.equal(d100s.roll.mock.callCount(), 1)
+})
+
+test('a combined card rolls without adding a skill it cannot find', async (t) => {
+  const actor = psychic({ costs: [] })
+  actor.getItemOrAdd = async () => {
+    throw new Error('CoC7.ErrorNotFound')
+  }
+  const d100s = countD100s(t)
+  t.mock.method(CoC7ChatCombinedMessage.prototype, 'updateMessage', () => {})
+  const message = combinedMessage()
+  // A skill deleted from the world after the card was made
+  message.flags.CoC7.load.actorRolls['Actor/investigator'].rolls[1].key = 'Item.deleted'
+  await CoC7ChatCombinedMessage._onClickEvent({ currentTarget: { dataset: { action: 'rollActor', actorUuid: 'Actor.investigator' } } }, message)
+  assert.equal(d100s.roll.mock.callCount(), 1)
+})
+
+test('a third party roll whose cost is refused returns nothing rather than throwing', async (t) => {
+  setRolls({ '1D6+4': 9 }, 'cancel')
+  const actor = psychic({ mp: 6 })
+  const d100s = countD100s(t)
+  const result = await CoC7ModelsActorDocumentClass.prototype.runRoll.call(actor, {
+    fastForward: true,
+    itemUuid: 'Item.psychometry',
+    rollType: CoC7RollNormalize.ROLL_TYPE.SKILL
+  })
+  assert.equal(result, undefined)
+  assert.equal(d100s.roll.mock.callCount(), 0)
+})
+
+/**
+ * Click Roll Speed Check on the chase participant dialog for the actor, rolling Psychometry
+ * @param {object} t
+ * @param {object} actor
+ * @param {boolean} confirmed whether the roll dialog is confirmed or cancelled
+ * @returns {object} the participant's speed check
+ */
+async function rollSpeedCheckFromDialog (t, actor, confirmed = true) {
+  foundry.applications.api.ApplicationV2.prototype._onRender = async () => {}
+  foundry.applications.ux.DragDrop = class {
+    /**
+     * Nothing to drag in a test
+     */
+    bind () {}
+  }
+  CONFIG.Actor.documentClass = { everyField: async () => [{ name: 'Psychometry', type: 'skill', value: 40, uuid: 'Item.psychometry' }] }
+  t.mock.method(CoC7RollNormalize, 'createRoll', async () => confirmed)
+  t.mock.method(CoC7Check.prototype, 'getTemplateData', async () => ({ actorUuid: actor.uuid }))
+  const dialog = new CoC7ChaseParticipantDialog({ participant: { docUuid: actor.uuid, speedCheck: { name: 'Psychometry' } } })
+  let onClick
+  dialog.element = { querySelectorAll: () => [{ addEventListener: (type, listener) => { onClick = listener } }] }
+  dialog.render = () => {}
+  await dialog._onRender({}, {})
+  await onClick({ currentTarget: { dataset: { action: 'rollSpeedCheck' } } })
+  return dialog.coc7Config.participant.speedCheck
+}
+
+test('a speed check rolled from the chase participant dialog spends no talent cost', async (t) => {
+  setRolls({ '1D6+4': 9 })
+  const actor = psychic({ mp: 10 })
+  const d100s = countD100s(t)
+  const speedCheck = await rollSpeedCheckFromDialog(t, actor)
+  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.equal(d100s.roll.mock.callCount(), 1)
+  assert.notEqual(speedCheck.checkData, undefined)
+})
+
+test('a speed check whose roll dialog is cancelled on the chase participant dialog records nothing', async (t) => {
+  const actor = psychic({ mp: 10 })
+  countD100s(t)
+  const speedCheck = await rollSpeedCheckFromDialog(t, actor, false)
+  assert.equal(speedCheck.checkData, undefined)
+})
+
+test('a speed check rolled from the chase sheet spends no talent cost', async (t) => {
+  setRolls({ '1D6+4': 9 })
+  const actor = psychic({ mp: 10 })
+  const d100s = countD100s(t)
+  t.mock.method(CoC7RollNormalize, 'createRoll', async () => true)
+  t.mock.method(CoC7ChaseParticipant.prototype, 'loadUuids', async () => {})
+  t.mock.getter(CoC7ChaseParticipant.prototype, 'actor', () => actor)
+  t.mock.getter(CoC7ChaseParticipant.prototype, 'listOptions', () => [{ name: 'Psychometry', type: 'skill', value: 40, uuid: 'Item.psychometry' }])
+  const toMessage = t.mock.method(CoC7Check.prototype, 'toMessage', async () => {})
+  const sheet = {
+    document: {
+      uuid: 'Item.chase',
+      system: { participants: [{ uuid: 'participant', speedCheck: { name: 'Psychometry' } }] },
+      update: async () => {}
+    }
+  }
+  const button = { dataset: { action: 'rollSpeedCheck' }, closest: () => ({ dataset: { uuid: 'participant' } }) }
+  await CoC7ModelsItemChaseSheet.prototype._onButtonClick.call(sheet, { preventDefault: () => {}, currentTarget: button })
+  // The sheet does not wait for the roll it starts
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.equal(d100s.roll.mock.callCount(), 1)
+  assert.equal(toMessage.mock.callCount(), 1)
 })

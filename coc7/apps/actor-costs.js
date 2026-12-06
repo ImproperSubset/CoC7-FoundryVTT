@@ -121,6 +121,22 @@ export default class CoC7ActorCosts {
   }
 
   /**
+   * Skill a roll key names, found on the actor without adding it; a CoC ID the actor does not have stands for the skill rolled at its base
+   * @param {Document} actor
+   * @param {string} key CoC ID, UUID or name
+   * @returns {object|undefined}
+   */
+  static skillForKey (actor, key) {
+    if (!actor || typeof key !== 'string' || key === '') {
+      return undefined
+    }
+    if (/^i\.skill\./.test(key)) {
+      return actor.getFirstItemByCoCID(key) ?? { name: key, flags: { [FOLDER_ID]: { cocidFlag: { id: key } } } }
+    }
+    return actor.items.find(doc => doc.type === 'skill' && doc.uuid === key) ?? actor.getItemByName(key, 'skill')
+  }
+
+  /**
    * Costs of the actor's talents' Cost on Skill Check adjustments matching any of the CoC IDs, each adjustment once
    * @param {Document} actor
    * @param {Array} cocids

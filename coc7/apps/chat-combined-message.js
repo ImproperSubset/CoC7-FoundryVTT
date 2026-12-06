@@ -733,7 +733,8 @@ export default class CoC7ChatCombinedMessage {
     const skills = []
     for (const roll of this.#actorRolls[actorUuid].rolls) {
       if (roll.type === 'skill') {
-        const skill = await actor?.getItemOrAdd(roll.key, 'skill')
+        // Look the skill up without adding it, as the d100 may still be refused
+        const skill = CoC7ActorCosts.skillForKey(actor, roll.key)
         if (skill) {
           skills.push(skill)
         }

@@ -25,6 +25,7 @@ export default class CoC7Check {
   #isForcedSuccess
   #isStandby
   #key
+  #preventSkillCosts
   #rollMode
   #standbyRightIcon
   #type
@@ -58,6 +59,7 @@ export default class CoC7Check {
     this.isInitiativeRoll = false
     this.#isStandby = false
     // this.#key = undefined
+    this.#preventSkillCosts = false
     // this.message = undefined
     /* // FoundryVTT V13 */
     this.#rollMode = game.settings.get('core', (game.release.generation === 13 ? 'rollMode' : 'messageMode'))
@@ -102,6 +104,7 @@ export default class CoC7Check {
       'isForcedSuccess',
       'isStandby',
       // 'key' - not needed for manual roll
+      // 'preventSkillCosts' - New field
       'rollMode',
       'standbyRightIcon'
       // 'type' - not needed for manual roll
@@ -130,6 +133,9 @@ export default class CoC7Check {
       check.#isForcedSuccess = load.isForcedSuccess
       check.#isStandby = load.isStandby
       check.#key = load.key
+      if (typeof load.preventSkillCosts !== 'undefined') {
+        check.#preventSkillCosts = load.preventSkillCosts
+      }
       check.#rollMode = load.rollMode
       check.#standbyRightIcon = load.standbyRightIcon
       check.#type = load.type
@@ -451,6 +457,23 @@ export default class CoC7Check {
   }
 
   /**
+   * Talent costs are not spent on this roll
+   * @returns {boolean}
+   */
+  get preventSkillCosts () {
+    return this.#preventSkillCosts
+  }
+
+  /**
+   * Talent costs are not spent on this roll
+   * (diary decision 2026-12-05: a chase speed check spends no talent cost)
+   * @param {boolean} value
+   */
+  set preventSkillCosts (value) {
+    this.#preventSkillCosts = (value === true)
+  }
+
+  /**
    * Image to use on right of standby
    * @returns {string}
    */
@@ -649,6 +672,7 @@ export default class CoC7Check {
             isForcedSuccess: this.#isForcedSuccess,
             isStandby: this.#isStandby,
             key: this.#key,
+            preventSkillCosts: this.#preventSkillCosts,
             rollMode: this.#rollMode,
             standbyRightIcon: this.#standbyRightIcon,
             type: this.#type
@@ -713,7 +737,7 @@ export default class CoC7Check {
    * @returns {Promise<boolean>} false if the d100 must not be rolled
    */
   async #spendSkillCosts ({ isPush = false } = {}) {
-    if (this.#type !== CoC7Check.type.skill || !this.item) {
+    if (this.#type !== CoC7Check.type.skill || !this.item || this.#preventSkillCosts) {
       return true
     }
     return await CoC7ActorCosts.spendForSkillCheck(await this.#asyncActor, [this.item], this.#costsSpent, { isPush })

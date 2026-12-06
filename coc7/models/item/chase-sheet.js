@@ -665,6 +665,7 @@ export default class CoC7ModelsItemChaseSheet extends CoC7ModelsItemGlobalSheet 
                 callbackUuid: this.document.uuid,
                 callbackContext: { type: 'speedCheck', participant: participants[offset].uuid },
                 actor: participant.actor,
+                preventSkillCosts: true,
                 standby: true,
                 standbyRightIcon: 'systems/' + FOLDER_ID + '/assets/icons/running-solid.svg'
               }

@@ -112,6 +112,7 @@ export default class CoC7ChaseParticipantDialog extends foundry.applications.api
                 cardType: CoC7RollNormalize.CARD_TYPE.NORMAL,
                 chatMessage: false,
                 actor,
+                preventSkillCosts: true,
                 preventStandby: true
               }
               let check
@@ -145,13 +146,15 @@ export default class CoC7ChaseParticipantDialog extends foundry.applications.api
                   check = await CoC7RollNormalize.runRoll(modified)
                 }
               }
-              const chatData = await check.getChatData()
-              delete chatData.content
-              for (const offset in chatData.rolls) {
-                chatData.rolls[offset] = JSON.stringify(chatData.rolls[offset])
+              if (check) {
+                const chatData = await check.getChatData()
+                delete chatData.content
+                for (const offset in chatData.rolls) {
+                  chatData.rolls[offset] = JSON.stringify(chatData.rolls[offset])
+                }
+                this.coc7Config.participant.speedCheck.checkData = chatData
+                this.render()
               }
-              this.coc7Config.participant.speedCheck.checkData = chatData
-              this.render()
             }
           }
           break
