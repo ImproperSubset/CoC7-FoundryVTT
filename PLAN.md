@@ -21,7 +21,15 @@
   target. Effect Macro must be installed on each instance that uses it. First
   checks: that Effect Macro's editor shows on an effect owned by a weapon, that
   a weapon taken from a compendium keeps its effects' scripts, and that a
-  switched-off effect on a weapon runs no turn-start script.
+  switched-off effect on a weapon runs no turn-start script. Checked live on the
+  local runtime, once Effect Macro is in its loadout and fvtt can run a script
+  as a Gamemaster and a test player together (foundry-dev issue 11): the script
+  creates an attacker holding the compendium Flame Pistol and a target owned by
+  the test player with Luck 0, starts a combat, fires and deals the damage; the
+  test player picks the target in CoC7's picker and rolls the Luck request; the
+  script then checks that Burning is on the target, that at the target's turn
+  start it loses the weapon's minimum damage with armour ignored, twice that at
+  its next turn, and nothing once Burning is removed, and deletes what it made.
 
   - CC_PLAN_DECISION: on-hit behaviour through Effect Macro
     - Operator's words: "I don't really like adding mechanics directly to the
