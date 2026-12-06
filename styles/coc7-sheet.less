@@ -44,10 +44,14 @@ body {
           overflow-wrap: anywhere;
         }
 
+        // Each box as tall as its text, one line at least, scrolling past about six (diary decision 2026-12-06: the spell header's boxes sized to their text)
         textarea {
           font-family: inherit;
           font-size: inherit;
-          min-height: 0;
+          field-sizing: content;
+          min-height: 2em;
+          max-height: 8em;
+          resize: none;
         }
       }
     }
