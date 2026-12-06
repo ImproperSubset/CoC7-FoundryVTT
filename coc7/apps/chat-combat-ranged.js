@@ -3,6 +3,7 @@ import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
+import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
 
 export default class CoC7ChatCombatRanged {
   #aiming
@@ -468,8 +469,10 @@ export default class CoC7ChatCombatRanged {
 
   /**
    * Deal damage
+   * @returns {Array} each hit dealt, { target, damage, isCritical }, for weaponHits once the card is saved
    */
   async dealDamage () {
+    const hits = []
     for (const offset in this.#damage) {
       const actor = await fromUuid(this.#damage[offset].targetUuid)
       if (!actor) {
@@ -488,9 +491,25 @@ export default class CoC7ChatCombatRanged {
           total: totalTaken,
           armor: totalAbsorbed
         })
+        hits.push({ target: actor, damage: totalTaken, isCritical: this.#damage[offset].isCritical })
       }
     }
     this.#damageDealt = true
+    return hits
+  }
+
+  /**
+   * Pass each hit dealDamage returned to the weapon's own effects, once the card is saved as dealt
+   * @param {Array} hits from dealDamage
+   */
+  async weaponHits (hits) {
+    if (hits.length) {
+      const attacker = (await this.attacker)
+      const weapon = (await this.item)
+      for (const hit of hits) {
+        await CoC7WeaponEffectScripts.hit({ attacker, weapon, ...hit })
+      }
+    }
   }
 
   /**
@@ -823,8 +842,9 @@ export default class CoC7ChatCombatRanged {
         {
           const check = await CoC7ChatCombatRanged.loadFromMessage(message)
           if (check) {
-            await check.dealDamage()
-            check.updateMessage()
+            const hits = await check.dealDamage()
+            await check.updateMessage()
+            await check.weaponHits(hits)
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }

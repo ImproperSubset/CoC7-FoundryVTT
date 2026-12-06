@@ -145,3 +145,12 @@ copies = [
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:156261af868cb64a62ddfb43e6c96e0070d9cba2d6abc25ec186d7f5d25940a1" },
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:90f7deb81e2ec3c1461d047f61bf62b89913c043c46778bbaf6923ee2e9df573" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's config-building tail of attributeCheck, characteristicCheck and skillCheck, which the fork's one-line call passing a check link's callback extends; factoring upstream's lines would conflict at every merge"
+copies = [
+  { file = "coc7/models/actor/document-class.js", text = "sha256:f49195420b6e2c917704a34ebcb7f6bc2dbae448f10e198921d32e50a2bca1db" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:66debce58adfb3efb6d2eee302a037610383b90211d73c188bf532a816d9d21e" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:fe4a9fa135da2c562a87c4b5b6762c9aa18557aacf7805003306c0dc8ccc5a8f" },
+]

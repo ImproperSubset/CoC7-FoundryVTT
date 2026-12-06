@@ -1,6 +1,8 @@
 // cSpell:words dbrl brst slnt
 import { FOLDER_ID, ERAS } from '../../constants.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
+import CoC7SystemSocket from '../../apps/system-socket.js'
+import CoC7WeaponEffectScripts from '../../apps/weapon-effect-scripts.js'
 
 export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSystem {
   #bonusDice
@@ -528,6 +530,31 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
    */
   get usesAlternativeSkill () {
     return (this.properties.auto === true || this.properties.brst === true || this.properties.thrown === true)
+  }
+
+  /**
+   * Callback of a check the weapon asked for, such as a Luck roll its on-hit script requested: pass each result to the weapon's own effects, run where the weapon is owned so a script may change the check's actor (diary decision 2026-12-06: the check's result through its callback)
+   * @param {CoC7Check} check
+   */
+  async updateRoll (check) {
+    if (check.isRolled) {
+      if (this.parent.testUserPermission(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)) {
+        await CoC7WeaponEffectScripts.callScripts(this.parent, {
+          event: 'check result',
+          actor: (await check.actor),
+          callbackContext: check.callbackContext,
+          check,
+          isSuccess: check.isSuccess,
+          messageId: check.message.id,
+          successLevel: check.successLevel
+        })
+      } else {
+        CoC7SystemSocket.requestKeeperAction({
+          type: 'callbackCheck',
+          messageId: check.message.id
+        })
+      }
+    }
   }
 
   /**
