@@ -385,6 +385,9 @@ export const TALENT_ADJUSTMENT_TYPES = {
   addSkillChoice: {
     label: 'CoC7.Talent.Type.AddSkillChoice'
   },
+  costOnSkillCheck: {
+    label: 'CoC7.Talent.Type.CostOnSkillCheck'
+  },
   disableCombatPool: {
     label: 'CoC7.Talent.Type.DisableCombatPool'
   },

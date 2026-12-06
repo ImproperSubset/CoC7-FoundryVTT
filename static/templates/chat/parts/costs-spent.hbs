@@ -1,0 +1,16 @@
+{{#each costsSpent as |spent|}}
+  <div class="coc7-table flexcol">
+    <div class="coc7-header">
+      <div>{{#if spent.isPush}}{{localize 'CoC7.Talent.CostSpentOnPush'}}{{else}}{{localize 'CoC7.Talent.CostSpent'}}{{/if}}</div>
+    </div>
+    {{#each spent.losses as |loss|}}
+      <div class="coc7-row">
+        <div>{{loss.name}}</div>
+        <div>{{loss.value}}</div>
+      </div>
+    {{/each}}
+  </div>
+  {{#each spent.dice as |dice|}}
+    {{{dice}}}
+  {{/each}}
+{{/each}}

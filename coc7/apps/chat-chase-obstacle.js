@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
@@ -11,6 +12,7 @@ export default class CoC7ChatChaseObstacle {
   #checkThreshold
   #closed
   #consumeBonusDice
+  #costsSpent
   #dicePool
   #failedConsequencesRolled
   #forward
@@ -46,6 +48,7 @@ export default class CoC7ChatChaseObstacle {
     this.#checkThreshold = 1
     this.#closed = false
     this.#consumeBonusDice = true
+    this.#costsSpent = []
     this.#dicePool = CoC7DicePool.newPool({ })
     this.#failedConsequencesRolled = false
     this.#forward = false
@@ -355,9 +358,14 @@ export default class CoC7ChatChaseObstacle {
         break
       case 'rollSkillCheck':
         if (!event.currentTarget.classList.contains('disabled')) {
-          event.currentTarget.classList.add('disabled')
+          const button = event.currentTarget
+          button.classList.add('disabled')
           const check = await CoC7ChatChaseObstacle.loadFromMessage(message)
           if (check) {
+            if (!await check.#spendSkillCosts()) {
+              button.classList.remove('disabled')
+              break
+            }
             await check.#dicePool.roll()
             check.#totalActionCost++
             if (check.#dicePool.isSuccess) {
@@ -661,6 +669,28 @@ export default class CoC7ChatChaseObstacle {
   }
 
   /**
+   * Spend the participant's talent costs when the obstacle's check is a skill
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  async #spendSkillCosts () {
+    const chase = (await this.chase)
+    const allParticipants = (await chase.system.allParticipants()).all
+    const participant = allParticipants.find(l => l.uuid === this.#participantId)
+    const option = participant?.listOptions.find(row => row.name === this.#obstacle.checkName)
+    let skill
+    if (option?.type === 'skill') {
+      skill = participant.actor?.items.get(option.key)
+    } else if (option?.type === 'cocid') {
+      // Skill the actor does not have, rolled at its base
+      skill = { name: option.name, flags: { [FOLDER_ID]: { cocidFlag: { id: option.key } } } }
+    }
+    if (!skill) {
+      return true
+    }
+    return await CoC7ActorCosts.spendForSkillCheck(participant.actor, [skill], this.#costsSpent)
+  }
+
+  /**
    * Create Message Data object
    * @returns {object}
    */
@@ -692,6 +722,7 @@ export default class CoC7ChatChaseObstacle {
       checkThreshold: this.#dicePool.threshold,
       closed: this.#closed,
       consumeBonusDice: this.#consumeBonusDice,
+      costsSpent: this.#costsSpent,
       damageTaken: '',
       diceGroups: this.#dicePool.diceGroups,
       displayActorOnCard: (actor ? game.settings.get(FOLDER_ID, 'displayActorOnCard') : false),
@@ -952,6 +983,7 @@ export default class CoC7ChatChaseObstacle {
             checkThreshold: this.#checkThreshold,
             closed: this.#closed,
             consumeBonusDice: this.#consumeBonusDice,
+            costsSpent: this.#costsSpent,
             dicePool: this.#dicePool.toObject(),
             failedConsequencesRolled: this.#failedConsequencesRolled,
             forward: this.#forward,
@@ -1039,6 +1071,9 @@ export default class CoC7ChatChaseObstacle {
       check.#checkThreshold = load.checkThreshold
       check.#closed = load.closed
       check.#consumeBonusDice = load.consumeBonusDice
+      if (typeof load.costsSpent !== 'undefined') {
+        check.#costsSpent = load.costsSpent
+      }
       check.#dicePool = CoC7DicePool.fromObject(load.dicePool)
       check.#failedConsequencesRolled = load.failedConsequencesRolled
       check.#forward = load.forward

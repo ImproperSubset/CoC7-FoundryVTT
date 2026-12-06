@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7ActorCosts from './actor-costs.js'
 import CoC7ActorPickerDialog from './actor-picker-dialog.js'
 import CoC7ChatDamage from './chat-damage.js'
 import CoC7Check from './check.js'
@@ -281,8 +282,9 @@ export default class CoC7ChatOpposedMessage {
           const check = await CoC7ChatOpposedMessage.loadFromMessage(message)
           const actorUuid = event.currentTarget.dataset.actorUuid
           if (check && actorUuid) {
-            await check.rollForActor(actorUuid)
-            check.updateMessage()
+            if (await check.rollForActor(actorUuid)) {
+              check.updateMessage()
+            }
           }
         }
         break
@@ -659,6 +661,7 @@ export default class CoC7ChatOpposedMessage {
         portrait: roll.portrait,
         build: roll.build,
         actorName: roll.name,
+        costsSpent: roll.costsSpent ?? [],
         isDodge: roll.isDodge,
         isManeuver: roll.isManeuver,
         isNoDamage: roll.isNoDamage ?? false,
@@ -833,11 +836,21 @@ export default class CoC7ChatOpposedMessage {
   /**
    * Perform all rolls for Actor
    * @param {string} actorUuid
+   * @returns {Promise<boolean>} false if the roll was stopped
    */
   async rollForActor (actorUuid) {
     if (this.#actorRolls[actorUuid].dicePool.isRolled === false) {
+      if (this.#actorRolls[actorUuid].type === CoC7Check.type.skill && this.#actorRolls[actorUuid].skillUuid) {
+        if (typeof this.#actorRolls[actorUuid].costsSpent === 'undefined') {
+          this.#actorRolls[actorUuid].costsSpent = []
+        }
+        if (!await CoC7ActorCosts.spendForSkillCheck(await fromUuid(actorUuid), [await fromUuid(this.#actorRolls[actorUuid].skillUuid)], this.#actorRolls[actorUuid].costsSpent)) {
+          return false
+        }
+      }
       await this.#actorRolls[actorUuid].dicePool.roll()
     }
+    return true
   }
 
   /**

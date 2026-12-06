@@ -1,5 +1,6 @@
 import { settings } from './foundry-stubs.js'
 import { mock } from 'node:test'
+import CoC7ModelsItemSpellSystem from '../coc7/models/item/spell-system.js'
 
 /**
  * Roll whose total is the one a test set for its formula, remembering each formula rolled
@@ -111,6 +112,11 @@ CONFIG.Actor = {
     }
   }
 }
+CONFIG.Item = {
+  dataModels: {
+    spell: CoC7ModelsItemSpellSystem
+  }
+}
 globalThis.ChatMessage = {
   create: async () => {},
   getSpeaker: () => ({})
@@ -141,7 +147,7 @@ export function setRolls (totals, answer = 'proceed') {
 }
 
 /**
- * An investigator with the attributes costs spend, recording each change
+ * An investigator with the attributes costs spend, recording each change and applying each update
  * @param {object} options
  * @param {integer} options.mp
  * @param {integer} options.san
@@ -151,7 +157,7 @@ export function setRolls (totals, answer = 'proceed') {
  * @returns {object}
  */
 export function investigator ({ mp = 10, san = 50, pow = 50, items = [], canUpdate = true } = {}) {
-  return {
+  const actor = {
     name: 'Investigator',
     uuid: 'Actor.investigator',
     isOwner: canUpdate,
@@ -165,8 +171,14 @@ export function investigator ({ mp = 10, san = 50, pow = 50, items = [], canUpda
     canUserModify: () => canUpdate,
     dealDamage: mock.fn(async () => {}),
     setSan: mock.fn(async () => {}),
-    update: mock.fn(async () => {})
+    update: mock.fn(async (data) => {
+      for (const [path, value] of Object.entries(data)) {
+        const keys = path.split('.')
+        keys.slice(0, -1).reduce((c, k) => c[k], actor)[keys[keys.length - 1]] = value
+      }
+    })
   }
+  return actor
 }
 
 /**

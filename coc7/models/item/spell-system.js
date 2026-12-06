@@ -1,4 +1,5 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, SPELL_COST_TYPE_KEYS } from '../../constants.js'
+import CoC7ActorCosts from '../../apps/actor-costs.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7SpellVariablesDialog from '../../apps/spell-variables-dialog.js'
 import CoC7Utilities from '../../apps/utilities.js'
@@ -331,68 +332,13 @@ export default class CoC7ModelsItemSpellSystem extends CoC7ModelsItemGlobalSyste
         return
       }
       if (actor) {
-        if (typeof casterCosts.mp !== 'undefined' && typeof actor?.system.attribs.mp.value !== 'undefined') {
-          if (casterCosts.mp > actor.system.attribs.mp.value) {
-            const convertedHitPoints = Number(casterCosts.mp) - Number(actor.system.attribs.mp.value)
-            const convertToHp = await new Promise(resolve => {
-              new foundry.applications.api.DialogV2({
-                window: { title: 'CoC7.HitPointsCost' },
-                content: game.i18n.format('CoC7.NotEnoughMagicPoints', {
-                  actorMagicPoints: actor.system.attribs.mp.value,
-                  convertedHitPoints,
-                  originalMagicPoints: casterCosts.mp,
-                  spell: this.parent.name
-                }),
-                buttons: [{
-                  action: 'cancel',
-                  icon: 'fa-solid fa-times',
-                  label: 'CoC7.Cancel',
-                  callback: (event, button, dialog) => resolve(false)
-                }, {
-                  action: 'proceed',
-                  icon: 'fa-sold fa-check',
-                  label: 'CoC7.Proceed',
-                  default: true,
-                  callback: (event, button, dialog) => resolve(true)
-                }]
-              }).render({ force: true })
-            })
-            if (!convertToHp) {
-              return
-            }
-            casterCosts.mp -= convertedHitPoints
-            if (typeof casterCosts.hp === 'undefined') {
-              casterCosts.hp = 0
-            }
-            casterCosts.hp += convertedHitPoints
-          }
+        const spent = await CoC7ActorCosts.spend(actor, casterCosts, this.parent.name)
+        if (spent === false) {
+          return
         }
-        const adjustments = {}
-        for (const k in casterCosts) {
-          if (['san', 'hp'].includes(k)) {
-            continue
-          }
-          if (typeof availableCosts[k]?.label === 'string') {
-            adjustments['system.' + availableCosts[k].section + '.' + k + '.value'] = Number(actor.system[availableCosts[k].section][k].value) - casterCosts[k]
-          }
-        }
-        if (Object.keys(adjustments).length > 0) {
-          await actor.update(adjustments)
-        }
-        if (typeof casterCosts.san !== 'undefined') {
-          await actor.setSan(Number(actor.system.attribs.san.value) - casterCosts.san)
-        }
-        if (typeof casterCosts.hp !== 'undefined') {
-          await actor.dealDamage(casterCosts.hp, { ignoreArmor: true })
-        }
+        Object.assign(casterCosts, spent)
       }
-      const text = game.i18n.localize('CoC7.Points')
-      for (const k in casterCosts) {
-        automatedLosses.push({
-          name: availableCosts[k]?.label ?? k,
-          value: -casterCosts[k] + ' ' + text
-        })
-      }
+      automatedLosses.push(...CoC7ActorCosts.losses(casterCosts))
     }
     const dice = []
     for (const roll of rolls) {

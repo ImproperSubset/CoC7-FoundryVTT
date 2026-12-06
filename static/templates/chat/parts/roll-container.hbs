@@ -11,5 +11,6 @@
     {{#each rolls as |roll offset|}}
       {{~> 'systems/CoC7/templates/chat/parts/roll-dice.hbs' actorUuid=../actorUuid offset=offset}}
     {{/each}}
+    {{> 'systems/CoC7/templates/chat/parts/costs-spent.hbs'}}
   </div>
 </div>

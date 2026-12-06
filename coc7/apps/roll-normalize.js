@@ -388,7 +388,9 @@ export default class CoC7RollNormalize {
           check.cardType = config.cardType
           switch (config.rollType) {
             case CoC7RollNormalize.ROLL_TYPE.SKILL:
-              await check.rollSkill(config.key)
+              if (await check.rollSkill(config.key) === false) {
+                return
+              }
               break
             case CoC7RollNormalize.ROLL_TYPE.ATTRIBUTE:
               await check.rollAttribute(config.key)

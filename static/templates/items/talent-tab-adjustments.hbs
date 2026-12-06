@@ -42,8 +42,30 @@
                 {{else if (or (eq row.type 'addSkillChoice') (eq row.type 'showOnSkillCheck'))}}
                   <label>{{localize 'CoC7.CoCIDFlag.key'}}</label>
                   <div><input type="text" name="system.adjustments.{{index}}.config.cocid" value="{{row.config.cocid}}"></div>
+                {{else if (eq row.type 'costOnSkillCheck')}}
+                  <label>{{localize 'CoC7.CoCIDFlag.key'}}</label>
+                  <div><input type="text" name="system.adjustments.{{index}}.config.cocid" value="{{row.config.cocid}}"></div>
                 {{/if}}
               </div>
+              {{#if (eq row.type 'costOnSkillCheck')}}
+                {{#each row.config.costs as |cost costIndex|}}
+                  <div class="adjustable-item-row" data-cost-index="{{costIndex}}">
+                    <label>{{localize 'CoC7.Spell.Costs.Modify'}}</label>
+                    <div><select name="system.adjustments.{{index}}.config.costs.{{costIndex}}.modify">{{selectOptions ../../_costListCosts selected=cost.modify}}</select></div>
+                    <label>{{localize 'CoC7.Spell.Costs.Value'}}</label>
+                    <div><input type="text" name="system.adjustments.{{index}}.config.costs.{{costIndex}}.value" value="{{cost.value}}"></div>
+                    <div class="item-controls">
+                      <a class="item-control" data-action="adjustment-cost-remove" data-tooltip="CoC7.Talent.RemoveCost"><i class="fa-regular fa-minus-circle fa-fw"></i></a>
+                    </div>
+                  </div>
+                {{/each}}
+                <div class="adjustable-item-row">
+                  <div></div>
+                  <div class="item-controls">
+                    <a class="item-control" data-action="adjustment-cost-add" data-tooltip="CoC7.Talent.AddCost"><i class="fa-regular fa-plus-circle fa-fw"></i></a>
+                  </div>
+                </div>
+              {{/if}}
             </div>
             <div class="item-controls item-controls-column">
               <a class="item-control" data-action="adjustments-remove" data-tooltip="CoC7.Spell.Costs.DeleteSection"><i class="fa-regular fa-minus-circle fa-fw"></i></a>

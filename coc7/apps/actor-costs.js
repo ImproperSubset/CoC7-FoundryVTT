@@ -1,0 +1,189 @@
+import { FOLDER_ID } from '../constants.js'
+import CoC7Utilities from './utilities.js'
+
+export default class CoC7ActorCosts {
+  /**
+   * Spell cost picker entries keyed by value
+   * @returns {object}
+   */
+  static get availableCosts () {
+    return CONFIG.Item.dataModels.spell.availableCosts().reduce((c, e) => { c[e.value] = e; return c }, {})
+  }
+
+  /**
+   * Spend costs from an actor, offering Hit Points for any Magic Points the actor does not have
+   * @param {Document} actor
+   * @param {object} costs Totals to spend keyed by spell cost picker value
+   * @param {string} name Name of what costs this, shown when offering Hit Points
+   * @returns {Promise<false|object>} false if the Hit Points offer is cancelled, otherwise the totals spent
+   */
+  static async spend (actor, costs, name) {
+    const availableCosts = CoC7ActorCosts.availableCosts
+    const spent = foundry.utils.duplicate(costs)
+    if (typeof spent.mp !== 'undefined' && typeof actor?.system.attribs.mp.value !== 'undefined') {
+      if (spent.mp > actor.system.attribs.mp.value) {
+        const convertedHitPoints = Number(spent.mp) - Number(actor.system.attribs.mp.value)
+        const convertToHp = await new Promise(resolve => {
+          new foundry.applications.api.DialogV2({
+            window: { title: 'CoC7.HitPointsCost' },
+            content: game.i18n.format('CoC7.NotEnoughMagicPoints', {
+              actorMagicPoints: actor.system.attribs.mp.value,
+              convertedHitPoints,
+              originalMagicPoints: spent.mp,
+              spell: name
+            }),
+            buttons: [{
+              action: 'cancel',
+              icon: 'fa-solid fa-times',
+              label: 'CoC7.Cancel',
+              callback: (event, button, dialog) => resolve(false)
+            }, {
+              action: 'proceed',
+              icon: 'fa-sold fa-check',
+              label: 'CoC7.Proceed',
+              default: true,
+              callback: (event, button, dialog) => resolve(true)
+            }]
+          }).render({ force: true })
+        })
+        if (!convertToHp) {
+          return false
+        }
+        spent.mp -= convertedHitPoints
+        if (typeof spent.hp === 'undefined') {
+          spent.hp = 0
+        }
+        spent.hp += convertedHitPoints
+      }
+    }
+    const adjustments = {}
+    for (const k in spent) {
+      if (['san', 'hp'].includes(k)) {
+        continue
+      }
+      if (typeof availableCosts[k]?.label === 'string') {
+        adjustments['system.' + availableCosts[k].section + '.' + k + '.value'] = Number(actor.system[availableCosts[k].section][k].value) - spent[k]
+      }
+    }
+    if (Object.keys(adjustments).length > 0) {
+      await actor.update(adjustments)
+    }
+    if (typeof spent.san !== 'undefined') {
+      await actor.setSan(Number(actor.system.attribs.san.value) - spent.san)
+    }
+    if (typeof spent.hp !== 'undefined') {
+      await actor.dealDamage(spent.hp, { ignoreArmor: true })
+    }
+    return spent
+  }
+
+  /**
+   * Readable rows of totals spent
+   * @param {object} spent Totals keyed by spell cost picker value
+   * @returns {Array}
+   */
+  static losses (spent) {
+    const availableCosts = CoC7ActorCosts.availableCosts
+    const text = game.i18n.localize('CoC7.Points')
+    const output = []
+    for (const k in spent) {
+      output.push({
+        name: availableCosts[k]?.label ?? k,
+        value: -spent[k] + ' ' + text
+      })
+    }
+    return output
+  }
+
+  /**
+   * Does a Cost on Skill Check CoC ID match a skill CoC ID, exactly or where it holds * as a whole pattern
+   * @param {string} pattern
+   * @param {string} cocid
+   * @returns {boolean}
+   */
+  static matchesCoCID (pattern, cocid) {
+    if (typeof pattern !== 'string' || pattern === '' || typeof cocid !== 'string' || cocid === '') {
+      return false
+    }
+    if (pattern.indexOf('*') > -1) {
+      return new RegExp('^' + pattern.split('*').map(t => CoC7Utilities.quoteRegExp(t)).join('(.+)') + '$').test(cocid)
+    }
+    return pattern === cocid
+  }
+
+  /**
+   * Costs of a Cost on Skill Check adjustment, which a submitted form holds as an object keyed by row
+   * @param {object} config
+   * @returns {Array} costs, each { modify, value }
+   */
+  static adjustmentCosts (config) {
+    return Object.values(config?.costs ?? {})
+  }
+
+  /**
+   * Costs of the actor's talents' Cost on Skill Check adjustments matching any of the CoC IDs, each adjustment once
+   * @param {Document} actor
+   * @param {Array} cocids
+   * @returns {Array} costs, each { modify, value }
+   */
+  static skillCheckCosts (actor, cocids) {
+    const costs = []
+    for (const talent of actor?.items?.filter(doc => doc.type === 'talent') ?? []) {
+      for (const adjustment of talent.system.adjustments ?? []) {
+        if (adjustment.type === 'costOnSkillCheck' && cocids.find(cocid => CoC7ActorCosts.matchesCoCID(adjustment.config?.cocid, cocid))) {
+          costs.push(...CoC7ActorCosts.adjustmentCosts(adjustment.config))
+        }
+      }
+    }
+    return costs
+  }
+
+  /**
+   * Roll and spend the actor's talent costs for one d100 rolled against the skills
+   * (diary decision 2026-12-05: skill costs set by a talent adjustment)
+   * (diary decision 2026-12-05: which skill rolls spend a talent's cost)
+   * @param {Document} actor
+   * @param {Array} skills Skill Items the d100 is rolled against
+   * @param {Array} costsSpent The card's record of what was spent, added to when something is
+   * @param {object} options
+   * @param {boolean} options.isPush
+   * @returns {Promise<boolean>} false if the d100 must not be rolled
+   */
+  static async spendForSkillCheck (actor, skills, costsSpent, { isPush = false } = {}) {
+    const cocids = skills.map(doc => doc?.flags?.[FOLDER_ID]?.cocidFlag?.id).filter(cocid => typeof cocid === 'string' && cocid !== '')
+    const costs = CoC7ActorCosts.skillCheckCosts(actor, cocids)
+    if (costs.length === 0) {
+      return true
+    }
+    if (!actor.canUserModify(game.user, 'update')) {
+      ui.notifications.warn('CoC7.Talent.CostOnSkillCheckOwnerMustRoll', { localize: true })
+      return false
+    }
+    const availableCosts = CoC7ActorCosts.availableCosts
+    const totals = {}
+    const dice = []
+    for (const cost of costs) {
+      if (typeof availableCosts[cost.modify]?.label !== 'string' || (cost.value ?? '').toString().trim() === '') {
+        continue
+      }
+      const newRoll = await new Roll(cost.value.toString(), {}, { reason: availableCosts[cost.modify].label }).roll()
+      if (!newRoll.isDeterministic) {
+        dice.push(await newRoll.render({ flavor: availableCosts[cost.modify].label }))
+      }
+      totals[cost.modify] = (totals[cost.modify] ?? 0) + Math.floor(newRoll.total)
+    }
+    if (Object.keys(totals).length === 0) {
+      return true
+    }
+    const spent = await CoC7ActorCosts.spend(actor, totals, skills.map(doc => doc.name).join(', '))
+    if (spent === false) {
+      return false
+    }
+    costsSpent.push({
+      isPush,
+      losses: CoC7ActorCosts.losses(spent),
+      dice
+    })
+    return true
+  }
+}
