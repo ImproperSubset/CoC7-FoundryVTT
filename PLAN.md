@@ -55,6 +55,40 @@
       release can change; Active Effects, because their values are numbers and
       cannot hold `1D6+4`; fixed fields, because the spell's list covers every
       cost with no new fields.
+- **Weapon costs per attack from effects**: a weapon holds in memory, as it
+  holds `bonusDice`, a group of text values `system.attackCost.<key>`, one for
+  each characteristic and attribute the spell cost picker lists, each starting
+  empty, and set by the weapon's own effects ("apply to actor" unchecked) with
+  Override, such as the Flame Pistol's `system.attackCost.mp` = `1`. Before each
+  attack roll's dice, each value set is rolled as a formula and spent from the
+  attacker through the routine **Skill costs from a talent** builds: MP short
+  offers the rest as HP, and cancelling stops that roll. On the ranged card an
+  attack roll is one shot's d100, so a burst pays once, and cancelling also
+  stops the shots after it; on the melee card it is the attacker's roll, and the
+  defender's roll spends nothing. The card shows what each roll spent. Checked
+  by tests, on the Foundry 13 and 14 paths as the penalty die's are: an effect
+  of `1` spends 1 MP per shot; two shots spend twice; a burst spends once; a
+  melee attack spends and its defence does not; a formula is rolled; a disabled
+  effect and a weapon with none spend nothing; a value starting empty keeps
+  `1D6` as text.
+  - CC_PLAN_DECISION: weapon costs set by weapon effects
+    - Operator's words: "F3 is the way."; "1 MP per shot"; "yes", on spending on
+      melee attack rolls too.
+    - Options considered: a flat MP number set by an effect; a list of costs
+      edited on the weapon sheet; text values per resource set by Override
+      effects; spent per shot rolled, per bullet or per attack; ranged attacks
+      only, or melee attacks too.
+    - Chosen: text values per resource set by Override effects, spent on each
+      attack roll, ranged and melee, because it reuses the weapon effects of the
+      penalty die, needs no editor and no saved data, and Foundry 13 and 14 keep
+      an effect's value as text when the value it changes is text, so formulas
+      work; melee is included so that a cost set on a melee weapon is not
+      silently ignored.
+    - Rejected: a flat number, because an effect's value cast to a number turns
+      `1D6` into 0; a list edited on the sheet, because it needs a new editor
+      and somewhere to store it, for nothing the effects cannot do; per bullet
+      and per attack, because the operator's rule is 1 MP per shot; ranged only,
+      because a melee weapon's cost would do nothing.
 
 ## Later
 
