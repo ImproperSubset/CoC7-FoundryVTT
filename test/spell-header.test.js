@@ -31,19 +31,26 @@ function renderHeader (isKeeper, system) {
 
 const filled = { costText: '8 magic points; 1D3 Sanity points', castingTime: '1 hour' }
 
-test('the Keeper gets a Cost box beside Source and a Casting time box, filled', () => {
+test('the Keeper gets Source on a row of its own, then a wrapping Cost box and a wrapping Casting time box, filled', () => {
   const html = renderHeader(true, filled)
-  assert.match(html, /<input type="text" name="system\.source" value="Grand Grimoire" \/>/)
-  assert.match(html, /<input type="text" name="system\.costText" value="8 magic points; 1D3 Sanity points" \/>/)
-  assert.match(html, /<input type="text" name="system\.castingTime" value="1 hour" \/>/)
-  assert.ok(html.includes('CoC7.SpellCost:'))
-  assert.ok(html.includes('CoC7.Spell.Cost.CastingTime:'))
+  assert.match(html, /<div class="flexrow">\s*<label>CoC7\.Source:<\/label>\s*<input type="text" name="system\.source" value="Grand Grimoire" \/>\s*<\/div>/)
+  assert.match(html, /<label>CoC7\.SpellCost:<\/label>\s*<textarea name="system\.costText" rows="2">8 magic points; 1D3 Sanity points<\/textarea>/)
+  assert.match(html, /<label>CoC7\.Spell\.Cost\.CastingTime:<\/label>\s*<textarea name="system\.castingTime" rows="2">1 hour<\/textarea>/)
+  assert.doesNotMatch(html, /<input[^>]*name="system\.(costText|castingTime)"/)
+  assert.ok(html.indexOf('CoC7.Source:') < html.indexOf('CoC7.SpellCost:'))
+  assert.ok(html.indexOf('CoC7.SpellCost:') < html.indexOf('CoC7.Spell.Cost.CastingTime:'))
 })
 
 test('the Keeper still gets both boxes when Cost and Casting time are empty', () => {
   const html = renderHeader(true, {})
-  assert.match(html, /<input type="text" name="system\.costText" value="" \/>/)
-  assert.match(html, /<input type="text" name="system\.castingTime" value="" \/>/)
+  assert.match(html, /<textarea name="system\.costText" rows="2"><\/textarea>/)
+  assert.match(html, /<textarea name="system\.castingTime" rows="2"><\/textarea>/)
+})
+
+test('the Keeper\'s boxes hold a value with markup escaped, so it cannot close the box', () => {
+  const html = renderHeader(true, { castingTime: '1 round </textarea><b>x</b>' })
+  assert.match(html, /<textarea name="system\.castingTime" rows="2">1 round &lt;\/textarea&gt;&lt;b&gt;x&lt;\/b&gt;<\/textarea>/)
+  assert.ok(!html.includes('<b>x</b>'))
 })
 
 test('a player reads Cost and Casting time as plain text, with no box and no Source', () => {

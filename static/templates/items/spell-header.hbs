@@ -8,22 +8,25 @@
       <div class="flexrow">
         <label>{{localize 'CoC7.Source'}}:</label>
         <input type="text" name="system.source" value="{{document.system.source}}" />
-        <label>{{localize 'CoC7.SpellCost'}}:</label>
-        <input type="text" name="system.costText" value="{{document.system.costText}}" />
       </div>
-      <div class="flexrow">
+      {{!-- textareas on full-width rows, not one-line inputs: a book's cost or casting time runs longer than this column (diary decision 2026-12-06: spell header Cost and Casting time on full-width wrapping rows) --}}
+      <div class="flexrow spell-text-row">
+        <label>{{localize 'CoC7.SpellCost'}}:</label>
+        <textarea name="system.costText" rows="2">{{document.system.costText}}</textarea>
+      </div>
+      <div class="flexrow spell-text-row">
         <label>{{localize 'CoC7.Spell.Cost.CastingTime'}}:</label>
-        <input type="text" name="system.castingTime" value="{{document.system.castingTime}}" />
+        <textarea name="system.castingTime" rows="2">{{document.system.castingTime}}</textarea>
       </div>
     {{else}}
       {{#if document.system.costText}}
-        <div class="flexrow">
+        <div class="flexrow spell-text-row">
           <label>{{localize 'CoC7.SpellCost'}}:</label>
           <span>{{document.system.costText}}</span>
         </div>
       {{/if}}
       {{#if document.system.castingTime}}
-        <div class="flexrow">
+        <div class="flexrow spell-text-row">
           <label>{{localize 'CoC7.Spell.Cost.CastingTime'}}:</label>
           <span>{{document.system.castingTime}}</span>
         </div>
