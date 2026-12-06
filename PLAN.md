@@ -5,6 +5,15 @@
   question: which hook in the attack flow can ask for that roll and apply the
   condition.
 
+- **Skill costs from the skill's own effects**: a skill's own Active Effects,
+  with "apply to actor" unchecked, set a cost that each roll of that skill
+  spends, as a weapon's own effects set `system.attackCost` for its attacks:
+  Override effects with text values, such as `1D6+4` for MP, so Psychometry
+  carries its cost on the skill itself, not through a talent. The talent
+  adjustment "Cost on Skill Check" stays. First question: whether any existing
+  skill effect with "apply to actor" unchecked would start writing into the
+  skill once skills apply their own effects.
+
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the
