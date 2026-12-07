@@ -183,16 +183,20 @@ state it, and a rule added there gets its live test in the round that adds it.
 and in any round that changes a feature they cover, never as a commit check,
 since they need a running server. Each file makes one `fvtt js` call that runs
 all its scenarios, but for the one for a world without Effect Macro, which makes
-more, since a module switched off takes a reload of the page, which ends a call;
-`node:test` asserts what each scenario saw. A scenario acts as a person does, by
-the sheet control or card button, and enters below the control, or clicks with
-`currentTarget` pinned, only where `test-live/lib/page.js` says why. The rules
-for no Keeper connected are not tested live, since `fvtt js` cannot log no
-Keeper in, and each file names those it leaves untested. The pages `fvtt js`
-opens do not draw the canvas, as foundry-dev's `fvtt` arranges for every call,
-and the tests add no stop of their own: canvas animations, such as a token's
-movement, still run, and a scenario whose rule is about something drawn calls
-`canvas.app.render()` itself.
+more, since a module switched off takes a reload of the page, which ends a call,
+and those for no Keeper connected, which make three for the whole file: a
+Keeper's call runs each scenario's setup, a call with the players and no Keeper,
+which refuses to start where a Gamemaster is connected, runs each one's play,
+and a Keeper's call, made whatever the play call did, reads what a player cannot
+and removes what the scenarios made. `node:test` asserts what each scenario saw.
+A scenario acts as a person does, by a real click on the sheet control or card
+button, through `fvtt js`'s `clickAs`, never forced and never a click made in
+page code, and enters below the control only where the file or
+`test-live/lib/page.js` says why. The pages `fvtt js` opens do not draw the
+canvas, as foundry-dev's `fvtt` arranges for every call, and the tests add no
+stop of their own: canvas animations, such as a token's movement, still run, and
+a scenario whose rule is about something drawn calls `canvas.app.render()`
+itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
@@ -200,6 +204,9 @@ movement, still run, and a scenario whose rule is about something drawn calls
 (diary decision 2026-12-07: one fvtt js call for each live test file)
 (diary decision 2026-12-07: where a live test reaches below the control)
 (diary decision 2026-12-07: the live tests leave the canvas's drawing to fvtt js)
+(diary decision 2026-12-07: targeting left as setTarget in the live tests)
+(diary decision 2026-12-07: the live tests click through clickAs)
+(diary decision 2026-12-07: three fvtt js calls for a no-Keeper file)
 -->
 
 <!--
