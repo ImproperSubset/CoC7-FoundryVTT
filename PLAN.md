@@ -61,11 +61,13 @@
     exports in `test-live/fixtures/`, each with its `_stats` kept. They are
     loaded through Foundry's own import, `fromImport`, and then created with
     their ids kept, so a file written under an older Foundry is migrated as
-    Foundry migrates any import. They are made on the dev server: an actor is
-    built there once, and a script in the fork exports it through `fvtt js` into
-    the folder; a changed fixture is changed there and exported again. The Flame
-    Pistol and Psychometry are no base files: a scenario gives them to an actor
-    from the `hh-items` pack as the run built it.
+    Foundry migrates any import. Who owns an actor is set by the run after the
+    load, by the player's name, since a user's id differs between the two
+    worlds. They are made on the dev server: an actor is built there once, and a
+    script in the fork exports it through `fvtt js` into the folder; a changed
+    fixture is changed there and exported again. The Flame Pistol and
+    Psychometry are no base files: a scenario gives them to an actor from the
+    `hh-items` pack as the run built it.
 
   - **What a run refuses.** It stops before the wipe and before any test unless
     the server it reached is the test server and its world the test world, and
@@ -172,12 +174,13 @@
 
 - **Live tests of weapon events and costs**: Trigger: the pull request of **Live
   test harness, Burn and the Flame Pistol** is merged. On that harness, a live
-  test for each rule `CLAUDE.md` states that the first task left: a hit's
-  scripts and the `weaponHitCoC7` hook, each fumble case and `weaponFumbleCoC7`,
-  a check link's callback and the client that runs it, a skill's own cost, a
-  talent's skill cost and the rolls that spend them, a weapon's attack cost, No
-  ammunition, and `developLuck` applied at most once for each card. New base
-  files are made as that task says. Checked as that task is.
+  test for each rule `CLAUDE.md` states that the first task left, among them a
+  hit's scripts and the `weaponHitCoC7` hook, each fumble case and
+  `weaponFumbleCoC7`, a check link's callback and the client that runs it, a
+  skill's own cost, a talent's skill cost and the rolls that spend them, a
+  weapon's attack cost, No ammunition, and `developLuck` applied at most once
+  for each card. New base files are made as that task says. Checked as that task
+  is.
 
 ## Later
 
