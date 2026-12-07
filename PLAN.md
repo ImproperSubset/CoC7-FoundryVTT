@@ -1,12 +1,12 @@
 # Plan
 
-- **Live test harness, Burn and the Flame Pistol**: Build the harness the fork's
-  live tests run on, and the first tests on it. The live tests run every rule of
-  the fork's features through a test player's client in real Foundry, taking
-  each rule from where `CLAUDE.md` and the `.hh/docs/` files it names state it.
-  A rule added to those docs gets its live test in the round that adds it. They
-  are not a commit check: they run at the test-server step before a release and
-  in any round that changes a feature they cover.
+- **Live test harness, Burn, the Flame Pistol and Psychometry**: Build the
+  harness the fork's live tests run on, and the first tests on it. The live
+  tests run every rule of the fork's features through a test player's client in
+  real Foundry, taking each rule from where `CLAUDE.md` and the `.hh/docs/`
+  files it names state it. A rule added to those docs gets its live test in the
+  round that adds it. They are not a commit check: they run at the test-server
+  step before a release and in any round that changes a feature they cover.
 
   - **The two servers.** The test server is the sessions' alone, and nothing of
     the operator's is in its world. The dev server, today's 14.369 runtime with
@@ -75,7 +75,11 @@
 
   - **This task's tests.** Every rule of `.hh/docs/flame-pistol.md`, Burn's and
     the pack's Flame Pistol's, and of `CLAUDE.md`'s paragraph on Burn,
-    `setAlight` and `requestBurnLuck` included.
+    `setAlight` and `requestBurnLuck` included; and every rule of `CLAUDE.md`'s
+    paragraph on a skill's own cost, tested with the pack's Psychometry: each
+    roll of the skill spending the cost, a weapon attack spending none, a skill
+    rolled by its CoC ID that the actor does not have spending the cost of the
+    skill found, and an effect left with "apply to actor" ticked setting none.
 
   - **Records.** `CLAUDE.md`'s definition of the tests takes in `test-live/`;
     `.hh/docs/releases.md` names the run at its test-server step and how a base
@@ -168,24 +172,37 @@
 ## Waiting
 
 - **Live tests of weapon events and costs**: Trigger: the pull request of **Live
-  test harness, Burn and the Flame Pistol** is merged. On that harness, a live
-  test for each rule `CLAUDE.md` states that the first task left, among them a
-  hit's scripts and the `weaponHitCoC7` hook, each fumble case and
-  `weaponFumbleCoC7`, a check link's callback and the client that runs it, a
-  skill's own cost, a talent's skill cost and the rolls that spend them, a
-  weapon's attack cost, No ammunition, and `developLuck` applied at most once
-  for each card. New base files are made as that task says. Checked as that task
-  is.
+  test harness, Burn, the Flame Pistol and Psychometry** is merged. On that
+  harness, a live test for each rule `CLAUDE.md` states that the first task
+  left, among them a hit's scripts and the `weaponHitCoC7` hook, each fumble
+  case and `weaponFumbleCoC7`, a check link's callback and the client that runs
+  it, a talent's skill cost and the rolls that spend it, a weapon's attack cost,
+  No ammunition, and `developLuck` applied at most once for each card. New base
+  files are made as that task says. Checked as that task is.
+
+- **Live tests of the older features**: Trigger: the pull request of **Live test
+  harness, Burn, the Flame Pistol and Psychometry** is merged. On that harness,
+  after **Live tests of weapon events and costs**, a live test for each rule of
+  the fork's features that have unit tests and no passage in `CLAUDE.md` or the
+  `.hh/docs/` files: the Keeper's hold on combat cards, prone, maneuvers, the
+  Luck push, initiative, the spell header and the roll refused where the player
+  cannot update the actor. Each rule is read from the feature's unit tests and
+  the diary's decisions on it. Checked as the first task is.
+
+  - CC_PLAN_DECISION: the older features tested live after the first tests
+    - Operator's words: "We can start with Burn, Flame Pistol and the
+      Psychometry skill. When we've figured those out we can add tests for older
+      features."; "yes", to this task's wording.
+    - Options considered: live tests for only the rules the docs state; live
+      tests for every feature the fork's unit tests cover, the older ones after
+      the first tests work.
+    - Chosen: every feature, the older ones after, because the docs state the
+      rules of the recent features only, and the harness is proven on a small
+      set before the rest is written on it.
+    - Rejected: the docs' rules alone, which leave about half the fork's
+      features to stand-ins for Foundry.
 
 ## Later
-
-- **Live tests of the older features**: `CLAUDE.md` and the `.hh/docs/` files
-  state the rules of the fork's recent features only. The Keeper's hold on
-  combat cards, prone, maneuvers, the Luck push, initiative, the spell header
-  and the roll refused where the player cannot update the actor have unit tests
-  and no passage there, so the two tasks above do not reach them. Question: do
-  the live tests cover every feature the fork's unit tests cover, the rules read
-  from those tests where no doc states them, or only what the docs state?
 
 - **Review the existing docs**: read the project's existing docs against the
   principles, as a whole set: `CLAUDE.md`, the project's own rules and the
