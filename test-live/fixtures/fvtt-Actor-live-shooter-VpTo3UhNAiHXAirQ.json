@@ -386,6 +386,75 @@
         "duplicateSource": null,
         "exportSource": null
       }
+    },
+    {
+      "name": "Fighting (Brawl)",
+      "type": "skill",
+      "img": "systems/CoC7/assets/game-icons/lorc/mailed-fist.svg",
+      "system": {
+        "description": {
+          "value": "<p>See the Call of Cthulhu - 7th Ed Core Rulebook</p>",
+          "keeper": ""
+        },
+        "base": "25",
+        "properties": {
+          "fighting": true,
+          "special": true,
+          "noxpgain": false,
+          "rarity": false,
+          "push": false,
+          "firearm": false,
+          "ranged": false,
+          "requiresname": false,
+          "picknameonly": false,
+          "own": false,
+          "keepbasevalue": false
+        },
+        "skillName": "Brawl",
+        "specialization": "Fighting",
+        "adjustments": {
+          "base": 25,
+          "personal": 0,
+          "occupation": 0,
+          "archetype": 0,
+          "experiencePackage": 0,
+          "experience": 25
+        },
+        "flags": {
+          "archetype": false,
+          "developement": false,
+          "experiencePackage": false,
+          "occupation": false
+        }
+      },
+      "flags": {
+        "CoC7": {
+          "cocidFlag": {
+            "id": "i.skill.fighting-brawl",
+            "lang": "en",
+            "priority": 0
+          }
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0,
+        "l3hsLe0YpMNYoMbt": 3
+      },
+      "_id": "Hzj63m2ndRfloyMI",
+      "_stats": {
+        "coreVersion": "14.369",
+        "systemId": "CoC7",
+        "systemVersion": "9.2",
+        "createdTime": 1796686930344,
+        "modifiedTime": 1796686930350,
+        "lastModifiedBy": "l3hsLe0YpMNYoMbt",
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      }
     }
   ],
   "effects": [],
