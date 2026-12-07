@@ -43,3 +43,102 @@ test('Hand-to-Hand Weapons has a copy of the Unarmed weapon', () => {
   assert.deepEqual(copy.system.properties, unarmed.system.properties)
   assert.deepEqual(copy.flags, unarmed.flags)
 })
+
+/**
+ * The hh-items pack's Flame Pistol
+ * @returns {object}
+ */
+function flamePistol () {
+  return compendium('en-hh-items').find(doc => doc.name === 'Flame Pistol')
+}
+
+test('the hh-items Flame Pistol has The Two-Headed Serpent\'s numbers, Impale and Burn, and a Handgun skill that exists', () => {
+  const pistol = flamePistol()
+  assert.equal(pistol.type, 'weapon')
+  assert.equal(pistol.system.range.normal.damage, '1D10')
+  assert.equal(pistol.system.range.normal.value, 15)
+  assert.deepEqual(pistol.system.usesPerRound, { normal: '1', max: '3' })
+  assert.deepEqual(pistol.system.properties, { rngd: true, impl: true, burn: true })
+  const skill = compendium('en-skills').find(doc => doc.type === 'skill' && doc.flags?.CoC7?.cocidFlag?.id === pistol.system.skill.main.name)
+  assert.equal(skill?.name, 'Firearms (Handgun)')
+})
+
+test('the hh-items Flame Pistol\'s own effects give one penalty die and cost 1 MP a shot, switched on and kept off the wielder', () => {
+  const effects = flamePistol().effects
+  assert.deepEqual(effects.map(e => [e.name, e.disabled, e.transfer]), [
+    ['Human wielder', false, false],
+    ['Draws on magic points', false, false],
+    ['Flame Pistol: explodes on a fumble', false, false]
+  ])
+  // Foundry 13's modes: 2 Add, 5 Override
+  assert.deepEqual(effects[0].changes, [{ key: 'system.bonusDice', mode: 2, value: '-1' }])
+  assert.deepEqual(effects[1].changes, [{ key: 'system.attackCost.mp', mode: 5, value: '1' }])
+})
+
+/**
+ * Run the Flame Pistol's fumble script as Effect Macro runs it, this the context, with the Foundry globals it uses
+ * @param {object} context
+ * @returns {Promise<Array>} what the script did, in order
+ */
+async function runFumbleScript (context) {
+  const done = []
+  const script = flamePistol().effects[2].flags.effectmacro.never.script
+  const AsyncFunction = (async () => {}).constructor
+  const Roll = class {
+    /**
+     * Remember the formula
+     * @param {string} formula
+     */
+    constructor (formula) {
+      this.formula = formula
+    }
+
+    /**
+     * Roll 13
+     * @returns {object}
+     */
+    async evaluate () {
+      this.total = 13
+      return this
+    }
+
+    /**
+     * Post the roll
+     * @param {object} data
+     */
+    async toMessage (data) {
+      done.push(['roll', this.formula, this.total, data.flavor])
+    }
+  }
+  const ChatMessage = { getSpeaker: () => ({}) }
+  const game = {
+    CoC7: {
+      requestBurnLuck: async (request) => {
+        done.push(['requestBurnLuck', request])
+      }
+    }
+  }
+  if (context.attacker) {
+    context.attacker.dealDamage = async (amount, options) => {
+      done.push(['dealDamage', amount, options])
+    }
+  }
+  await new AsyncFunction('Roll', 'ChatMessage', 'game', script).call(context, Roll, ChatMessage, game)
+  return done
+}
+
+test('the Flame Pistol\'s fumble script explodes for 2D10 to the wielder, armour ignored, then asks for Burn\'s Luck at 2', async () => {
+  const wielder = {}
+  const weapon = { name: 'Flame Pistol' }
+  assert.deepEqual(await runFumbleScript({ event: 'fumble', attacker: wielder, weapon }), [
+    ['roll', '2D10', 13, 'Flame Pistol explodes'],
+    ['dealDamage', 13, { ignoreArmor: true }],
+    // 2D10 rolls at least 1+1
+    ['requestBurnLuck', { actor: wielder, weapon, amount: 2 }]
+  ])
+})
+
+test('the Flame Pistol\'s fumble script does nothing on a hit or a check\'s result', async () => {
+  assert.deepEqual(await runFumbleScript({ event: 'hit', attacker: {}, weapon: {} }), [])
+  assert.deepEqual(await runFumbleScript({ event: 'check result', actor: {} }), [])
+})

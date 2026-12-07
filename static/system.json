@@ -36,6 +36,7 @@
       "color": "#75844c",
       "packs": [
         "examples",
+        "hh-items",
         "items",
         "roll-requests",
         "sanity-tables-examples",
@@ -64,6 +65,13 @@
       "type": "Item",
       "name": "items",
       "path": "packs/en-items",
+      "system": "CoC7"
+    },
+    {
+      "label": "hh Items",
+      "type": "Item",
+      "name": "hh-items",
+      "path": "packs/en-hh-items",
       "system": "CoC7"
     },
     {
@@ -193,6 +201,15 @@
       "path": "lang/uk.json"
     }
   ],
+  "relationships": {
+    "recommends": [
+      {
+        "id": "effectmacro",
+        "type": "module",
+        "reason": "Runs the weapon scripts the fork calls on a hit, a fumble and a check's result, such as the hh Items Flame Pistol's explosion"
+      }
+    ]
+  },
   "socket": true,
   "grid": {
     "distance": 5,

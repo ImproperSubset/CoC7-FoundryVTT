@@ -35,6 +35,7 @@ CONFIG.TextEditor = strict('CONFIG.TextEditor', { enrichers: [] })
 game.system = {}
 
 const { ACTOR_IMPORTER_TYPES } = await import('../coc7/constants.js')
+const { default: CoC7Burn } = await import('../coc7/apps/burn.js')
 const { default: CoC7Check } = await import('../coc7/apps/check.js')
 const { default: CoC7ClickableEvents } = await import('../coc7/apps/clickable-events.js')
 const { default: CoC7SanCheckCard } = await import('../coc7/apps/san-check-card.js')
@@ -53,6 +54,15 @@ test('game.CoC7 exposes the functions the fork adds', () => {
   assert.equal(game.CoC7.toKebabCase, CoC7Utilities.toKebabCase)
   assert.equal(game.CoC7.createImportCharactersFolderIfNotExists, CoC7Utilities.createImportCharactersFolderIfNotExists)
   assert.equal(typeof game.CoC7.actorImporterType, 'function')
+  assert.equal(typeof game.CoC7.setAlight, 'function')
+  assert.equal(game.CoC7.requestBurnLuck, CoC7Burn.requestLuck)
+})
+
+test('game.CoC7.setAlight lights the actor through Burn at the amount given', async (t) => {
+  const light = t.mock.method(CoC7Burn, 'light', async () => true)
+  const actor = {}
+  assert.equal(await game.CoC7.setAlight(actor, 2), true)
+  assert.deepEqual(light.mock.calls.map(call => call.arguments), [[actor, 2]])
 })
 
 test('game.CoC7.cocid has the functions the importer module uses', () => {

@@ -24,20 +24,58 @@ each of the weapon's enabled effects, with `this` holding `event: 'hit'`,
 and `isCritical`, then calls the hook `weaponHitCoC7` with the same object; the
 damage card's apply-a-value action is not a hit. The card is saved as dealt
 before the scripts run, and a script that throws stops neither the other scripts
-nor the hook. A CoC7 check link can carry `callbackUuid` and `callbackContext`,
-plain text with no comma or colon; a weapon named as `callbackUuid` passes each
-report of that check's result, the first and every later update of its card, to
-the same scripts with `event: 'check result'`, `actor`, `callbackContext`,
-`check`, `isSuccess`, `successLevel` and `messageId`, on a client that owns the
-weapon, the Keeper's where the roller does not. Without Effect Macro no script
-runs and the hook still fires. The Flame Pistol is the worked example: its rules
-and its export, scripts included, are in `.hh/docs/flame-pistol.md` and
-`.hh/docs/flame-pistol.json`.
+nor the hook. An attack roll that fumbles does the same once per attack card,
+once the card is saved, on the client that rolled, with `event: 'fumble'`,
+`attacker` and `weapon`, then the hook `weaponFumbleCoC7`: the melee attacker's
+roll, or any of a ranged card's shots; a defender's roll is not an attack, a
+malfunction alone is not a fumble, and a roll that is both is one. A CoC7 check
+link can carry `callbackUuid` and `callbackContext`, plain text with no comma or
+colon; a weapon named as `callbackUuid` passes each report of that check's
+result, the first and every later update of its card, to the same scripts with
+`event: 'check result'`, `actor`, `callbackContext`, `check`, `isSuccess`,
+`successLevel` and `messageId`, on a client that owns the weapon, the Keeper's
+where the roller does not. Without Effect Macro no script runs and the hooks
+still fire; `static/system.json` recommends Effect Macro and does not require
+it.
 
 <!--
 (diary decision 2026-12-06: on-hit behaviour through Effect Macro)
 (diary decision 2026-12-06: a ranged hit announced for each shot that hit)
 (diary decision 2026-12-06: the check's result through its callback)
+(diary decision 2026-12-06: a weapon's fumble through Effect Macro)
+(diary decision 2026-12-06: Effect Macro recommended, not required)
+-->
+
+The Burn weapon property is the system's own rule, as Impale's is, and needs no
+script: the fork listens to its own `weaponHitCoC7`, asks the target's owners
+for Luck through a check link whose callback is the weapon, sets a target that
+fails alight with Foundry's `burning` status, and burns it at its turn starts
+from a CoC7 Combat document's `_onStartTurn`, on the active Gamemaster's client.
+Its rules are in `.hh/docs/flame-pistol.md`. Burn's Luck requests carry a
+context of their own, `burn-<amount>-<actor uuid>`, never a bare uuid, so a
+weapon script matching one does not act on Burn's result. Whether a target can
+burn is the Keeper's call, who removes Burning from one that cannot. Two
+`game.CoC7` helpers give scripts the same fire: `setAlight(actor, amount)`
+lights an actor not already burning, its first burn `amount`, and returns
+whether it did; `requestBurnLuck({ actor, weapon, amount })` whispers the
+actor's owners Burn's Luck request with the weapon as its callback, and returns
+whether it did; with no weapon there is no request.
+
+<!--
+(diary decision 2026-12-06: the Burn property built into the system)
+(diary decision 2026-12-06: the turn-start burn in the Combat document)
+(diary decision 2026-12-06: the burn's amount carried in the check's context)
+(diary decision 2026-12-06: flammability left to the Keeper)
+-->
+
+The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
+with the fork's release beside upstream's packs, holds the fork's example items.
+Its Flame Pistol uses each of these features and is described in
+`.hh/docs/flame-pistol.md`; the copies already in the operator's worlds are left
+as they are.
+
+<!--
+(diary decision 2026-12-06: an hh-items pack shipped with the fork's release)
 -->
 
 ## Branches

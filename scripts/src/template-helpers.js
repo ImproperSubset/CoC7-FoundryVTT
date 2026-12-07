@@ -70,6 +70,8 @@ export default class TemplateHelpers {
     const groups = {
       // Adventure
       items: /^!(actors)!([a-zA-Z0-9]{16})$/,
+      // An item's own ActiveEffects, such as the hh-items Flame Pistol's
+      effects: /^!(items)!([a-zA-Z0-9]{16})$/,
       pages: /^!(journal)!([a-zA-Z0-9]{16})$/,
       results: /^!(tables)!([a-zA-Z0-9]{16})$/
     }

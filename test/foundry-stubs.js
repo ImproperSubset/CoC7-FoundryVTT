@@ -76,6 +76,12 @@ globalThis.Hooks = strict('Hooks', {
 })
 globalThis.ActiveEffect = class {}
 globalThis.Actor = class {}
+globalThis.Combat = class {
+  /**
+   * Foundry's own does nothing
+   */
+  async _onStartTurn () {}
+}
 globalThis.Item = class {
   /**
    * Foundry prepares the embedded effects here, the tests have none to prepare
@@ -151,6 +157,13 @@ globalThis.foundry = strict('foundry', {
     deepClone: value => structuredClone(value),
     duplicate: value => structuredClone(value),
     // Foundry's merges nested objects too, no test passes any
-    mergeObject: (original, other) => Object.assign(original, other)
+    mergeObject: (original, other) => Object.assign(original, other),
+    // Foundry's makes each object on the dotted path that is missing
+    setProperty: (object, key, value) => {
+      const keys = key.split('.')
+      const last = keys.pop()
+      keys.reduce((c, k) => (c[k] ??= {}), object)[last] = value
+      return true
+    }
   })
 })

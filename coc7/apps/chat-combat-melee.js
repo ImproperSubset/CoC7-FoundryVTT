@@ -6,6 +6,7 @@ import CoC7ChatDamage from './chat-damage.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
+import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
 
 export default class CoC7ChatCombatMelee {
   #asyncAttacker
@@ -265,6 +266,10 @@ export default class CoC7ChatCombatMelee {
               })
             }
             await check.updateMessage()
+            // The attacker's roll alone is an attack, the card saved before the weapon's scripts run
+            if (check.#dicePool.isFumble) {
+              await CoC7WeaponEffectScripts.fumble({ attacker, weapon: await check.item })
+            }
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableModification', { localize: true })
           }
