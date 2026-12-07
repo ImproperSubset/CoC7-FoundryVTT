@@ -1,20 +1,12 @@
 # Plan
 
-## Waiting
-
-- **Live test harness, Burn and the Flame Pistol**: Trigger: `fvtt list` shows a
-  test server on the dev server's Foundry version beside it, and `fvtt js`,
-  pointed at it, joins its test world as the Keeper with two test players. The
-  fork asks foundry-dev, the operator's project that provides `fvtt`, for that
-  server in an issue.
-
-  Build the harness the fork's live tests run on, and the first tests on it. The
-  live tests run every rule of the fork's features through a test player's
-  client in real Foundry, taking each rule from where `CLAUDE.md` and the
-  `.hh/docs/` files it names state it. A rule added to those docs gets its live
-  test in the round that adds it. They are not a commit check: they run at the
-  test-server step before a release and in any round that changes a feature they
-  cover.
+- **Live test harness, Burn and the Flame Pistol**: Build the harness the fork's
+  live tests run on, and the first tests on it. The live tests run every rule of
+  the fork's features through a test player's client in real Foundry, taking
+  each rule from where `CLAUDE.md` and the `.hh/docs/` files it names state it.
+  A rule added to those docs gets its live test in the round that adds it. They
+  are not a commit check: they run at the test-server step before a release and
+  in any round that changes a feature they cover.
 
   - **The two servers.** The test server is the sessions' alone, and nothing of
     the operator's is in its world. The dev server, today's 14.369 runtime with
@@ -172,6 +164,8 @@
       had ruled out, declares itself verified for Foundry 13 only, and puts a
       module in the world under test; a runner of the fork's own, since
       `fvtt js` and `node:test` already do all but the loop in the page.
+
+## Waiting
 
 - **Live tests of weapon events and costs**: Trigger: the pull request of **Live
   test harness, Burn and the Flame Pistol** is merged. On that harness, a live
