@@ -35,18 +35,6 @@
 
 ## Later
 
-- **Ask foundry-dev for click helpers**: the real-clicks round found which steps
-  of a real click are general to Foundry and not to CoC7, each now in
-  `test-live/lib/page.js`: the sidebar opened on its chat tab (`showChat`); a
-  chat card's control by its visible copy (`clickCard`); a roll's breakdown
-  opened before a click inside it (`expandRoll`); a sheet rendered, in front and
-  clear of the sidebar (`showSheet`); and a sheet's tab and the sidebar's tabs
-  by Foundry's own markup. `clickAs` also reports a refused click only as
-  "Timeout 10000ms exceeded", without Playwright's reason, so each cause in the
-  round needed a probe in the page. Question: is foundry-dev asked, by an issue,
-  to report the refusal's reason, and for helpers or skill text for the other
-  steps, before the next live-test tasks are written on them?
-
 - **Review the existing docs**: read the project's existing docs against the
   principles, as a whole set: `CLAUDE.md`, the project's own rules and the
   reference files `CLAUDE.md` names. `docs/` and the READMEs are upstream's
