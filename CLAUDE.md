@@ -35,8 +35,10 @@ roll that is both is one. A CoC7 check link can carry `callbackUuid` and
 later update of its card, to the same scripts with `event: 'check result'`,
 `actor`, `callbackContext`, `check`, `isSuccess`, `successLevel` and
 `messageId`, on a client that owns the weapon, the Keeper's where the roller
-does not. Without Effect Macro no script runs and the hooks still fire;
-`static/system.json` recommends Effect Macro and does not require it.
+does not; with no Keeper connected there no script runs, and the roller is told
+a Keeper is missing, as for Burn. Without Effect Macro no script runs and the
+hooks still fire; `static/system.json` recommends Effect Macro and does not
+require it.
 
 <!--
 (diary decision 2026-12-06: on-hit behaviour through Effect Macro)
@@ -45,6 +47,7 @@ does not. Without Effect Macro no script runs and the hooks still fire;
 (diary decision 2026-12-06: a weapon's fumble through Effect Macro)
 (diary decision 2026-12-06: a melee fumble made by a die added after the roll)
 (diary decision 2026-12-06: Effect Macro recommended, not required)
+(diary decision 2026-12-07: a check callback with no Keeper to run it)
 -->
 
 The Burn weapon property is the system's own rule, as Impale's is, and needs no
@@ -71,12 +74,15 @@ roll was made or asked of the Keeper; with no weapon there is no roll.
 The No ammunition weapon property, `noAmmo`, is the fork's own: a ranged attack
 with such a weapon spends no round, counts each shot's full rounds, so a hit
 deals its damage with none loaded, and is never out of ammunition; the world
-setting "disregard ammo" shares only that last part, for every weapon. Such a
-weapon shows no round count and no reload button on the actor sheets' weapon
-rows, and its own sheet hides the magazine field.
+setting "disregard ammo" shares that last part, for every weapon, and, on a card
+firing multiple shots, counts each burst's full rounds, as upstream built it; a
+single shot or a burst fired alone counts only the rounds loaded. Such a weapon
+shows no round count and no reload button on the actor sheets' weapon rows, and
+its own sheet hides the magazine field.
 
 <!--
 (diary decision 2026-12-07: a saved property, not a weapon effect)
+(diary decision 2026-12-07: disregard ammo's bursts stated as built)
 -->
 
 A skill's own Active Effects, with "apply to actor" unchecked, set a cost that
