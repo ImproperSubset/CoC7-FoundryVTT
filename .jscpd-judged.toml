@@ -186,3 +186,23 @@ copies = [
   { file = "coc7/models/item/skill-sheet.js", text = "sha256:1386a9c2369bd909be690bc33be461411b1ce57ac76a212fc9159553a321ab6e" },
   { file = "coc7/models/item/weapon-sheet.js", text = "sha256:9533c506433ab0da5053b881ccd9724364c2122db7165cc88e5f64ee49371c7b" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "the live tests' base files: each is a whole Foundry export of one actor, loaded through fromImport, so they share CoC7's data shape and cannot share parts"
+copies = [
+  { file = "test-live/fixtures/fvtt-Actor-live-armoured-target-kiHUlzSeRuUoGtzI.json", text = "sha256:1d92c436e19efde6f564f985e10bcd4a5501ac1ce918483c4eb2f7c827b5e8b7" },
+  { file = "test-live/fixtures/fvtt-Actor-live-armoured-target-kiHUlzSeRuUoGtzI.json", text = "sha256:7b493fce8d58adfa8785c244dfa2e9633aca45f4be3e733c4c18b7cdbb5bbe45" },
+  { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:8a9ed93105d1e9e07ba28c2c05b8a8d545070d7601fe93a3ac1f1ae4c20942a1" },
+  { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:332b7b9c6c640b38db1e5fc00da37c0dd80b945ec1c6e39e733e2d9437ff450e" },
+  { file = "test-live/fixtures/fvtt-Actor-live-target-SdEjwLT0p12RcCze.json", text = "sha256:dc31f7d5ed2306853f26ad925336f94853fc6d7e668911906b684e07198d1005" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the live tests' base files: each is a whole Foundry export of one actor, loaded through fromImport, so they share CoC7's data shape and cannot share parts"
+copies = [
+  { file = "test-live/fixtures/fvtt-Actor-live-armoured-target-kiHUlzSeRuUoGtzI.json", text = "sha256:d28ba3f373bd2d8b3eb9795895a054aed36ef8855d343c63f6df9569673cc0b2" },
+  { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:1a8f2aae76604aad42867e1530bd54245c25969d99d70466a7bb25e5e282fdad" },
+  { file = "test-live/fixtures/fvtt-Actor-live-target-SdEjwLT0p12RcCze.json", text = "sha256:1a1d4ee71a9ceb911101f630f8a89f197a156ef881f2a06e4f57ded387055389" },
+]

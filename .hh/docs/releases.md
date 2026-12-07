@@ -23,8 +23,39 @@
 ## Releasing
 
 A release is made only when the operator asks for one, once the change has been
-tried on the test server, a local Foundry runtime running a build of the branch
-(diary decision 2026-11-16: releases only when asked, after a trial).
+tried on a local Foundry runtime running a build of the branch (diary decision
+2026-11-16: releases only when asked, after a trial).
+
+There are two such runtimes, on one Foundry licence, so only one runs at a time:
+`fvtt launch <name>` starts one and stops the other (diary decision 2026-12-07:
+a test server apart from the dev server). `fvtt.config.json`, which
+`.worktreeinclude` copies into a worktree, names each one's data folder and
+selects the one `npm run build` writes into.
+
+- **dev**, world `coc7e`, is where the operator is shown work. No live test
+  touches it.
+- **test**, world `coc7-test`, belongs to the sessions alone: a Gamemaster
+  login, `claude`, and Test Player 1 and 2. The live tests wipe its world at
+  each run.
+
+Before a release, and in any round that changes a feature the live tests cover,
+`npm run test-live` runs them, outside the Claude Code sandbox, while no one is
+connected to the dev server, and passes by its own exit status. It stops the
+test server, runs `npm run compendiums-build` and `npm run build` with
+`fvtt.config.json` selecting test for the build alone, starts the test server,
+rebuilds its world from the base files (diary decision 2026-12-07: the test
+world rebuilt from exported files at each run) and runs `test-live/*.live.js`
+one file at a time. File names given after `--` run only those files. It leaves
+the dev server stopped; `fvtt launch dev` starts it again.
+
+A base file, in `test-live/fixtures/`, is a Foundry export of an actor or scene
+made on the dev server: build or change it in `coc7e`, in a folder named "CoC7
+live tests", then run `node test-live/export-fixtures.js` outside the sandbox,
+with the dev server running, which writes each document in those folders to the
+fixtures folder and removes files of documents no longer there. Base files hold
+made-up names and numbers only, since the fork is public. Who owns an actor is
+not in its file: the run sets it by the player's name, in `OWNERS` in
+`test-live/run.js`.
 
 Release with:
 

@@ -1,0 +1,267 @@
+{
+  "name": "Live Armoured Target",
+  "type": "npc",
+  "system": {
+    "characteristics": {
+      "str": {
+        "value": 60,
+        "formula": ""
+      },
+      "con": {
+        "value": 60,
+        "formula": ""
+      },
+      "siz": {
+        "value": 60,
+        "formula": ""
+      },
+      "dex": {
+        "value": 50,
+        "formula": ""
+      },
+      "app": {
+        "value": 50,
+        "formula": ""
+      },
+      "int": {
+        "value": 50,
+        "formula": ""
+      },
+      "pow": {
+        "value": 50,
+        "formula": ""
+      },
+      "edu": {
+        "value": 50,
+        "formula": ""
+      }
+    },
+    "attribs": {
+      "lck": {
+        "value": 40
+      },
+      "hp": {
+        "value": 12,
+        "max": null,
+        "auto": true
+      },
+      "armor": {
+        "value": "10",
+        "notes": false
+      },
+      "mp": {
+        "value": null,
+        "max": null,
+        "auto": true
+      },
+      "san": {
+        "value": null,
+        "max": 99,
+        "dailyLoss": 0,
+        "dailyLimit": 0,
+        "auto": true
+      },
+      "mov": {
+        "value": null,
+        "auto": true,
+        "type": "walk"
+      },
+      "db": {
+        "value": null,
+        "auto": true
+      },
+      "build": {
+        "value": null,
+        "auto": true
+      }
+    },
+    "conditions": {
+      "criticalWounds": {
+        "value": false
+      },
+      "unconscious": {
+        "value": false
+      },
+      "dying": {
+        "value": false
+      },
+      "dead": {
+        "value": false
+      },
+      "prone": {
+        "value": false
+      },
+      "tempoInsane": {
+        "value": false,
+        "realTime": false,
+        "duration": 0
+      },
+      "indefInsane": {
+        "value": false
+      }
+    },
+    "books": [],
+    "biography": {
+      "personalDescription": {
+        "value": ""
+      }
+    },
+    "description": {
+      "keeper": ""
+    },
+    "special": {
+      "sanLoss": {
+        "checkPassed": null,
+        "checkFailled": null
+      },
+      "attacksPerRound": "1",
+      "movement": [],
+      "macros": []
+    },
+    "config": {
+      "luckAvoidUnconsciousness": 1
+    },
+    "infos": {
+      "type": "",
+      "occupation": "",
+      "organization": "",
+      "age": ""
+    },
+    "flags": {
+      "locked": false,
+      "displayFormula": false,
+      "panelSkills": true,
+      "panelCombat": true,
+      "panelInventory": true,
+      "panelInventoryItems": true,
+      "panelInventoryBooks": true,
+      "panelInventorySpells": true,
+      "panelInventoryTalents": true,
+      "panelInventoryWeapons": true,
+      "panelInventoryArmor": true,
+      "panelInventoryStatuses": true,
+      "panelLuckSpend": false,
+      "panelNotes": true,
+      "panelMacros": true,
+      "panelEffects": false,
+      "panelKeeper": false
+    }
+  },
+  "_id": "kiHUlzSeRuUoGtzI",
+  "img": "systems/CoC7/assets/game-icons/lorc/cultist.svg",
+  "prototypeToken": {
+    "name": "Live Armoured Target",
+    "displayName": 0,
+    "actorLink": false,
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "texture": {
+      "src": "systems/CoC7/assets/game-icons/lorc/cultist.svg",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "fit": "contain",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff",
+      "alphaThreshold": 0.75
+    },
+    "lockRotation": false,
+    "rotation": 0,
+    "alpha": 1,
+    "disposition": -1,
+    "displayBars": 0,
+    "bar1": {
+      "attribute": "attribs.hp"
+    },
+    "bar2": {
+      "attribute": "attribs.san"
+    },
+    "light": {
+      "negative": false,
+      "priority": 0,
+      "alpha": 0.5,
+      "angle": 360,
+      "bright": 0,
+      "color": null,
+      "coloration": 1,
+      "dim": 0,
+      "attenuation": 0.5,
+      "luminosity": 0.5,
+      "saturation": 0,
+      "contrast": 0,
+      "shadows": 0,
+      "animation": {
+        "type": null,
+        "speed": 5,
+        "intensity": 5,
+        "reverse": false
+      },
+      "darkness": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    "sight": {
+      "enabled": false,
+      "range": 0,
+      "angle": 360,
+      "visionMode": "basic",
+      "color": null,
+      "attenuation": 0.1,
+      "brightness": 0,
+      "saturation": 0,
+      "contrast": 0
+    },
+    "detectionModes": {},
+    "occludable": {
+      "radius": 0
+    },
+    "ring": {
+      "enabled": false,
+      "colors": {
+        "ring": null,
+        "background": null
+      },
+      "effects": 1,
+      "subject": {
+        "scale": 1,
+        "texture": null
+      }
+    },
+    "turnMarker": {
+      "mode": 1,
+      "animation": null,
+      "src": null,
+      "disposition": false
+    },
+    "movementAction": null,
+    "flags": {},
+    "randomImg": false,
+    "appendNumber": false,
+    "prependAdjective": false
+  },
+  "items": [],
+  "effects": [],
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.369",
+    "systemId": "CoC7",
+    "systemVersion": "9.2",
+    "createdTime": 1796667752215,
+    "modifiedTime": 1796667752215,
+    "lastModifiedBy": "l3hsLe0YpMNYoMbt",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "coc7e",
+      "uuid": "Actor.kiHUlzSeRuUoGtzI",
+      "coreVersion": "14.369",
+      "systemId": "CoC7",
+      "systemVersion": "9.2"
+    }
+  }
+}
