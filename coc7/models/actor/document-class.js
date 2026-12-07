@@ -2651,6 +2651,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {int} options.modifier deprecated use poolModifier instead
    * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
    * @param {string} options.callbackContext passed to the callback with the check
+   * @param {boolean} options.preventStandby never hold the Keeper's roll for an investigator until it is released, as for a roll the rules make
    */
   async attributeCheck (attributeName, fastForward = false, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
@@ -2683,6 +2684,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     config.fastForward = fastForward
     if (typeof options.blind !== 'undefined') {
       config.isBlind = (options.blind === 'false' ? false : !!options.blind)
+    }
+    if (typeof options.preventStandby !== 'undefined') {
+      config.preventStandby = options.preventStandby
     }
     CoC7ModelsActorDocumentClass.#setCheckCallback(config, options)
     CoC7RollNormalize.trigger(config)

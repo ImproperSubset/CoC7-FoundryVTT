@@ -1,10 +1,10 @@
 import { FOLDER_ID } from '../constants.js'
-import CoC7Link from './link.js'
+import CoC7SystemSocket from './system-socket.js'
 
 // The Burn weapon property's rule, the system's own as Impale's is, so no Burn weapon needs a script of its own (diary decision 2026-12-06: the Burn property built into the system)
 export default class CoC7Burn {
   /**
-   * The start of each callbackContext Burn's Luck requests carry, so a weapon script matching a bare uuid never acts on Burn's result
+   * The start of each callbackContext Burn's Luck rolls carry, so a weapon script matching a bare uuid never acts on Burn's result
    * @returns {string}
    */
   static get contextPrefix () {
@@ -26,7 +26,7 @@ export default class CoC7Burn {
   }
 
   /**
-   * The callbackContext of Burn's Luck request, plain text with no comma or colon as a check link's options need: the prefix, the first burn's amount and the actor's uuid (diary decision 2026-12-06: the burn's amount carried in the check's context)
+   * The callbackContext of Burn's Luck roll, plain text with no comma or colon as a check link's options need: the prefix, the first burn's amount and the actor's uuid (diary decision 2026-12-06: the burn's amount carried in the check's context)
    * @param {Document} actor
    * @param {int} amount
    * @returns {string}
@@ -61,7 +61,7 @@ export default class CoC7Burn {
   }
 
   /**
-   * weaponHitCoC7 hook: a hit by a weapon with Burn asks the target's owners for Luck, the first burn's amount the least the weapon's normal range damage can roll
+   * weaponHitCoC7 hook: a hit by a weapon with Burn rolls the target's Luck, the first burn's amount the least the weapon's normal range damage can roll
    * @param {object} context
    * @param {Document} context.target
    * @param {Document} context.weapon
@@ -74,30 +74,31 @@ export default class CoC7Burn {
   }
 
   /**
-   * Whisper the actor's owners a Luck check link against catching fire, its result passed to the weapon and from it to Burn
+   * Roll the actor's Luck against catching fire at once, with no link or dialog, its result passed to the weapon and from it to Burn; a user who does not own the actor has the Keeper's client roll it, where the card's result may change the actor (diary decision 2026-12-06: Burn's Luck rolled at once)
    * @param {object} options
    * @param {Document} options.actor
    * @param {Document} options.weapon the check's callback
    * @param {int} options.amount the first burn's amount should the actor catch fire
-   * @returns {Promise<boolean>} whether the request was made
+   * @returns {Promise<boolean>} whether the roll was made, or asked of the Keeper
    */
   static async requestLuck ({ actor, weapon, amount }) {
     amount = parseInt(amount, 10)
     if (!actor || weapon?.type !== 'weapon' || !(amount >= 0)) {
       return false
     }
-    const link = await CoC7Link.fromDropData({
-      check: 'check',
-      subtype: 'attribute',
-      name: 'lck',
+    if (!actor.testUserPermission(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)) {
+      return CoC7SystemSocket.requestKeeperAction({
+        type: 'burnLuck',
+        actorUuid: actor.uuid,
+        weaponUuid: weapon.uuid,
+        amount
+      })
+    }
+    // A roll the rules make is not held for the Keeper to release, as the Keeper's own roll for an investigator is
+    await actor.attributeCheck('lck', true, {
       callbackUuid: weapon.uuid,
       callbackContext: CoC7Burn.context(actor, amount),
-      label: game.i18n.localize('CoC7.Luck')
-    })
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: weapon.actor ?? undefined }),
-      whisper: game.users.filter(u => actor.testUserPermission(u, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)).map(u => u.id),
-      content: '<p>' + game.i18n.format('CoC7.Burn.CaughtInFlames', { name: actor.name, link: link._createDocumentLink(null) }) + '</p>'
+      preventStandby: true
     })
     return true
   }

@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7Burn from './burn.js'
 import CoC7ChatCombinedMessage from './chat-combined-message.js'
 import CoC7ChatOpposedMessage from './chat-opposed-message.js'
 import CoC7Check from './check.js'
@@ -17,6 +18,15 @@ export default class CoC7SystemSocket {
     if (typeof data.listener !== 'undefined') {
       if (game.user.id === data.listener) {
         switch (data.type) {
+          case 'burnLuck':
+            if (typeof data.actorUuid === 'string' && typeof data.weaponUuid === 'string') {
+              const actor = await fromUuid(data.actorUuid)
+              const weapon = await fromUuid(data.weaponUuid)
+              if (actor && weapon) {
+                await CoC7Burn.requestLuck({ actor, weapon, amount: data.amount })
+              }
+            }
+            break
           case 'characterWizard':
             CoC7InvestigatorWizard.createCharacterFromData(data.payload)
             break

@@ -301,7 +301,7 @@ test('a check link carries a callback to the weapon and its context', async () =
   assert.equal(link._createDocumentLink(null), '@coc7.check[subtype:attribute,name:lck,callbackUuid:Actor.attacker.Item.pistol,callbackContext:Actor.target]{Luck}')
 })
 
-test('a check link\'s callback reaches the roll request for an attribute, a characteristic and a skill', async (t) => {
+test('a check link\'s callback reaches the roll request for an attribute, a characteristic and a skill, and an attribute check\'s preventStandby with it', async (t) => {
   let requested
   t.mock.method(CoC7RollNormalize, 'trigger', async (config) => {
     requested = config
@@ -326,6 +326,10 @@ test('a check link\'s callback reaches the roll request for an attribute, a char
     assert.equal(requested.callbackUuid, 'Actor.attacker.Item.pistol')
     assert.equal(requested.callbackContext, 'Actor.target')
   }
+  // A roll no one asked the Keeper to make, such as Burn's Luck, is not held for the Keeper to release
+  requested = undefined
+  await actor.attributeCheck('lck', true, { ...options, preventStandby: true })
+  assert.equal(requested.preventStandby, true)
 })
 
 /**

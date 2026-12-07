@@ -48,7 +48,7 @@ effects:
     img: icons/svg/explosion.svg
     disabled: false
     transfer: false
-    description: On a fumbled attack the pistol explodes for 2D10 to its wielder, armour ignored, and the wielder's owners are asked for Luck against catching fire. Needs Effect Macro.
+    description: On a fumbled attack the pistol explodes for 2D10 to its wielder, armour ignored, and the wielder rolls Luck against catching fire. Needs Effect Macro.
     flags:
       effectmacro:
         never:
