@@ -48,6 +48,27 @@
     - Rejected: Quench, by the operator's word; a commit check, because it would
       need the local runtime running a build of the branch at every commit.
 
+- **Weapons that need no ammunition**: a weapon property "No ammunition", a
+  toggle among the others on the weapon sheet, saved with the weapon. A ranged
+  attack with such a weapon spends no round and is never out of ammunition, as
+  with the world's "disregard ammo" setting, but for that weapon alone. Such a
+  weapon shows no round count and no reload button on the investigator and NPC
+  sheets' weapon rows, and its own sheet hides the magazine field. The
+  `hh-items` Flame Pistol sets it, with no capacity and no rounds, so magic
+  points are its only limit. The new label goes in `en.json` only.
+
+  - CC_PLAN_DECISION: a saved property, not a weapon effect
+    - Operator's words: "Could we add a toggle property (like the damage types)
+      to a weapon to exempt it from ammo requirements?"
+    - Options considered: a property saved with the weapon, shown as a toggle;
+      an in-memory flag set by the weapon's own effect, as the penalty die and
+      attack costs are.
+    - Chosen: the property, because "needs no ammunition" is a fixed fact about
+      a weapon, set once like Burn, and a toggle is one click where an effect is
+      several.
+    - Rejected: the effect, though it keeps the weapon's saved data as
+      upstream's, as the penalty die and attack costs do, for the clicks.
+
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the
