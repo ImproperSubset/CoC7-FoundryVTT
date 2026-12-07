@@ -1,4 +1,4 @@
-import { FOLDER_ID } from '../constants.js'
+import { FOLDER_ID, CHAT_MESSAGE_MODE } from '../constants.js'
 import CoC7SystemSocket from './system-socket.js'
 
 // The Burn weapon property's rule, the system's own as Impale's is, so no Burn weapon needs a script of its own (diary decision 2026-12-06: the Burn property built into the system)
@@ -95,11 +95,16 @@ export default class CoC7Burn {
       })
     }
     // A roll the rules make is not held for the Keeper to release, as the Keeper's own roll for an investigator is
-    await actor.attributeCheck('lck', true, {
+    const options = {
       callbackUuid: weapon.uuid,
       callbackContext: CoC7Burn.context(actor, amount),
       preventStandby: true
-    })
+    }
+    // A player sees their own investigator's Luck roll whatever the Keeper's chat mode, since the Keeper's client makes every hit's roll (diary decision 2026-12-06: an investigator's Burn Luck card public)
+    if (actor.hasPlayerOwner) {
+      options.messageMode = CHAT_MESSAGE_MODE.PUBLIC
+    }
+    await actor.attributeCheck('lck', true, options)
     return true
   }
 

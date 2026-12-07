@@ -49,10 +49,9 @@ does not. Without Effect Macro no script runs and the hooks still fire;
 
 The Burn weapon property is the system's own rule, as Impale's is, and needs no
 script: a hit by a Burn weapon rolls the target's Luck at once, with no link to
-click and no dialog, through a check whose callback is the weapon, on the
-Keeper's client where the user who dealt the hit does not own the target; a
-failure sets the target alight with Foundry's `burning` status, and it burns at
-the start of each of its turns. Its rules and how they are built are in
+click and no dialog, through a check whose callback is the weapon; a failure
+sets the target alight with Foundry's `burning` status, and it burns at the
+start of each of its turns. Its rules and how they are built are in
 `.hh/docs/flame-pistol.md`. Burn's Luck rolls call the weapon back too, with a
 context of Burn's own, so a weapon script acts only on a `callbackContext` it
 made itself. Whether a target can burn is the Keeper's call, who removes Burning

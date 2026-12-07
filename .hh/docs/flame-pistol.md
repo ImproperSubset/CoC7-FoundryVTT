@@ -17,9 +17,13 @@ system).
   made on the client that dealt the hit where its user owns the target, and
   otherwise on the Keeper's, so a player's shot at the Keeper's NPC has the
   Keeper's client roll the NPC's Luck; with no Keeper connected there is no
-  roll. The `burn` prefix keeps a weapon script that matches a bare uuid, such
-  as the world Flame Pistols', from acting on Burn's result. A hit whose damage
-  armour took whole still rolls.
+  roll. The card of a target a player owns is public whatever the roller's chat
+  mode, so the player sees their own investigator's roll though the Keeper's
+  client makes it; any other target's card takes the roller's chat mode (diary
+  decision 2026-12-06: an investigator's Burn Luck card public). The `burn`
+  prefix keeps a weapon script that matches a bare uuid, such as the world Flame
+  Pistols', from acting on Burn's result. A hit whose damage armour took whole
+  still rolls.
 - **The burn's amount.** The first burn is the least the weapon's normal range
   damage formula can roll, its damage bonus left out: 1 for 1D10, 4 for 1D6+3.
   It is worked out at the hit and carried in the roll's context; each later burn

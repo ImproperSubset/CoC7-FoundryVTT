@@ -139,6 +139,7 @@ function burnable (uuid = 'Actor.target', owners = ['keeper', 'player']) {
       this.dealt.push({ amount, options })
       return amount
     },
+    hasPlayerOwner: owners.some(id => id !== 'keeper'),
     testUserPermission: (user, level) => level === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && owners.includes(user.id)
   })
   documents[uuid] = actor
@@ -209,17 +210,34 @@ function reset () {
 }
 
 /**
- * Burn's Luck roll as the target's attributeCheck is given it: fast-forwarded, with the weapon as its callback, never held for the Keeper to release
+ * Burn's Luck roll as the target's attributeCheck is given it: fast-forwarded, with the weapon as its callback, never held for the Keeper to release, and public for an actor a player owns
  * @param {string} callbackContext
+ * @param {object} options
+ * @param {boolean} options.playerOwned
  * @returns {object}
  */
-function burnRoll (callbackContext) {
+function burnRoll (callbackContext, { playerOwned = true } = {}) {
+  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext, preventStandby: true }
+  if (playerOwned) {
+    // The public chat mode, as the stubbed CONFIG.ChatMessage.modes names it
+    options.messageMode = 'publicroll' // cspell:disable-line
+  }
   return {
     attributeName: 'lck',
     fastForward: true,
-    options: { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext, preventStandby: true }
+    options
   }
 }
+
+test('an investigator\'s Burn Luck card is public whatever the Keeper\'s chat mode, an NPC\'s takes the Keeper\'s', async () => {
+  reset()
+  const investigator = burnable('Actor.investigator')
+  const npc = burnable('Actor.npc', ['keeper'])
+  await CoC7Burn.requestLuck({ actor: investigator, weapon: weapon(), amount: 4 })
+  await CoC7Burn.requestLuck({ actor: npc, weapon: weapon(), amount: 4 })
+  assert.equal(investigator.rolled[0].options.messageMode, 'publicroll') // cspell:disable-line
+  assert.equal(npc.rolled[0].options.messageMode, undefined)
+})
 
 test('a hit by a Burn weapon rolls the target\'s Luck at once, with Burn\'s context at the least the weapon\'s damage can roll, and posts no link', async () => {
   reset()
@@ -302,7 +320,7 @@ test('the Keeper\'s client rolls the Luck a player\'s client asked it for', asyn
   const target = burnable('Actor.npc', ['keeper'])
   documents['Actor.attacker.Item.pistol'] = weapon()
   await CoC7SystemSocket.callSocket({ type: 'burnLuck', listener: 'keeper', actorUuid: 'Actor.npc', weaponUuid: 'Actor.attacker.Item.pistol', amount: 4 })
-  assert.deepEqual(target.rolled, [burnRoll('burn-4-Actor.npc')])
+  assert.deepEqual(target.rolled, [burnRoll('burn-4-Actor.npc', { playerOwned: false })])
 })
 
 test('Burn\'s context carries no comma or colon, which a check link\'s options would split on', () => {
