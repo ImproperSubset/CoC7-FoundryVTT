@@ -65,3 +65,12 @@
   `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
   upstream's and stay as they are, since changing them makes upstream's releases
   harder to merge.
+
+- **A private repository for the operator's own data**: the operator's words:
+  "We should maybe consider having an ancillary repo for example that can have
+  data just for my use."; "It would be private." The `hh-items` pack ships in
+  the public fork's release, which each instance gets with the system's update
+  (diary decision 2026-12-06: an hh-items pack shipped with the fork's release);
+  a private repository would need its own release, installed with the operator's
+  login. Question: what goes there rather than in `hh-items`, and in what form,
+  such as a module holding a compendium.
