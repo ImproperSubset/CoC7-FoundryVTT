@@ -1,24 +1,68 @@
 # Plan
 
+- **Live tests on real clicks, and with no Keeper**: The harness's clicks on
+  sheets and chat cards, `clickSheet`, `clickCard` and `pickActor` in
+  `test-live/lib/page.js`, become real clicks through `fvtt js`'s `clickAs`, and
+  the pinned clicks (`pinnedControls`) are removed. `clickAs` is a function of
+  the call's own code, not of a page, so a click is made from the scenario by a
+  user's name and a selector, no longer inside a function run in that user's
+  page; and a real click needs its control shown and not covered, where a
+  dispatched one did not, so a chat card's button is found by its visible copy
+  and a sheet is in front when its control is clicked. That change to how the
+  helpers are called is the task's hard part, and is tried on one Burn scenario
+  before the rest are moved. Targeting stays as it is, by `setTarget`, since
+  `fvtt js` makes no click on the canvas. The harness gains a way to run a
+  scenario with no Keeper connected: what a player cannot set up is made in a
+  Keeper's call first, then the scenario runs in a `fvtt js --no-gm` call, in a
+  player's page, and asserts that no Gamemaster is active. With it, live tests
+  for the no-Keeper rules that `burn.live.js`'s header names as not tested.
+  `CLAUDE.md`'s paragraph on the live tests is brought into line: the pinned
+  clicks and the no-Keeper rules left untested are gone from it. Checked by
+  `npm run test-live` passing, by its own exit status; each new test shown to
+  fail with its rule broken in a build that is not committed; and the ranged
+  card's Multi. Shots button answering a real click with no pin.
+
+  - CC_PLAN_DECISION: real clicks and the no-Keeper call before more live tests
+
+    - Operator's words: "Shouldn't #3 go first?"; "Make the change."
+    - Options considered: this task last, after the tests of weapon events and
+      costs and of the older features; this task first.
+    - Chosen: first, because the two tasks after it write many more tests, which
+      would otherwise be written on dispatched clicks and changed again, and
+      both have rules for no Keeper connected that the harness could not reach.
+    - Rejected: last, the order the task had only because a task released from
+      waiting is put at the end of the list.
+
+  - CC_PLAN_DECISION: targeting left as setTarget in the live tests
+
+    - Operator's words: "Make the change.", to the task's wording.
+    - Options considered: targeting by a real click on the canvas; targeting
+      left as `token.setTarget` in page code.
+    - Chosen: `setTarget`, because `fvtt js` makes no click on the canvas, its
+      pages drawing no frames, and no rule under test is about how a token comes
+      to be targeted.
+    - Rejected: a real click on the canvas, which would need a design of its own
+      in foundry-dev.
+
 - **Live tests of weapon events and costs**: On the live test harness in
   `test-live/`, a live test for each rule `CLAUDE.md` states that the tests
-  there do not yet cover, among them a hit's scripts and the `weaponHitCoC7`
-  hook, each fumble case and `weaponFumbleCoC7`, a check link's callback and the
-  client that runs it, a talent's skill cost and the rolls that spend it, a
-  weapon's attack cost, No ammunition, and `developLuck` applied at most once
-  for each card. New base files are made as `.hh/docs/releases.md` says. Checked
-  by `npm run test-live` passing, by its own exit status, and, for each test
-  file, one of its rules broken in a build that is not committed and its test
-  shown to fail.
+  there do not yet cover, its rules for no Keeper connected included, among them
+  a hit's scripts and the `weaponHitCoC7` hook, each fumble case and
+  `weaponFumbleCoC7`, a check link's callback and the client that runs it, a
+  talent's skill cost and the rolls that spend it, a weapon's attack cost, No
+  ammunition, and `developLuck` applied at most once for each card. New base
+  files are made as `.hh/docs/releases.md` says. Checked by `npm run test-live`
+  passing, by its own exit status, and, for each test file, one of its rules
+  broken in a build that is not committed and its test shown to fail.
 
 - **Live tests of the older features**: On the live test harness, after **Live
   tests of weapon events and costs**, a live test for each rule of the fork's
   features that have unit tests and no passage in `CLAUDE.md` or the `.hh/docs/`
-  files: the Keeper's hold on combat cards, prone, maneuvers, the Luck push,
-  initiative, the spell header and the roll refused where the player cannot
-  update the actor. Each rule is read from the feature's unit tests and the
-  diary's decisions on it. Checked as **Live tests of weapon events and costs**
-  is.
+  files, its rules for no Keeper connected included: the Keeper's hold on combat
+  cards, prone, maneuvers, the Luck push, initiative, the spell header and the
+  roll refused where the player cannot update the actor. Each rule is read from
+  the feature's unit tests and the diary's decisions on it. Checked as **Live
+  tests of weapon events and costs** is.
 
   - CC_PLAN_DECISION: the older features tested live after the first tests
     - Operator's words: "We can start with Burn, Flame Pistol and the
@@ -32,12 +76,6 @@
       set before the rest is written on it.
     - Rejected: the docs' rules alone, which leave about half the fork's
       features to stand-ins for Foundry.
-
-- **Live tests on real clicks**: Change the pinned clicks (`pinnedControls`) and
-  the targeting (`target()`) in `test-live/lib/page.js` to real clicks, and add
-  live tests for the no-Keeper rules that `burn.live.js`'s header names. Checked
-  by `npm run test-live` passing, and each new test failing with its rule
-  broken.
 
 ## Later
 
