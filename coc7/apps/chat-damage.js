@@ -659,11 +659,11 @@ export default class CoC7ChatDamage {
               const targetActor = (await check.target)
               const damageTaken = targetActor.dealDamage(damage, { ignoreArmor: true })
               check.#isDamageInflicted = true
-              check.updateMessage()
+              await check.updateMessage()
               await check.#weaponHit(await damageTaken)
             } else if (damage === game.i18n.localize('CoC7.ArmorAbsorbsDamage')) {
               check.#isDamageInflicted = true
-              check.updateMessage()
+              await check.updateMessage()
               await check.#weaponHit(0)
             } else {
               ui.notifications.warn('CoC7.Errors.UnparsableModification', { localize: true })

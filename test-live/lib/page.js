@@ -585,13 +585,14 @@ export function installLiveTest () {
        * The ring melee scenarios use: an attacker of the scenario's own, from Live Shooter, holding a club of its own that attacks with Fighting (Brawl), and a target of its own from Live Target in the next square; the club records its events
        * @param {object} options
        * @param {string} options.damage the club's damage
+       * @param {string} options.target the base actor the target is made from
        * @param {object} options.names the attacker's and the target's names
        * @param {int} options.row the grid row the two stand on
        * @returns {Promise<object>} { attacker, target, club }
        */
-      t.ring = async ({ damage = '1D6', names = { attacker: 'Brawler', target: 'Victim' }, row = 4 } = {}) => {
+      t.ring = async ({ damage = '1D6', target: targetBase = 'Live Target', names = { attacker: 'Brawler', target: 'Victim' }, row = 4 } = {}) => {
         const attacker = await t.spawn('Live Shooter', { name: names.attacker, at: { x: 2, y: row } })
-        const target = await t.spawn('Live Target', { name: names.target, at: { x: 3, y: row } })
+        const target = await t.spawn(targetBase, { name: names.target, at: { x: 3, y: row } })
         const brawl = game.actors.get(attacker.id).items.find(i => i.name === 'Fighting (Brawl)')
         const [club] = await game.actors.get(attacker.id).createEmbeddedDocuments('Item', [{ name: 'Club', type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false } } }])
         await t.recordEvents(club)
@@ -644,7 +645,7 @@ export function installLiveTest () {
       }
 
       /**
-       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none' or 'dodge' with responseDice; where damageDice is given the attacker's page rolls the damage card, and where deal is set the Keeper deals it
+       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none' or 'dodge' with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
        * @param {object} options
        * @param {string} options.page who attacks, 'Keeper' or a player's name
        * @param {Document} options.attacker
@@ -655,10 +656,11 @@ export function installLiveTest () {
        * @param {string|null} options.response
        * @param {Array} options.responseDice
        * @param {Array|null} options.damageDice
+       * @param {boolean} options.rollDamage false where the damage card has nothing to roll, as a critical's most damage
        * @param {boolean} options.deal
        * @returns {Promise<object>} { card, targetCard, damageCard }, each as it is once the step is done, null where not reached
        */
-      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseDice = [], damageDice = null, deal = false }) => {
+      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
         const scene = game.scenes.active
         const tokenId = scene.tokens.find(token => token.actorId === target.id).id
         const before = new Set(game.messages.map(m => m.id))
@@ -688,10 +690,12 @@ export function installLiveTest () {
           return result
         }
         const damageCard = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatDamage' && m.flags.CoC7.load.itemUuid === weapon.uuid))
-        await t.dice(page, damageDice)
-        await t.clickCard(page, damageCard.id, 'button[data-action="rollDamage"]')
-        await waitFor(() => game.messages.get(damageCard.id).rolls.length)
-        await release(page)
+        if (rollDamage) {
+          await t.dice(page, damageDice)
+          await t.clickCard(page, damageCard.id, 'button[data-action="rollDamage"]')
+          await waitFor(() => game.messages.get(damageCard.id).rolls.length)
+          await release(page)
+        }
         if (deal) {
           await t.clickCard('Keeper', damageCard.id, 'button[data-action="dealDamage"]')
           await waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.isDamageInflicted)
