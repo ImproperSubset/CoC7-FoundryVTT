@@ -9,17 +9,33 @@
   skill effect with "apply to actor" unchecked would start writing into the
   skill once skills apply their own effects.
 
-- **Integration tests as a player**: Write live tests that run the fork's
-  features through a test player's client against the local runtime, such as a
-  talent's skill cost and a weapon's attack cost spent when the player rolls,
-  the roll refused where the player cannot update the actor, and Luck
-  development applied at most once per card. They are a class of their own, in a
-  folder such as `test-live/`, run by an npm script of their own through
-  `fvtt js`; they are not a commit check, since they need the local runtime
-  running a build of the branch, and they run at the test-server step before a
-  release and in any round that changes a feature they cover. `CLAUDE.md`'s
-  definition of the tests takes in their folder.
+- **Integration tests as a player**: Write live tests that run every rule of the
+  fork's features through a test player's client against the local runtime,
+  taking each rule from where `CLAUDE.md` and the `.hh/docs/` files it names
+  state it: among them a talent's skill cost and a weapon's attack cost spent
+  when the player rolls, the roll refused where the player cannot update the
+  actor, Luck development applied at most once per card, each Burn rule in
+  `.hh/docs/flame-pistol.md`, each fumble case in `CLAUDE.md`, and the
+  `hh-items` Flame Pistol's penalty die, magic point and explosion. A rule added
+  to those docs gets its live test in the round that adds it. They are a class
+  of their own, in a folder such as `test-live/`, run by an npm script of their
+  own through `fvtt js`; they are not a commit check, since they need the local
+  runtime running a build of the branch, and they run at the test-server step
+  before a release and in any round that changes a feature they cover.
+  `CLAUDE.md`'s definition of the tests takes in their folder.
 
+  - CC_PLAN_DECISION: every rule of the fork's features tested live
+    - Operator's words: "Will we have integration tests that cover all the
+      identified failure situations?"; "Why wouldn't we test all the basic
+      interactions?"; "yes", to the wording.
+    - Options considered: live tests for only the cases that turn on Foundry
+      itself, such as the turn start and two reports arriving together, the rest
+      left to unit tests; a live test for every rule the docs state.
+    - Chosen: every rule, because the unit tests run against the fork's own
+      stand-ins for Foundry's documents, flags and messages, so a rule can break
+      in real Foundry, after a Foundry update or an upstream merge, while every
+      unit test passes; and the live tests run only before a release.
+    - Rejected: the Foundry-only cases, by the operator's word.
   - CC_PLAN_DECISION: live tests run before a release, not at each commit
     - Operator's words: "Ones that are only run as part of release testing
       instead of on every commit?"; "I do not want to use Quench"
