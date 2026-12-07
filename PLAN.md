@@ -33,14 +33,11 @@
     - Rejected: the docs' rules alone, which leave about half the fork's
       features to stand-ins for Foundry.
 
-## Waiting
-
-- **Live tests on real clicks**: Trigger: `fvtt js` can make a real click and a
-  call that logs no Keeper in (foundry-dev issue 17). Change the pinned clicks
-  (`pinnedControls`) and the targeting (`target()`) in `test-live/lib/page.js`
-  to real clicks, and add live tests for the no-Keeper rules that
-  `burn.live.js`'s header names. Checked by `npm run test-live` passing, and
-  each new test failing with its rule broken.
+- **Live tests on real clicks**: Change the pinned clicks (`pinnedControls`) and
+  the targeting (`target()`) in `test-live/lib/page.js` to real clicks, and add
+  live tests for the no-Keeper rules that `burn.live.js`'s header names. Checked
+  by `npm run test-live` passing, and each new test failing with its rule
+  broken.
 
 ## Later
 
