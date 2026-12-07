@@ -2627,16 +2627,20 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
-   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given
+   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept)
    * @param {object} config roll request
    * @param {object} options
    * @param {string} options.callbackUuid
    * @param {string} options.callbackContext
+   * @param {boolean} options.preventStandby
    */
   static #setCheckCallback (config, options) {
     if (typeof options.callbackUuid !== 'undefined' && typeof options.callbackContext !== 'undefined') {
       config.callbackUuid = options.callbackUuid
       config.callbackContext = options.callbackContext
+    }
+    if (typeof options.preventStandby !== 'undefined') {
+      config.preventStandby = options.preventStandby
     }
   }
 
@@ -2684,9 +2688,6 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     config.fastForward = fastForward
     if (typeof options.blind !== 'undefined') {
       config.isBlind = (options.blind === 'false' ? false : !!options.blind)
-    }
-    if (typeof options.preventStandby !== 'undefined') {
-      config.preventStandby = options.preventStandby
     }
     CoC7ModelsActorDocumentClass.#setCheckCallback(config, options)
     CoC7RollNormalize.trigger(config)
