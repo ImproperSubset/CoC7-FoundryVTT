@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import CoC7Burn from '../coc7/apps/burn.js'
 import CoC7ModelsCombatDocumentClass from '../coc7/models/combat/document-class.js'
 import CoC7ModelsItemWeaponSystem from '../coc7/models/item/weapon-system.js'
+import CoC7SystemSocket from '../coc7/apps/system-socket.js'
 import CoC7WeaponHitCoC7 from '../coc7/hooks/weapon-hit-coc7.js'
 
 CONST.DOCUMENT_OWNERSHIP_LEVELS = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }
@@ -105,11 +106,12 @@ function activeEffect ({ id, statuses = [], disabled = false, flags = {}, ...dat
 }
 
 /**
- * An actor that can burn, owned by the Keeper and the player, recording the damage dealt to it
+ * An actor that can burn, owned by the users given, recording the damage dealt to it and the attribute checks rolled for it
  * @param {string} uuid
+ * @param {Array} owners the ids of the users who own it
  * @returns {object}
  */
-function burnable (uuid = 'Actor.target') {
+function burnable (uuid = 'Actor.target', owners = ['keeper', 'player']) {
   let next = 0
   const actor = flagged({
     id: uuid.split('.').pop(),
@@ -117,6 +119,10 @@ function burnable (uuid = 'Actor.target') {
     uuid,
     effects: [],
     dealt: [],
+    rolled: [],
+    async attributeCheck (attributeName, fastForward, options) {
+      this.rolled.push({ attributeName, fastForward, options })
+    },
     async createEmbeddedDocuments (type, data) {
       assert.equal(type, 'ActiveEffect')
       await serverRoundTrip()
@@ -133,7 +139,8 @@ function burnable (uuid = 'Actor.target') {
       this.dealt.push({ amount, options })
       return amount
     },
-    testUserPermission: (user, level) => level === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && ['keeper', 'player'].includes(user.id)
+    hasPlayerOwner: owners.some(id => id !== 'keeper'),
+    testUserPermission: (user, level) => level === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && owners.includes(user.id)
   })
   documents[uuid] = actor
   return actor
@@ -202,38 +209,118 @@ function reset () {
   created.length = 0
 }
 
-test('a hit by a Burn weapon whispers the target\'s owners a Luck link, its context Burn\'s with the least the weapon\'s damage can roll', async () => {
+/**
+ * Burn's Luck roll as the target's attributeCheck is given it: fast-forwarded, with the weapon as its callback, never held for the Keeper to release, and public for an actor a player owns
+ * @param {string} callbackContext
+ * @param {object} options
+ * @param {boolean} options.playerOwned
+ * @returns {object}
+ */
+function burnRoll (callbackContext, { playerOwned = true } = {}) {
+  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext, preventStandby: true }
+  if (playerOwned) {
+    // The public chat mode, as the stubbed CONFIG.ChatMessage.modes names it
+    options.messageMode = 'publicroll' // cspell:disable-line
+  }
+  return {
+    attributeName: 'lck',
+    fastForward: true,
+    options
+  }
+}
+
+test('an investigator\'s Burn Luck card is public whatever the Keeper\'s chat mode, an NPC\'s takes the Keeper\'s', async () => {
+  reset()
+  const investigator = burnable('Actor.investigator')
+  const npc = burnable('Actor.npc', ['keeper'])
+  await CoC7Burn.requestLuck({ actor: investigator, weapon: weapon(), amount: 4 })
+  await CoC7Burn.requestLuck({ actor: npc, weapon: weapon(), amount: 4 })
+  assert.equal(investigator.rolled[0].options.messageMode, 'publicroll') // cspell:disable-line
+  assert.equal(npc.rolled[0].options.messageMode, undefined)
+})
+
+test('a hit by a Burn weapon rolls the target\'s Luck at once, with Burn\'s context at the least the weapon\'s damage can roll, and posts no link', async () => {
   reset()
   const target = burnable()
   await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target, weapon: weapon(), damage: 5, isCritical: false })
   // 1D6+3 rolls at least 1+3
-  assert.deepEqual(created, [{
-    speaker: { actor: 'attacker' },
-    whisper: ['keeper', 'player'],
-    content: '<p>CoC7.Burn.CaughtInFlames name=Target link=@coc7.check[subtype:attribute,name:lck,callbackUuid:Actor.attacker.Item.pistol,callbackContext:burn-4-Actor.target]{CoC7.Luck}</p>'
-  }])
-})
-
-test('a hit whose damage armour took whole still asks for Luck', async () => {
-  reset()
-  await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target: burnable(), weapon: weapon({ damage: '1D10' }), damage: 0, isCritical: false })
-  assert.equal(created.length, 1)
-  assert.match(created[0].content, /callbackContext:burn-1-Actor\.target\]/)
-})
-
-test('a hit by a weapon without Burn asks for nothing', async () => {
-  reset()
-  await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target: burnable(), weapon: weapon({ burn: false }), damage: 5, isCritical: false })
+  assert.deepEqual(target.rolled, [burnRoll('burn-4-Actor.target')])
   assert.deepEqual(created, [])
 })
 
-test('the request helper asks for Burn\'s Luck at the amount given, and only with a weapon to call back', async () => {
+test('a Burn hit rolls the target\'s Luck, not that of the attacker whose token the Keeper has selected', async (t) => {
+  reset()
+  const attacker = burnable('Actor.attacker')
+  const target = burnable()
+  globalThis.canvas = { tokens: { controlled: [{ actor: attacker }] } }
+  t.after(() => {
+    delete globalThis.canvas
+  })
+  await CoC7WeaponHitCoC7({ event: 'hit', attacker, target, weapon: weapon(), damage: 5, isCritical: false })
+  assert.deepEqual(attacker.rolled, [])
+  assert.deepEqual(target.rolled, [burnRoll('burn-4-Actor.target')])
+})
+
+test('a hit whose damage armour took whole still rolls for Luck', async () => {
+  reset()
+  const target = burnable()
+  await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target, weapon: weapon({ damage: '1D10' }), damage: 0, isCritical: false })
+  assert.deepEqual(target.rolled, [burnRoll('burn-1-Actor.target')])
+})
+
+test('a hit by a weapon without Burn rolls nothing', async () => {
+  reset()
+  const target = burnable()
+  await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target, weapon: weapon({ burn: false }), damage: 5, isCritical: false })
+  assert.deepEqual(target.rolled, [])
+  assert.deepEqual(created, [])
+})
+
+test('the request helper rolls Burn\'s Luck at the amount given, and only with a weapon to call back', async () => {
   reset()
   const wielder = burnable('Actor.wielder')
   assert.equal(await CoC7Burn.requestLuck({ actor: wielder, weapon: weapon(), amount: 2 }), true)
-  assert.match(created[0].content, /callbackUuid:Actor\.attacker\.Item\.pistol,callbackContext:burn-2-Actor\.wielder\]/)
   assert.equal(await CoC7Burn.requestLuck({ actor: wielder, amount: 2 }), false)
-  assert.equal(created.length, 1)
+  assert.deepEqual(wielder.rolled, [burnRoll('burn-2-Actor.wielder')])
+  assert.deepEqual(created, [])
+})
+
+test('a user who does not own the target, such as a player shooting the Keeper\'s NPC, has the Keeper roll its Luck', async (t) => {
+  reset()
+  const requested = []
+  t.mock.method(CoC7SystemSocket, 'requestKeeperAction', (data) => {
+    requested.push(data)
+    return true
+  })
+  game.user = { id: 'player', isGM: false }
+  t.after(() => {
+    game.user = { id: 'keeper', isGM: true }
+  })
+  const target = burnable('Actor.npc', ['keeper'])
+  await CoC7WeaponHitCoC7({ event: 'hit', attacker: {}, target, weapon: weapon(), damage: 5, isCritical: false })
+  assert.deepEqual(requested, [{ type: 'burnLuck', actorUuid: 'Actor.npc', weaponUuid: 'Actor.attacker.Item.pistol', amount: 4 }])
+  assert.deepEqual(target.rolled, [])
+  assert.deepEqual(created, [])
+})
+
+test('with no Keeper connected to roll it, the request helper reports no roll made', async (t) => {
+  reset()
+  t.mock.method(CoC7SystemSocket, 'requestKeeperAction', () => false)
+  game.user = { id: 'player', isGM: false }
+  t.after(() => {
+    game.user = { id: 'keeper', isGM: true }
+  })
+  const target = burnable('Actor.npc', ['keeper'])
+  assert.equal(await CoC7Burn.requestLuck({ actor: target, weapon: weapon(), amount: 4 }), false)
+  assert.deepEqual(target.rolled, [])
+})
+
+test('the Keeper\'s client rolls the Luck a player\'s client asked it for', async () => {
+  reset()
+  const target = burnable('Actor.npc', ['keeper'])
+  documents['Actor.attacker.Item.pistol'] = weapon()
+  await CoC7SystemSocket.callSocket({ type: 'burnLuck', listener: 'keeper', actorUuid: 'Actor.npc', weaponUuid: 'Actor.attacker.Item.pistol', amount: 4 })
+  assert.deepEqual(target.rolled, [burnRoll('burn-4-Actor.npc', { playerOwned: false })])
 })
 
 test('Burn\'s context carries no comma or colon, which a check link\'s options would split on', () => {

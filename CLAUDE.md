@@ -48,20 +48,22 @@ does not. Without Effect Macro no script runs and the hooks still fire;
 -->
 
 The Burn weapon property is the system's own rule, as Impale's is, and needs no
-script: a hit by a Burn weapon asks the target's owners for Luck through a check
-link whose callback is the weapon, a failure sets the target alight with
-Foundry's `burning` status, and it burns at the start of each of its turns. Its
-rules and how they are built are in `.hh/docs/flame-pistol.md`. Burn's Luck
-requests call the weapon back too, with a context of Burn's own, so a weapon
-script acts only on a `callbackContext` it made itself. Whether a target can
-burn is the Keeper's call, who removes Burning from one that cannot. Two
-`game.CoC7` helpers give scripts the same fire: `setAlight(actor, amount)`
-lights an actor not already burning, its first burn `amount`, and returns
-whether it did; `requestBurnLuck({ actor, weapon, amount })` whispers the
-actor's owners Burn's Luck request with the weapon as its callback, and returns
-whether it did; with no weapon there is no request.
+script: a hit by a Burn weapon rolls the target's Luck at once, with no link to
+click and no dialog, through a check whose callback is the weapon; a failure
+sets the target alight with Foundry's `burning` status, and it burns at the
+start of each of its turns. Its rules and how they are built are in
+`.hh/docs/flame-pistol.md`. Burn's Luck rolls call the weapon back too, with a
+context of Burn's own, so a weapon script acts only on a `callbackContext` it
+made itself. Whether a target can burn is the Keeper's call, who removes Burning
+from one that cannot. Two `game.CoC7` helpers give scripts the same fire:
+`setAlight(actor, amount)` lights an actor not already burning, its first burn
+`amount`, and returns whether it did;
+`requestBurnLuck({ actor, weapon, amount })` rolls the actor's Luck for Burn at
+once in the same way, with the weapon as its callback, and returns whether the
+roll was made or asked of the Keeper; with no weapon there is no roll.
 
 <!--
+(diary decision 2026-12-06: Burn's Luck rolled at once)
 (diary decision 2026-12-06: the Burn property built into the system)
 (diary decision 2026-12-06: flammability left to the Keeper)
 -->

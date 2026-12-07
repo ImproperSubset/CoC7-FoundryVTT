@@ -393,7 +393,6 @@
   "CoC7.WeaponRange": "Range",
   "CoC7.WeaponDamage": "Damage",
   "CoC7.Weapon.BlastRadius": "Blast radius",
-  "CoC7.Burn.CaughtInFlames": "{name} is caught in the flames: {link} to keep from catching fire",
   "CoC7.Weapon.AttackCostOwnerMustRoll": "This attack spends {weapon}'s cost from the actor, so the actor's owner or the Keeper must roll it.",
   "CoC7.WeaponMalfunction": "Malfunction",
   "CoC7.WeaponUsesPerRound": "Uses per Round",

@@ -2627,16 +2627,25 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
-   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given
+   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby and messageMode where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept) (diary decision 2026-12-06: preventStandby passed on through the check callback helper)
    * @param {object} config roll request
    * @param {object} options
    * @param {string} options.callbackUuid
    * @param {string} options.callbackContext
+   * @param {boolean} options.preventStandby
+   * @param {string} options.messageMode a chat mode for the card in place of the user's own, such as CHAT_MESSAGE_MODE.PUBLIC
    */
   static #setCheckCallback (config, options) {
     if (typeof options.callbackUuid !== 'undefined' && typeof options.callbackContext !== 'undefined') {
       config.callbackUuid = options.callbackUuid
       config.callbackContext = options.callbackContext
+    }
+    if (typeof options.preventStandby !== 'undefined') {
+      config.preventStandby = options.preventStandby
+    }
+    // The roll request's isBlind becomes the check's blind, whose setter takes a chat mode as well as true or false
+    if (typeof options.messageMode !== 'undefined') {
+      config.isBlind = options.messageMode
     }
   }
 
@@ -2651,6 +2660,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {int} options.modifier deprecated use poolModifier instead
    * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
    * @param {string} options.callbackContext passed to the callback with the check
+   * @param {boolean} options.preventStandby never hold the Keeper's roll for an investigator until it is released, as for a roll the rules make
    */
   async attributeCheck (attributeName, fastForward = false, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
