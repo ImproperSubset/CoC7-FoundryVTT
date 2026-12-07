@@ -185,8 +185,8 @@ since they need a running server. Each file makes one `fvtt js` call that runs
 all its scenarios, and `node:test` asserts what each saw. A scenario acts as a
 person does, by the sheet control or card button, and enters below the control,
 or clicks with `currentTarget` pinned, only where `test-live/lib/page.js` says
-why. The rules for no Keeper connected are not tested live, until `fvtt js` can
-log no Keeper in, and each file names those it would test.
+why. The rules for no Keeper connected are not tested live, since `fvtt js`
+cannot log no Keeper in, and each file names those it leaves untested.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)

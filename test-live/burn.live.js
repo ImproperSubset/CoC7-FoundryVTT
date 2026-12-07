@@ -1,7 +1,7 @@
 // Live tests of the Burn weapon property: every rule of .hh/docs/flame-pistol.md's section "The Burn rule", and CLAUDE.md's paragraph on Burn, setAlight and requestBurnLuck
 // Base numbers, from test-live/fixtures: Live Shooter, Firearms (Handgun) 60, Luck 50, MP 10, HP 12; Live Target and Live Armoured Target, NPCs, HP 12, Luck 40, armour 0 and 10. The hh-items Flame Pistol: 1D10, Burn, one penalty die, 1 MP a shot
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0, then any penalty die's tens. A Luck roll of 82 is [10, 8], [10, 2]
-// Not tested live, as they need a call with no Keeper connected, which fvtt js cannot make yet (foundry-dev issue 17): with no Keeper connected, a player's hit on a target the player does not own rolls no Luck; no Gamemaster connected, nothing burns at a turn's start; and where the roller does not own the weapon, with no Keeper connected the fire is not lit
+// Not tested live, as they need a call with no Keeper connected, which fvtt js cannot make: with no Keeper connected, a player's hit on a target the player does not own rolls no Luck; no Gamemaster connected, nothing burns at a turn's start; and where the roller does not own the weapon, with no Keeper connected the fire is not lit
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runScenarios, scenarioValue } from './lib/scenarios.js'

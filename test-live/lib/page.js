@@ -120,7 +120,7 @@ export function installLiveTest () {
       return control.textContent.trim()
     },
 
-    // The card controls whose handler reads event.currentTarget after an await, which a click dispatched from page code has cleared by then, as a person's click would not (from memory of the DOM spec, not checked). Their listener is on the control itself, so the click is dispatched with currentTarget pinned to it. Each goes back to a plain click once fvtt js gives real clicks (foundry-dev issue 17)
+    // The card controls whose handler reads event.currentTarget after an await, which a click dispatched from page code has cleared by then, as a person's click would not (from memory of the DOM spec, not checked). Their listener is on the control itself, so the click is dispatched with currentTarget pinned to it.
     pinnedControls: [
       // The ranged card's shot mode buttons, Multi. Shots among them
       'toggleValue',
