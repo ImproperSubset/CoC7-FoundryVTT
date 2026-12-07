@@ -35,7 +35,7 @@ const results = await runScenarios([
   }],
   ['each shot that hit rolls the target Luck', async t => {
     const { shooter, target, pistol } = await t.range()
-    // Two shots in one round, each with a second penalty die for firing more than one shot (the rules' multiple handgun shots): tens 3, units 5, penalty tens 2 and 2, so 35 each; each 4 damage; each hit's Luck 21 against 40, a success
+    // Two shots in one round, each with a second penalty die, which the system's ranged card adds to each shot where more than one is fired: tens 3, units 5, penalty tens 2 and 2, so 35 each; each 4 damage; each hit's Luck 21 against 40, a success
     await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: pistol, targets: [target], shots: 2, attackDice: [[10, 3], [10, 5], [10, 2], [10, 2], [10, 3], [10, 5], [10, 2], [10, 2]], damageDice: [[10, 4], [10, 4]], keeperDice: [[10, 2], [10, 1], [10, 2], [10, 1]] })
     await t.waitFor(() => t.luckCards().length === 2)
     const cards = t.luckCards()
@@ -184,11 +184,26 @@ const results = await runScenarios([
     await combat.previousTurn()
     await combat.nextTurn()
     await combat.setInitiative(combat.combatants.find(c => c.actorId === shooter.id).id, 0)
-    // Then on to round 2, where the target's turn burns 4: with no second burn in round 1, 12 - 2 - 4 = 6, after two burns
-    await combat.nextRound()
-    const stillFirst = await t.waitFor(() => game.combats.get(combat.id).combatant?.actorId === target.id && game.combats.get(combat.id).round === 2)
-    const after = await t.waitFor(() => hp() <= 6 && hp())
-    return { stillFirst, hp: after, burns: t.fires(target)[0].burn.burns }
+    const roundOne = { hp: hp(), burns: t.fires(target)[0].burn.burns }
+    // Then on to round 2, where the target's turn burns 4: with no second burn in round 1, 12 - 2 - 4 = 6, after two burns. A second burn in round 1 would deal 4 and leave 6 too, so the test reads the round-2 burn itself, after which a wrong one shows as a third burn of 8. A burn writes its flag, then deals its damage, so the hit points read are those of the first update after the round-2 flag
+    const log = []
+    const hooks = [
+      ['updateActiveEffect', Hooks.on('updateActiveEffect', effect => effect.parent?.id === target.id && log.push({ burn: effect.getFlag('CoC7', 'burn') }))],
+      ['updateActor', Hooks.on('updateActor', (actor, change) => actor.id === target.id && foundry.utils.hasProperty(change, 'system.attribs.hp.value') && log.push({ hp: actor.system.attribs.hp.value }))]
+    ]
+    try {
+      await combat.nextRound()
+      const stillFirst = await t.waitFor(() => game.combats.get(combat.id).combatant?.actorId === target.id && game.combats.get(combat.id).round === 2)
+      const flagged = await t.waitFor(() => {
+        const at = log.findIndex(entry => entry.burn?.round === 2)
+        return at >= 0 && log.slice(at + 1).some(entry => 'hp' in entry) && { burn: log[at].burn, hp: log.slice(at + 1).find(entry => 'hp' in entry).hp }
+      })
+      return { roundOne, stillFirst, hp: flagged.hp, burns: flagged.burn.burns }
+    } finally {
+      for (const [hook, id] of hooks) {
+        Hooks.off(hook, id)
+      }
+    }
   }],
   ['a turn core skips on Next Round still burns', async t => {
     const { shooter, target } = await t.range()
@@ -404,6 +419,8 @@ test('the burn deals at the start of the burning turn, armour ignored, doubling'
 
 test('a turn burns at most once a round', () => {
   const v = scenarioValue(results['a turn burns at most once a round'])
+  // Round 1 burned once, 12 - 2, through the step back and forward and the change of order
+  assert.deepEqual(v.roundOne, { hp: 10, burns: 1 })
   assert.equal(v.stillFirst, true)
   // 12 - 2 in round 1 - 4 in round 2
   assert.equal(v.hp, 6)
