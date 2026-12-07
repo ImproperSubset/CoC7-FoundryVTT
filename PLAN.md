@@ -60,13 +60,17 @@
   twice; one of the project's own rules `CLAUDE.md` does not name; and a line
   carrying a decision without its citation.
 
-- **Deletions on Foundry 14.369**: do updates with `-=` keys, and with
-  `foundry.data.operators.ForcedDeletion` values, delete on Foundry 14.369, and
-  if not, which of the system's own deletions fail, such as those in
-  `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`? Seen while
-  restoring the local runtime's `coc7e` world after the Burn Luck live check: an
-  actor update with the keys `ownership.-=<user id>` and
-  `flags.CoC7.-=burnResults`, the same keys nested, and a token's `delta.update`
-  with `system.-=attribs`, `system.-=conditions` and `flags.-=CoC7`, each set to
-  null, left every key in place, as did the same keys given ForcedDeletion
-  values. Foundry's release notes and a test in the runtime settle it.
+- **Deletions on Foundry 14.369**: why did deletions fail when restoring the
+  local runtime's `coc7e` world after the Burn Luck live check? An actor update
+  with `ownership.-=<user id>` and `flags.CoC7.-=burnResults`, the same keys
+  nested, and the same keys with `ForcedDeletion` values, left every key in
+  place. So did a token's `delta.update` with `system.-=attribs`,
+  `system.-=conditions` and `flags.-=CoC7`. Foundry 14.369's own code
+  (`common/data/fields.mjs`, `common/utils/helpers.mjs`) deletes through
+  `ForcedDeletion`. It still turns a `-=` key with a null value into one, with a
+  compatibility warning, until v16. So the cause may be in how the update was
+  made, such as through `fvtt js`, and one update on the local runtime would
+  settle it. The system's own `-=` deletions, such as those in
+  `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
+  upstream's and stay as they are, since changing them makes upstream's releases
+  harder to merge.
