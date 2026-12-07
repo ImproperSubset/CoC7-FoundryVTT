@@ -9,17 +9,14 @@ description: >-
 ---
 # Remove duplicated code
 
-Works on the project in the current working directory. Duplication is removed
-through this skill, whether the operator runs it or Claude does.
+Works on the project in the current working directory.
 
 ## 1. List the sets
 
 Run `.hh/shared/hh-clones` from the project root (in hh-rules itself the same
-path is a link to `bin/hh-clones`). It runs jscpd as the commit check does, at
-the pinned version with the project's `.jscpd.jsonc`, joins jscpd's pairs into
-sets of places that copy each other, and ranks the sets by the lines a fix would
-remove. That figure is an upper bound: jscpd matches text, so a set's range can
-run past the code that is really copied.
+path is a link to `bin/hh-clones`), whose header says how it finds and ranks the
+sets. The lines a fix would remove are an upper bound: jscpd matches text, so a
+set's range can run past the code that is really copied.
 
 - Name the test files with `--test` globs from the project root, as the
   project's rules pack names them: `--test 'tests/**'` for the Python pack,
@@ -91,20 +88,18 @@ the end of two functions that do different things, is left and reported.
   show the operator the set and ask.
 
 - **prose**: Markdown or text, usually docs that repeat each other, which drift
-  apart once one copy changes. Show the operator the set and ask. The diary is
-  not measured, since it is append-only.
+  apart once one copy changes. Show the operator the set and ask.
 
 A set left unfixed, by `dry-refactoring`'s triage or for any other reason, is
 reported with its reason. One the operator agrees to keep, or leaves to a plan
 task, is recorded, the hh-advise session's agreement standing for the operator's
 while it supervises: copy the block the listing printed under the set into
 `.jscpd-judged.toml` at the project root, with its `verdict`, `kept` or `task`,
-and a one-line `reason`, and commit it. `hh-clones` then skips the set while its
-copies' text is unchanged, however their lines move, and lists it again once any
-copy's text changes. Nothing is excluded from jscpd, and no disabling comment is
-added, without the operator's agreement. A wider helper that would also cover
-code jscpd does not flag, because each use differs after the shared part, is
-outside the run: propose it to the operator rather than build it.
+and a one-line `reason`, and commit it. Nothing is excluded from jscpd, and no
+disabling comment is added, without the operator's agreement. A wider helper
+that would also cover code jscpd does not flag, because each use differs after
+the shared part, is outside the run: propose it to the operator rather than
+build it.
 
 ## 3. Check and report
 
@@ -123,14 +118,10 @@ written differently, which no clone set shows. It is never run at commit or at a
 wrap, since its pairs need reading and nearly all prove different jobs.
 
 - Run `.hh/shared/hh-clones --similar` with the same `--test` globs as step 1.
-  It lists pairs with their scores from jscpd's shape check, which compares the
-  syntax of whole functions, within one file too, at a loose bar, highest score
-  first. jscpd's semantic check, a code-embedding model, is not used: nearly
-  every pair it gave proved two different jobs, it took minutes on a large
-  project and needed a large model on each machine. Pairs already judged are
-  skipped, as recorded in `.jscpd-judged.toml`, and the summary counts them; one
-  listed again says why, its score risen. Exit 2 means the check could not run;
-  stop and report it, as in step 1.
+  It lists pairs with their scores, highest first, as its header says. Pairs
+  already judged are skipped, as recorded in `.jscpd-judged.toml`, and the
+  summary counts them; one listed again says why, its score risen. Exit 2 means
+  the check could not run; stop and report it, as in step 1.
 - Read both functions of every pair, in full, with their callers. Most pairs at
   these bars are related code, not duplicates: a function and its inverse, two
   parsers of different layouts. Keep a pair only when both do the same job, and

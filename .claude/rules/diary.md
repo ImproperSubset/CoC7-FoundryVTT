@@ -25,10 +25,6 @@ paths:
 (diary decision 2026-11-16: unpushed diary entries cleaned before publishing)
 -->
 
-- The diary is the home for history and statistics: how something came to be,
-  what changed and when, counts, measurements, test results, timings. They go
-  here instead of in docs, which describe only what is.
-
 - Every session gets a summary entry:
 
   ```markdown
@@ -38,11 +34,8 @@ paths:
   tried and failed, problems found, test results and numbers worth keeping>
   ```
 
-- The diary records what was done. What is not implemented goes in the plan:
-  what is still to be done, what is owed, what waits for an answer, and a change
-  proposed. An entry names no next task. A decision entry is written for work
-  done or a rule now in force; an agreed design for work not yet done waits in
-  its plan task, and the commit that does the work writes its entry.
+- An entry names no next task: what is not implemented goes in the plan, as the
+  principles say.
 
 <!--
 (diary decision 2026-11-12: what is true and what is planned)
@@ -135,9 +128,8 @@ fixes there)
   need to avoid undoing it; the diary gets the options considered and why the
   others were rejected. An option rejected for good that is likely to be
   proposed again goes in the docs as not done, with its reason. A doc line that
-  carries a decision cites the newest diary decision on it by date and topic, in
-  a `CLAUDE.md` or a rule inside a block-level HTML comment after the passage,
-  as the principles say.
+  carries a decision cites the newest diary decision on it by date and topic, as
+  the principles say.
 
 <!--
 (diary decision 2026-11-01: where a decision's reason lives)

@@ -2,21 +2,21 @@
   "lockfileVersion": 1,
   "sources": {
     "impropersubset/hh-rules": {
-      "requestedRef": "v0.35.0",
-      "resolvedRef": "11ab20de581de8a7f3dcd6ef6477adf381213354",
-      "resolvedAt": "2026-12-05T23:35:01.620Z",
+      "requestedRef": "v0.36.0",
+      "resolvedRef": "8239ba1349c9ef629638fcc019cd57c9a4b92b35",
+      "resolvedAt": "2026-12-07T22:15:30.999Z",
       "skills": {
         "hh-dedupe": {
-          "integrity": "sha256-00fc0a7dbd8f79c5d88df240d7f0a72de4a454ed645068d6023d6df3edce870b"
+          "integrity": "sha256-fb489b89f5f6860cdbb59cefb5e30ee48a707ea1bc37150364d5b4024c4e3f26"
         },
         "hh-drift": {
-          "integrity": "sha256-7cb3dc8aef21de6e1629501020c1bf46ca104df3ac5bef0c038b47eeb62343c6"
+          "integrity": "sha256-273486515d92c6a88793d05be6dbc18eb633164cedfdd34fcf19cebab8891ecd"
         },
         "hh-push-down": {
-          "integrity": "sha256-43e22efa4789ec4fae57b3b0e898e2177cd9ddc34c2ba92fcdf122e3aa475345"
+          "integrity": "sha256-992285207d90c40abee5f5ca236179342c55f3a857fcc695530690e9bbe6f62a"
         },
         "hh-wrap": {
-          "integrity": "sha256-eea47a4081d7e31480533255b763c883f8fba5462f0f91fa7db45af725d4590e"
+          "integrity": "sha256-ee309751d0728846172d3be2a5fbce1c1894052ee084d590c99e03dc10b3338f"
         }
       },
       "skillSelection": [
@@ -28,10 +28,10 @@
       "skillsPath": "skills",
       "rules": {
         "diary": {
-          "integrity": "sha256-754505c0921a0f781fabb1aa9b74bedf06944337b4a60fa27cb0548bb268ec50"
+          "integrity": "sha256-cfa7a43376db463300e0f3f9fcdaf5df1d9549a0e41562487a8c9f941d9d0b2c"
         },
         "glossary": {
-          "integrity": "sha256-baeacf5f9a5bc437788d4ee9969f9b47e7f54359310afe86c39dd767a7095610"
+          "integrity": "sha256-430b4195007f45c22ea095f73093efa9497de7c191ed92fb7cf05b09fc9af348"
         },
         "principles": {
           "integrity": "sha256-7940a57b435d2681b063dbbb78459add6674b85495f3312b2278a05a315199cb"
@@ -72,7 +72,7 @@
     "kucherenko/jscpd": {
       "requestedRef": "v5.4.1",
       "resolvedRef": "095d6ca33e9f291c144bb05ef653b2bfdc3c1453",
-      "resolvedAt": "2026-12-05T23:35:02.148Z",
+      "resolvedAt": "2026-12-07T22:15:31.567Z",
       "skills": {
         "dry-refactoring": {
           "integrity": "sha256-74527e92b67366feb4add0c167c502d5d8d0c405a784daf4e24c4f7d73fda119"
