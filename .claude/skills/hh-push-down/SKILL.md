@@ -119,9 +119,8 @@ These questions judge every sentence, whatever the diary holds. For each
 finding, a cut here or a move in step 3, check the earlier decisions on the
 passage as step 3 says. A decision in force on it is named beside the finding
 and does not bar it: the operator weighs both. An option a decision entry lists
-as rejected, or a limit a past pass set itself, such as "any cut beyond" some
-passages, records what that work did not do, and is no ground for leaving a
-passage unjudged or a finding out.
+as rejected, or a limit a past pass set itself, records what that work did not
+do, and is no ground for leaving a passage unjudged or a finding out.
 
 In hh-rules, read next every skill in `skills/` and `plugins/`: its `SKILL.md`
 and each file in its folder that it names. Ask each passage the questions above,
@@ -223,10 +222,8 @@ apart, each with that limit stated. End with the words that would leave the
 start if every finding were agreed.
 
 Apply nothing without the operator's agreement, finding by finding. In hh-rules,
-the session running this skill makes no move itself: an agreed move is a task
-for a client started in hh-rules' own folder, which makes it in a worktree by
-the steps below and hands it over as a pull request, as hh-rules' `CLAUDE.md`
-says of every change to hh-rules. For each move agreed, the session making it:
+an agreed move is a task for a client in hh-rules, as its `CLAUDE.md` says. For
+each move agreed, the session making it:
 
 - write the rule, skill or `.hh/docs/` file, and remove the passage from where
   it was; a `.hh/docs/` file is named in `CLAUDE.md`, and a project's new

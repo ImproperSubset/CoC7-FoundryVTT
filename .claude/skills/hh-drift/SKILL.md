@@ -16,17 +16,12 @@ whole project.
 
 ## 1. The mechanical checks
 
-Run `.hh/shared/hh-drift` in a project, or `bin/hh-drift` in hh-rules itself. It
-checks that every citation, in docs and code comments alike, names exactly one
-existing decision that no later decision replaces, that every `Replaces` line
-names an existing decision, that no decision is replaced twice, that no topic
-still in force has parentheses, and that each `CC_NO_DOC` line sits in a
-decision or a correction and gives a reason. Then run it again with `--carried`,
-which lists each decision in force that nothing cites and no `CC_NO_DOC` line
-marks. Each prints one finding per line, then a count, and exits 1 when there
-are findings and 2 when it cannot run, such as with no `diary/`; a run that
-exits 2 is reported as a check not made, never read as clean. If it is missing,
-say so and carry on with section 2.
+Run `.hh/shared/hh-drift` in a project, or `bin/hh-drift` in hh-rules itself,
+then again with `--carried`; its header lists the checks. Each prints one
+finding per line, then a count, and exits 1 when there are findings and 2 when
+it cannot run, such as with no `diary/`; a run that exits 2 is reported as a
+check not made, never read as clean. If it is missing, say so and carry on with
+section 2.
 
 ## 2. The decisions in force
 

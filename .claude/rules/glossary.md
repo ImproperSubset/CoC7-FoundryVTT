@@ -28,9 +28,6 @@ of its `CLAUDE.md`.
 (diary decision 2026-11-01: glossary entries hold current meaning only)
 -->
 
-- A local glossary may say what an overloaded word means in that project, for
-  example "rules" in a board-game project.
-
 ## Terms
 
 - **rules pack**: a set of hh-rules rule files for one kind of work, such as

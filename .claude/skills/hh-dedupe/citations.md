@@ -16,5 +16,4 @@ the skill.
 ## 4. Similar functions, on request
 
 - (diary decision 2026-11-13: similar functions only on request)
-- (diary decision 2026-11-27: the semantic check removed)
 - (diary decision 2026-11-06: a record of judged similar pairs)

@@ -16,10 +16,13 @@ Works in the current project, which keeps a diary in `diary/` (format in the
 The diary, the plan, the docs and every other tracked file the wrap writes or
 changes are written with the Write and Edit tools, never with a shell command
 such as `cat >>`, `sed -i` or `echo >`, so the format hook runs on them. Each
-command a step acts on, the formatter run, the commit and the push check among
-them, gets a Bash call to itself, its output read whole, never cut by `| tail`
-or `| head`, whose status would stand in for the command's; the next step's
-command waits for a later response, once that result has been read.
+command a step acts on, the scripts of sections 1 and 8 among them, gets a Bash
+call to itself, except the two pairs sections 4 and 6 run in one call, each
+command followed by `echo "rc=$?"`, which gives its exit status. Its output is
+read whole, never cut by `| tail` or `| head`, whose status would stand in for
+the command's; the next step's command waits for a later response, once that
+result has been read. In a project the scripts are in `.hh/shared/`, and in
+hh-rules itself in `bin/`.
 
 ## 1. Find this session's changes
 
@@ -27,11 +30,13 @@ command waits for a later response, once that result has been read.
   does not exist (format in the `diary` rule).
 
 - A session working on a branch of its own, as a background session does in its
-  worktree, takes as the base the commit where its branch last met the project's
-  working branch: `git merge-base HEAD origin/<working branch>`, after a
-  `git fetch origin`. The last `Wrapped at` line in the diary is not its base:
-  where sessions' entries were joined by a merge, that line can be another
-  session's.
+  worktree, runs `hh-wrap-start <working branch>`. It fetches `origin` and, with
+  exit 0, prints `base:`, the commit where the branch last met the project's
+  working branch, which is the base, and `start:`, the current commit, where the
+  wrap starts. On any other answer it names the command that failed, with git's
+  message: report that, and wrap no further, since the changes cannot be found
+  without a base. The last `Wrapped at` line in the diary is not its base: where
+  sessions' entries were joined by a merge, that line can be another session's.
 
 - Any other session, on the project's checkout, takes as the base the commit of
   the last wrap made on the checkout's branch itself:
@@ -46,8 +51,8 @@ command waits for a later response, once that result has been read.
   whole history: `git hash-object -t tree /dev/null` gives the empty tree to
   diff against. With no commit in this session, use `HEAD`.
 
-- Note the current commit: `git rev-parse --short HEAD`. This is where the wrap
-  starts.
+- Note where the wrap starts: `start:`, for a session on a branch of its own,
+  and for any other the current commit, `git rev-parse --short HEAD`.
 
 - This session's changes are `git diff <base>` (committed and uncommitted) plus
   any new untracked files outside the sandbox placeholder paths.
@@ -67,10 +72,8 @@ command waits for a later response, once that result has been read.
   rejected. A decision that reverses one still in force carries `Replaces`, or
   `Changes` where it changes only part, as the `diary` rule says; a note beside
   the old decision is not enough.
-- An agreed design for work not yet done gets no entry: it belongs in its plan
-  task, each choice in it a provisional decision, `- CC_PLAN_DECISION: <topic>`
-  nested under the task in the form the `diary` rule gives. One the task does
-  not hold yet is a loose end for section 5.
+- An agreed design for work not yet done that its plan task does not hold yet is
+  a loose end for section 5.
 
 ## 3. Clean the docs
 
@@ -98,13 +101,14 @@ conversation; anything that needs a choice is for the operator, or, where the
 hh-advise session answers for the operator, for hh-advise, as the end of this
 section says.
 
-- Run the mechanical checks: `.hh/shared/hh-drift` in a project, or
-  `bin/hh-drift` in hh-rules itself, and again with `--carried`, which lists the
-  decisions in force that nothing cites and no `CC_NO_DOC` line marks. Each
-  prints one finding per line and exits 1 when there are any, and 2 when it
-  cannot run, which goes in the report as a check not made, never read as clean.
-  If the script is missing, say so in the report. In a project, the rules and
-  skills hh-rules provides cite hh-rules' diary, and are not read against the
+- Run the mechanical checks, `hh-drift` and `hh-drift --carried`, in one Bash
+  call:
+  `.hh/shared/hh-drift; echo "rc=$?"; .hh/shared/hh-drift --carried; echo "rc=$?"`
+  in a project, `bin/` in place of `.hh/shared/` in hh-rules. Each prints one
+  finding per line and exits 1 when there are any, and 2 when it cannot run,
+  which goes in the report as a check not made, never read as clean. If the
+  script is missing, say so in the report. In a project, the rules and skills
+  hh-rules provides cite hh-rules' diary, and are not read against the
   project's.
 
 - For each diary decision this session added (in `git diff <base> -- diary/`),
@@ -133,19 +137,18 @@ section says.
   operator, since whether work done in part finishes an item, and how to reword
   or merge one, are judgements.
 
-- Read the whole plan against the form the principles give it: one list of tasks
-  in order, the next first, then tasks waiting on a trigger under `## Waiting`,
-  and unscheduled work under `## Later`. Report as a finding each passage that
-  is not a task, such as a decision or its reason, reference, history, a record
-  of what was done, or a rule already in force, naming where it belongs (the
-  docs and the diary, a `.hh/docs/` file, or the diary), and each task outside
-  the list, `## Waiting` or `## Later`. A task under `## Waiting` whose text
-  does not open with `Trigger:`, or whose trigger names no event that the
-  operator or an hh-advise session could tell has happened, is a finding too,
-  since a waiting task nothing can release is never taken up again. A choice in
-  a task's design not written as a provisional decision is a finding too. A
-  provisional decision whose work is done, by commits this check names, belongs
-  in the diary, and is moved below. Nothing else is moved here.
+- Read the whole plan against the form the principles give it. Report as a
+  finding each passage that is not a task, such as a decision or its reason,
+  reference, history, a record of what was done, or a rule already in force,
+  naming where it belongs (the docs and the diary, a `.hh/docs/` file, or the
+  diary), and each task outside the list, `## Waiting` or `## Later`. A task
+  under `## Waiting` whose text does not open with `Trigger:`, or whose trigger
+  names no event that the operator or an hh-advise session could tell has
+  happened, is a finding too, since a waiting task nothing can release is never
+  taken up again. A choice in a task's design not written as a provisional
+  decision is a finding too. A provisional decision whose work is done, by
+  commits this check names, belongs in the diary, and is moved below. Nothing
+  else is moved here.
 
 - List each exception to a check added since the base that cites no diary
   decision, since an exception needs the operator's agreement and the diary is
@@ -271,11 +274,12 @@ section says.
 
 ## 6. Record the metrics
 
-- Run `.hh/shared/hh-metrics` in a project, or `bin/hh-metrics` in hh-rules
-  itself. For each metric it prints a `Metrics:` line and a `Change:` line, and
-  it lists what is excluded from duplication, and prints a `Not measured:` line
-  for each test hook left out of the commit checks, which it passes over. If the
-  script is missing, or it fails, say so in the report and record no figures.
+- Run `hh-metrics` and the duplication listing below, `hh-clones`, in one Bash
+  call, each followed by `echo "rc=$?"`. For each metric `hh-metrics` prints a
+  `Metrics:` line and a `Change:` line, and it lists what is excluded from
+  duplication, and prints a `Not measured:` line for each test hook left out of
+  the commit checks, which it passes over. If the script is missing, or it
+  fails, say so in the report and record no figures.
 
 - Add each `Metrics:` line to the session summary entry as a paragraph of its
   own, exactly as printed. The next run finds it there to report the change.
@@ -329,11 +333,11 @@ section says.
   `hh-metrics` failed, the report says the tests set aside were not counted, and
   the entry has no `Tests set aside:` line.
 
-- List the duplication new since step 1's base: `.hh/shared/hh-clones` in a
-  project, or `bin/hh-clones` in hh-rules itself, with `--since <base>` and the
-  `--test` globs `/hh-dedupe` names in its step 1. When the base is the empty
-  tree, leave out `--since`: every set is new. Exit 2 means it could not run:
-  say so in the report and add nothing to the plan.
+- List the duplication new since step 1's base: `hh-clones`, run with
+  `hh-metrics` above, with `--since <base>` and the `--test` globs `/hh-dedupe`
+  names in its step 1. When the base is the empty tree, leave out `--since`:
+  every set is new. Exit 2 means it could not run: say so in the report and add
+  nothing to the plan.
 
 - Where hh-advise answers for the operator, each set it lists goes to it with
   section 4's findings, and the wrap does as it answers, as section 4 says: a
@@ -376,58 +380,43 @@ section says.
 
 - Append `Wrapped at <commit noted in step 1>` to the session summary entry.
 
-- Stage the diary files, the cleaned docs, the docs whose citations step 4 fixed
-  and the plan by explicit path.
+- Commit and push with `hh-wrap-commit <path>...`, naming the diary files, the
+  cleaned docs, the docs whose citations step 4 fixed and the plan, each path
+  written out. It commits, then runs `hh-push-check`, as its header says. Act on
+  its last line and exit:
 
-- Run the commit's checks on what is staged before committing:
-  `prek run --files <each staged path>`, the paths written out. A formatter that
-  rewrites a file makes prek report its hook failed, with files modified, and
-  the commit takes what is staged, not what the formatter wrote: stage the files
-  it changed again, by explicit path, and run it once more. Go on only once it
-  passes. A hook that fails without changing files would refuse the commit: fix
-  what it reports and run it again, or, where the fix is not the wrap's to make,
-  report it and make no commit.
+  - `pushed: origin <branch>`, with exit 0: the repository `origin` names is
+    private or internal, and the branch is pushed.
+  - `stopped: stage`, `stopped: checks` or `stopped: commit`, with exit 1:
+    nothing was committed. Fix what the output above it reports and run the
+    script again, or, where the fix is not the wrap's to make, report it and
+    push nothing.
+  - `not pushed: read first`, with exit 3: the commit is made, and the push
+    check's output above it opens with `read first:`: the repository is public,
+    or its visibility could not be read. Read everything the push would make
+    public, as the principles say: the commits the remote lacks with their
+    changes, for secrets and infrastructure details the hooks do not know, such
+    as a secret in a format gitleaks lacks or a server not in the operator's
+    patterns. Read them with the three commands it prints, each in a call of its
+    own: `git fetch --prune origin`,
+    `git log -p --cc <branch> --not --remotes=origin --output=<file>` and
+    `wc -l <file>`. Then read the file with the Read tool, in parts with
+    `offset` and `limit` where it is long, until the line `wc` counts has been
+    read, since the Bash tool gives a long output only as a short preview, the
+    rest in a file it names, and the preview can be taken for the read. Run the
+    push it prints only where the three commands exit 0, every line of the file
+    was read, and the read shows no secret and no infrastructure detail;
+    otherwise do not push. A Read that refuses or fails is a read not done. Once
+    the read is done, pushed or not, run the `rm -f <file>` it prints last, by
+    the literal path, since the file holds every change the push would publish,
+    a secret the read found among them.
+  - `not pushed`, with exit 2: the push check refused, its `no push:` line above
+    naming why, or the push failed, its message above. Push nothing, and report
+    it; a push the remote refused is not tried again another way.
 
-- Commit locally: `Wrap: diary and doc cleanup`. Where the commit fails, nothing
-  was committed: deal with what it reports as for the run above and commit
-  again, or report it and push nothing.
-
-- Push the branch. Run `.hh/shared/hh-push-check` in a project, or
-  `bin/hh-push-check` in hh-rules itself, and act on its first line, which is
-  one of three:
-
-  - `push:`, with exit 0: the repository `origin` names is private or internal.
-    Run the `git push --no-follow-tags origin <branch>` it prints, with no read.
-  - `read first:`, with exit 3: the repository is public, or its visibility
-    could not be read. Read everything the push would make public, as the
-    principles say: the commits the remote lacks with their changes, for secrets
-    and infrastructure details the hooks do not know, such as a secret in a
-    format gitleaks lacks or a server not in the operator's patterns. Read them
-    with the three commands it prints, each in a call of its own:
-    `git fetch --prune origin`, so the remote's branches are known as they now
-    are, a deleted one no longer among them;
-    `git log -p --cc <branch> --not --remotes=origin --output=<file>`, which
-    writes to a file the script made the commits no branch of the remote holds,
-    a merge's own changes among them; and `wc -l <file>`, which gives its number
-    of lines. Then read the file with the Read tool, in parts with `offset` and
-    `limit` where it is long, until the line `wc` counts has been read, since
-    the Bash tool gives a long output only as a short preview, the rest in a
-    file it names, and the preview can be taken for the read. Run the push it
-    prints only where the three commands exit 0, every line of the file was
-    read, and the read shows no secret and no infrastructure detail; otherwise
-    do not push. A Read that refuses or fails is a read not done. Once the read
-    is done, pushed or not, run the `rm -f <file>` it prints last, by the
-    literal path, since the file holds every change the push would publish, a
-    secret the read found among them.
-  - `no push:`, with exit 2: the project has no remote named `origin`, the wrap
-    is on no branch, the index holds changes staged and not committed, as a
-    commit a hook refused leaves it, or one of the script's other refusals,
-    which the line names. Push nothing.
-
-  Any other first line or exit, or a missing script, is no answer: do not push.
-  Push nothing else: no tag, and never with force. A push with nothing new
-  changes nothing. Where the remote refuses the push, do not retry it another
-  way.
+  Any other last line or exit, or a missing script, is no answer: do not push.
+  The script is not run again once it has printed `committed:`. Push nothing
+  else: no tag, and never with force.
 
 - Report: the metrics from step 6 and the tests set aside it found, or that it
   could not count them, then entries written, docs cleaned, the commit hash,
@@ -438,8 +427,3 @@ section says.
   tasks that may be moot, each removed with why or moved under `## Later` with
   its question; or, for each, that it found none; and what was pushed, or why
   nothing was, with what the read found where it stopped the push.
-
-- The wrap makes no release and does not ask about one, of the operator or of
-  hh-advise, since a release is made only when the operator asks for one. The
-  report may say that work can't be tried until a release, and lists no release
-  as something waiting or asked for.

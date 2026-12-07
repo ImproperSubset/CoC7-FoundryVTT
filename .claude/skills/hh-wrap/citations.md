@@ -10,9 +10,13 @@ the skill.
   formatter's change staged again)
 - (diary decision 2026-12-03: a relied-on command seen before what depends on
   it)
+- (diary decision 2026-12-04: the wrap's fixed commands made two scripts, the
+  other skills held for its measured saving)
 
 ## 1. Find this session's changes
 
+- (diary decision 2026-12-04: the wrap's fixed commands made two scripts, the
+  other skills held for its measured saving)
 - (diary decision 2026-11-24: v0.31.0's code for cases no client meets cut)
 
 ## 2. Flush to the diary
@@ -29,6 +33,8 @@ the skill.
 
 ## 4. Check decisions against the docs
 
+- (diary decision 2026-12-04: the wrap's fixed commands made two scripts, the
+  other skills held for its measured saving)
 - (diary decision 2026-11-02: wrap asks about reversed decisions)
 - (diary decision 2026-11-13: provisional decisions in the plan, and what the
   wrap fixes there)
@@ -49,6 +55,8 @@ the skill.
 
 ## 6. Record the metrics
 
+- (diary decision 2026-12-04: the wrap's fixed commands made two scripts, the
+  other skills held for its measured saving)
 - (diary decision 2026-11-26: a test hook left out passed over by hh-metrics)
 - (diary decision 2026-11-24: v0.31.0's code for cases no client meets cut)
 - (diary decision 2026-11-24: the push-down's moves on hh-rules, those that
@@ -70,6 +78,8 @@ the skill.
 
 ## 8. Commit
 
+- (diary decision 2026-12-04: the wrap's fixed commands made two scripts, the
+  other skills held for its measured saving)
 - (diary decision 2026-12-03: tracked files written with the edit tools, a
   formatter's change staged again)
 - (diary decision 2026-11-23: the wrap's push check sends the branch alone and
@@ -80,5 +90,3 @@ the skill.
 - (diary decision 2026-11-21: a push made by the wrap)
 - (diary decision 2026-11-22: the wrap's push check a script, a search for
   nothing left prose)
-- (diary decision 2026-11-24: releases made only when the operator asks, none
-  asked about or awaited)
