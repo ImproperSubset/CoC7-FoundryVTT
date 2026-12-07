@@ -106,6 +106,16 @@ Versions, releases and taking a new upstream release are in
 (diary decision 2026-11-19: the fork's code style in a path-scoped rule)
 -->
 
+- The fork asks the Keeper and the players for no click the game does not need:
+  what the system can work out or roll itself, it does, and a button or link
+  stays only where someone has a real choice to make, such as whether to spend
+  Luck. A new feature is designed to the fewest clicks, and an existing step
+  that asks for a needless click is a fault to fix.
+
+<!--
+(diary decision 2026-12-06: no click the game does not need)
+-->
+
 - The fork guards against a player's mistakes, not against a player who sets out
   to cheat: what a player can bring about only on purpose, such as by editing a
   chat card's data from the browser console, needs no defence.
