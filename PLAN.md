@@ -20,7 +20,11 @@
   clicks and the no-Keeper rules left untested are gone from it. Checked by
   `npm run test-live` passing, by its own exit status; each new test shown to
   fail with its rule broken in a build that is not committed; and the ranged
-  card's Multi. Shots button answering a real click with no pin.
+  card's Multi. Shots button answering a real click with no pin. The task's
+  report lists which steps of making a real click were general to Foundry and
+  not to CoC7, such as finding a chat card's visible button or bringing a sheet
+  to the front, so the operator can decide whether foundry-dev is asked for
+  helpers that do them.
 
   - CC_PLAN_DECISION: real clicks and the no-Keeper call before more live tests
 
