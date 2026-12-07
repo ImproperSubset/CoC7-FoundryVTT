@@ -119,7 +119,7 @@ id = "eslint"
 name = "Upstream's ESLint"
 language = "system"
 entry = "npm run --silent eslint -- --max-warnings 0"
-files = "^(coc7|scripts|test)/.*\\.js$|^eslint\\.config\\.js$"
+files = "^(coc7|scripts|test|test-live)/.*\\.js$|^eslint\\.config\\.js$"
 pass_filenames = false
 
 [[repos.hooks]]

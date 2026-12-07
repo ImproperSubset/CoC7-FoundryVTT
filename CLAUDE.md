@@ -172,7 +172,28 @@ Versions, releases and taking a new upstream release are in
 ## Tests
 
 The tests are `test/**/*.js`: `node:test` files run by `npm test`, and the
-helpers they share. Everything else is mainline code.
+helpers they share; and `test-live/`, the live tests, their helpers, their base
+files and their export script. Everything else is mainline code.
+
+The live tests run each rule of the fork's features in real Foundry, on the test
+server, through a test player's page beside the Keeper's, with the dice fixed.
+They take each rule from where this file and the `.hh/docs/` files it names
+state it, and a rule added there gets its live test in the round that adds it.
+`npm run test-live` runs them, as `.hh/docs/releases.md` says: before a release
+and in any round that changes a feature they cover, never as a commit check,
+since they need a running server. Each file makes one `fvtt js` call that runs
+all its scenarios, and `node:test` asserts what each saw. A scenario acts as a
+person does, by the sheet control or card button, and enters below the control,
+or clicks with `currentTarget` pinned, only where `test-live/lib/page.js` says
+why. The rules for no Keeper connected are not tested live, until `fvtt js` can
+log no Keeper in, and each file names those it would test.
+
+<!--
+(diary decision 2026-12-07: every rule of the fork's features tested live)
+(diary decision 2026-12-07: live tests run before a release, not at each commit)
+(diary decision 2026-12-07: one fvtt js call for each live test file)
+(diary decision 2026-12-07: where a live test reaches below the control)
+-->
 
 <!--
 (diary decision 2026-11-14: test file globs)
