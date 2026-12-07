@@ -3,10 +3,10 @@
 ## Waiting
 
 - **Live test harness, Burn and the Flame Pistol**: Trigger: `fvtt list` shows a
-  test server on Foundry 14.369 beside the dev server, and `fvtt js`, pointed at
-  it, joins its test world as the Keeper with two test players. The fork asks
-  foundry-dev, the operator's project that provides `fvtt`, for that server in
-  an issue.
+  test server on the dev server's Foundry version beside it, and `fvtt js`,
+  pointed at it, joins its test world as the Keeper with two test players. The
+  fork asks foundry-dev, the operator's project that provides `fvtt`, for that
+  server in an issue.
 
   Build the harness the fork's live tests run on, and the first tests on it. The
   live tests run every rule of the fork's features through a test player's
@@ -19,9 +19,10 @@
   - **The two servers.** The test server is the sessions' alone, and nothing of
     the operator's is in its world. The dev server, today's 14.369 runtime with
     the `coc7e` world, is where work is shown to the operator, and no live test
-    touches it. Only one runs at a time, on the one licence: a run starts the
-    test server, which stops the dev server, and is refused while a user is
-    connected to the dev server.
+    touches it. Each has its own data folder, so the build under test never
+    replaces the build the operator is looking at. Only one runs at a time, on
+    the one licence: a run starts the test server, which stops the dev server,
+    and is refused while a user is connected to the dev server.
 
   - **The run builds what it tests.** `npm run test-live` stops the test server,
     builds the branch into the test server's data folder, never the dev
@@ -134,7 +135,7 @@
       because a run can then wipe its world and build into it without waiting
       for the operator or leaving anything in a world the operator looks at.
     - Rejected: the shared world, by the operator's word; 14.358, because the
-      tests would run on a Foundry version no game uses.
+      tests would run on another Foundry version than the one work is shown on.
 
   - CC_PLAN_DECISION: the test world rebuilt from exported files at each run
 
