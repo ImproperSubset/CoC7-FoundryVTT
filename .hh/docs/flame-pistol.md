@@ -79,11 +79,11 @@ system).
 The `hh-items` pack's Flame Pistol, `compendiums/en-hh-items.yaml`, is the
 worked example of the fork's weapon features, made to The Two-Headed Serpent's
 numbers: Firearms (Handgun), 1D10, range 15, 1 shot a round up to 3, Impale and
-Burn set. It holds 6 rounds, loaded, as the world copy does, since CoC7 spends a
-round on every shot whatever else the shot costs; a Keeper who rules otherwise
-changes the number on the item (diary decision 2026-12-06: the pack's Flame
-Pistol loaded as the world copy). Its description is in the fork's own words,
-since the fork is public. Its own effects, enabled and not applied to the actor:
+Burn set. It sets No ammunition too, with no magazine and no rounds, so a shot
+spends no round and magic points are its only limit (diary decision 2026-12-07:
+the pack's Flame Pistol needs no ammunition). Its description is in the fork's
+own words, since the fork is public. Its own effects, enabled and not applied to
+the actor:
 
 - **Human wielder**: one penalty die on its attacks, through an Add of -1 to
   `system.bonusDice`; the Keeper switches it off for a serpent person or a

@@ -14,10 +14,12 @@
           <label class="flex-single">{{localize 'CoC7.WeaponMax'}}:</label>
           <input class="small" type="text" name="system.usesPerRound.max" value="{{document.system.usesPerRound.max}}" placeholder="-" />
         </div>
-        <div class="column-triple flexrow">
-          <label class="flex-single">{{localize 'CoC7.WeaponBulletsInMag'}}:</label>
-          <input class="small" type="text" name="system.bullets" value="{{document.system.bullets}}" placeholder="-" />
-        </div>
+        {{#unless document.system.properties.noAmmo}}
+          <div class="column-triple flexrow">
+            <label class="flex-single">{{localize 'CoC7.WeaponBulletsInMag'}}:</label>
+            <input class="small" type="text" name="system.bullets" value="{{document.system.bullets}}" placeholder="-" />
+          </div>
+        {{/unless}}
         {{#if document.system.properties.brst}}
           <div class="column-triple flexrow" data-tooltip="CoC7.BurstSizeHint">
             <label class="flex-single">{{localize 'CoC7.BurstSize'}}:</label>

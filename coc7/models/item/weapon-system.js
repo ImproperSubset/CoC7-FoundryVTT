@@ -95,7 +95,8 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
         blst: new fields.BooleanField({ label: 'CoC7.WeaponBlast', initial: false }),
         stun: new fields.BooleanField({ label: 'CoC7.WeaponStun', initial: false }),
         rare: new fields.BooleanField({ label: 'CoC7.WeaponRare', initial: false }),
-        burn: new fields.BooleanField({ label: 'CoC7.Weapon.Property.Burn', initial: false })
+        burn: new fields.BooleanField({ label: 'CoC7.Weapon.Property.Burn', initial: false }),
+        noAmmo: new fields.BooleanField({ label: 'CoC7.Weapon.Property.NoAmmunition', initial: false })
       }),
       price: new fields.TypedObjectField(
         new fields.StringField({ nullable: true, initial: null }),

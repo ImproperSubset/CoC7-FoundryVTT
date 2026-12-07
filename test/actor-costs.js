@@ -49,6 +49,28 @@ export class TestRoll {
   }
 
   /**
+   * The most a formula of the form NdM+K can roll, as Foundry's maximize gives each die its faces
+   * @param {object} options
+   * @param {boolean} options.maximize
+   * @returns {object}
+   */
+  evaluateSync ({ maximize }) {
+    const match = this.formula.match(/^(\d+)D(\d+)(?:([+-])(\d+))?$/i)
+    if (!maximize || !match) {
+      throw new Error('Test roll cannot maximize ' + this.formula)
+    }
+    return { total: parseInt(match[1], 10) * parseInt(match[2], 10) + (match[3] === '-' ? -1 : 1) * parseInt(match[4] ?? '0', 10) }
+  }
+
+  /**
+   * The dice rolled, none as the test sets only the total
+   * @returns {Array}
+   */
+  get dice () {
+    return []
+  }
+
+  /**
    * Context a chat template renders the roll with
    * @returns {object}
    */

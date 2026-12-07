@@ -68,6 +68,17 @@ roll was made or asked of the Keeper; with no weapon there is no roll.
 (diary decision 2026-12-06: flammability left to the Keeper)
 -->
 
+The No ammunition weapon property, `noAmmo`, is the fork's own: a ranged attack
+with such a weapon spends no round, counts each shot's full rounds, so a hit
+deals its damage with none loaded, and is never out of ammunition, as the world
+setting "disregard ammo" does for every weapon. Such a weapon shows no round
+count and no reload button on the actor sheets' weapon rows, and its own sheet
+hides the magazine field.
+
+<!--
+(diary decision 2026-12-07: a saved property, not a weapon effect)
+-->
+
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
 with the fork's release beside upstream's packs, holds the fork's example items.
 Its Flame Pistol uses each of these features and is described in

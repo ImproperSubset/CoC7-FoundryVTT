@@ -28,10 +28,10 @@
             {{/if}}
             <div class="weapon-controls flexrow">
               <div class="ammo">
-                <span class="tag">{{weapon.system.ammo}}</span>
+                {{#unless weapon.system.properties.noAmmo}}<span class="tag">{{weapon.system.ammo}}</span>{{/unless}}
               </div>
               <div class="control">
-                {{#if (eq null weapon.system.bullets)}}
+                {{#if (or (eq null weapon.system.bullets) weapon.system.properties.noAmmo)}}
                   <a class="item-control" data-action="item-edit" data-tooltip="CoC7.EditWeapon"><i class="fa-solid fa-edit fa-fw"></i></a>
                 {{else}}
                   <a class="reload-weapon" data-tooltip="CoC7.Reload"><i class="game-icon game-icon-chaingun fa-fw"></i></a>

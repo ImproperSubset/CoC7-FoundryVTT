@@ -75,10 +75,12 @@
             {{/each}}
           </div>
           <div class="properties-list item-details">
-            <div class="ammo">
-              <div class="property ammo">{{weapon.system.ammo}}</div>
-            </div>
-            <a class="reload-weapon" data-tooltip="CoC7.Reload"><i class="game-icon game-icon-chaingun fa-fw"></i></a>
+            {{#unless weapon.system.properties.noAmmo}}
+              <div class="ammo">
+                <div class="property ammo">{{weapon.system.ammo}}</div>
+              </div>
+              <a class="reload-weapon" data-tooltip="CoC7.Reload"><i class="game-icon game-icon-chaingun fa-fw"></i></a>
+            {{/unless}}
           </div>
           <div class="item-controls">
             <a class="item-control" data-action="item-edit" data-tooltip="CoC7.EditWeapon"><i class="fa-solid fa-edit fa-fw"></i></a>

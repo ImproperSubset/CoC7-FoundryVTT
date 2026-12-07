@@ -462,6 +462,7 @@
   "CoC7.Weapon.Property.Melee": "Melee",
   "CoC7.Weapon.Property.Thrown": "Thrown",
   "CoC7.Weapon.Property.Burn": "Burn",
+  "CoC7.Weapon.Property.NoAmmunition": "No ammunition",
   "CoC7.Weapon.Property.Shotgun": "Shotgun",
 
   "CoC7.ErrorInvalidFormula": "{value} is not a valid formula",
