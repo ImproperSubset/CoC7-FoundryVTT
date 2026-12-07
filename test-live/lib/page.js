@@ -593,15 +593,18 @@ export function installLiveTest () {
     },
 
     /**
-     * Remove what a scenario made, so the next scenario starts from the base world: its combats, its actors and their tokens, and every chat message made since it began
-     * @param {object} made { actors, combats, messages }
+     * Remove what a scenario made, so the next scenario starts from the base world: its combats, its actors and their tokens, and every chat message not kept
+     * @param {object} made { actors, combats }
+     * @param {Set|null} kept the ids of the chat messages there before the scenario began, null to remove none; not made.messages, which markMessages adds to
      */
-    async removeMade (made) {
+    async removeMade (made, kept) {
       await Combat.implementation.deleteDocuments(made.combats.filter(id => game.combats.has(id)))
       const scene = game.scenes.active
       await scene.deleteEmbeddedDocuments('Token', scene.tokens.filter(t => made.actors.includes(t.actorId)).map(t => t.id))
       await Actor.implementation.deleteDocuments(made.actors.filter(id => game.actors.has(id)))
-      await ChatMessage.implementation.deleteDocuments(game.messages.filter(m => !made.messages.has(m.id)).map(m => m.id))
+      if (kept) {
+        await ChatMessage.implementation.deleteDocuments(game.messages.filter(m => !kept.has(m.id)).map(m => m.id))
+      }
     },
 
     /**
@@ -617,15 +620,17 @@ export function installLiveTest () {
      */
     runScenarios (scenarios, { players, asUser, waitFor, clickAs, limit }) {
       let made
+      let kept
       return this.runEach(scenarios, {
         pages: ['Keeper', ...players],
         asUser,
         limit,
         make: result => {
-          made = { actors: [], combats: [], messages: new Set(game.messages.map(m => m.id)) }
+          kept = new Set(game.messages.map(m => m.id))
+          made = { actors: [], combats: [], messages: new Set(kept) }
           return this.keeperContext(this.context({ keeper: game.user.name, players, asUser, waitFor, clickAs, result }), made)
         },
-        finish: () => this.removeMade(made)
+        finish: () => this.removeMade(made, kept)
       })
     },
 
@@ -706,13 +711,13 @@ export function installLiveTest () {
         asUser,
         limit,
         make: (result, name) => {
-          // Its messages kept until every check has read them
           made[name] = { actors: setups[name]?.made?.actors ?? [], combats: setups[name]?.made?.combats ?? [], messages: new Set(game.messages.map(m => m.id)) }
           return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, clickAs, result }), made[name])
         },
-        finish: (result, t, name) => this.removeMade(made[name])
+        // Its messages kept until every check has read them
+        finish: (result, t, name) => this.removeMade(made[name], null)
       })
-      await this.removeMade({ actors: [], combats: [], messages: new Set(messages) })
+      await this.removeMade({ actors: [], combats: [] }, new Set(messages))
       return results
     }
   }
