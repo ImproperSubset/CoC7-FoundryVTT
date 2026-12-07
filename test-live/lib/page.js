@@ -196,7 +196,7 @@ export function installLiveTest () {
       const pages = ['Keeper', ...players]
       const inPage = (page, fn, ...args) => (page === 'Keeper' ? fn(...args) : asUser(page, fn, ...args))
       const results = {}
-      for (const [name, scenario] of scenarios) {
+      for (const [name, scenario, { drawing = false } = {}] of scenarios) {
         const result = { value: null, error: null, dice: [], errors: [], notes: {} }
         const made = { actors: [], combats: [], messages: new Set(game.messages.map(m => m.id)) }
         const release = async page => {
@@ -481,6 +481,9 @@ export function installLiveTest () {
         const startedFrom = new Set(made.messages)
         try {
           for (const page of pages) {
+            if (drawing) {
+              await inPage(page, () => canvas.app.ticker.start())
+            }
             if (!await inPage(page, () => globalThis.liveTest.diceAreReal())) {
               throw new Error('The scenario started with the dice of ' + page + ' replaced')
             }
@@ -497,9 +500,12 @@ export function installLiveTest () {
         } catch (err) {
           result.error = String(err?.stack ?? err)
         }
-        // Each page's dice put back and its notifications read, whatever the scenario did
+        // Each page's dice put back, its notifications read and its drawing stopped again, whatever the scenario did
         for (const page of pages) {
           try {
+            if (drawing) {
+              await inPage(page, () => canvas.app.ticker.stop())
+            }
             await release(page)
             await inPage(page, () => globalThis.liveTest.closeSheets())
             result.notes[page] = await inPage(page, () => globalThis.liveTest.takeNotes())

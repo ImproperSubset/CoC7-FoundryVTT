@@ -188,13 +188,18 @@ more, since a module switched off takes a reload of the page, which ends a call;
 the sheet control or card button, and enters below the control, or clicks with
 `currentTarget` pinned, only where `test-live/lib/page.js` says why. The rules
 for no Keeper connected are not tested live, since `fvtt js` cannot log no
-Keeper in, and each file names those it leaves untested.
+Keeper in, and each file names those it leaves untested. The tests run with the
+canvas's drawing stopped in every page of every call, once the canvas is ready:
+the headless page draws in software, a few frames a second, and each step of a
+scenario waits on a frame. A rule about something drawn has its scenario switch
+the drawing on for itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
 (diary decision 2026-12-07: live tests run before a release, not at each commit)
 (diary decision 2026-12-07: one fvtt js call for each live test file)
 (diary decision 2026-12-07: where a live test reaches below the control)
+(diary decision 2026-12-07: live tests run with the canvas's drawing stopped)
 -->
 
 <!--
