@@ -29,14 +29,17 @@
   failure lighting the wielder through the system's Burn at 2D10's least damage.
   Its description is in our own words, with no text from the book, since the
   fork is public, and its icon one Foundry or CoC7 ships. Effect Macro is needed
-  only for the fumble script. The 1D6+3 copy in `.hh/docs/flame-pistol.json` is
-  removed and `.hh/docs/flame-pistol.md` rewritten for the pack's item, and the
-  Flame Pistols already in the operator's worlds are left as they are. Checked
-  live on the local runtime as Gamemaster and test player: a Burn hit lights the
-  target and burns 1, then 2, at its turn starts with the pack's Flame Pistol; a
-  Burn weapon with no Effect Macro installed still burns; a fumble explodes,
-  deals 2D10 to the wielder and lights it on a failed Luck roll; the penalty die
-  and the magic point are spent on a shot.
+  only for the fumble script. The fork's `static/system.json` names Effect Macro
+  under `relationships.recommends`, so Foundry points it out on install; it is
+  not required, since only weapon scripts use it. The 1D6+3 copy in
+  `.hh/docs/flame-pistol.json` is removed and `.hh/docs/flame-pistol.md`
+  rewritten for the pack's item, and the Flame Pistols already in the operator's
+  worlds are left as they are. Checked live on the local runtime as Gamemaster
+  and test player: a Burn hit lights the target and burns 1, then 2, at its turn
+  starts with the pack's Flame Pistol; a Burn weapon with no Effect Macro
+  installed still burns; a fumble explodes, deals 2D10 to the wielder and lights
+  it on a failed Luck roll; the penalty die and the magic point are spent on a
+  shot.
 
   - CC_PLAN_DECISION: the Burn property built into the system
     - Operator's words: "maybe we should just give this behavior to anything
