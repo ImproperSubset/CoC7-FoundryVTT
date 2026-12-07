@@ -17,6 +17,7 @@ export default class CoC7ChatCombatMelee {
   #costsSpent
   #damageMessageId
   #dicePool
+  #fumbleAnnounced
   #isAutoSuccess
   #isHeld
   #isNoResponse
@@ -34,6 +35,7 @@ export default class CoC7ChatCombatMelee {
     this.#checkRevealed = true
     this.#costsSpent = []
     this.#dicePool = CoC7DicePool.newPool({ })
+    this.#fumbleAnnounced = false
     this.#isAutoSuccess = false
     this.#isHeld = false
     this.#isNoResponse = false
@@ -126,6 +128,7 @@ export default class CoC7ChatCombatMelee {
       'checkRevealed',
       // 'costsSpent' - new field
       // 'damageMessageId'
+      // 'fumbleAnnounced' - new field
       'isAutoSuccess',
       // 'isHeld' - new field
       'isNoResponse',
@@ -149,6 +152,9 @@ export default class CoC7ChatCombatMelee {
       }
       check.#damageMessageId = load.damageMessageId
       check.#dicePool = CoC7DicePool.fromObject(load.dicePool)
+      if (typeof load.fumbleAnnounced !== 'undefined') {
+        check.#fumbleAnnounced = load.fumbleAnnounced
+      }
       check.#isAutoSuccess = load.isAutoSuccess
       if (typeof load.isHeld !== 'undefined') {
         check.#isHeld = load.isHeld
@@ -265,9 +271,9 @@ export default class CoC7ChatCombatMelee {
                 CoC7ChatDamage.createFromCombatMelee({ attacker: message.id })
               })
             }
+            const fumble = check.#markFumbleAnnounced()
             await check.updateMessage()
-            // The attacker's roll alone is an attack, the card saved before the weapon's scripts run
-            if (check.#dicePool.isFumble) {
+            if (fumble) {
               await CoC7WeaponEffectScripts.fumble({ attacker, weapon: await check.item })
             }
           } else {
@@ -289,7 +295,13 @@ export default class CoC7ChatCombatMelee {
                     }
                   }
                 })
-                check.updateMessage()
+                // A die added after the roll can make the attack a fumble
+                if (check.#markFumbleAnnounced()) {
+                  await check.updateMessage()
+                  await CoC7WeaponEffectScripts.fumble({ attacker: await check.attacker, weapon: await check.item })
+                } else {
+                  check.updateMessage()
+                }
               } else {
                 ui.notifications.warn('CoC7.Errors.UnparsableActor', { localize: true })
               }
@@ -871,6 +883,7 @@ export default class CoC7ChatCombatMelee {
             damageMessageId: this.#damageMessageId,
             difficulty: data.difficulty,
             finalPoolModifier: data.finalPoolModifier,
+            fumbleAnnounced: this.#fumbleAnnounced,
             isAutoSuccess: this.#isAutoSuccess,
             isHeld: this.#isHeld,
             isNoResponse: this.#isNoResponse,
@@ -940,6 +953,18 @@ export default class CoC7ChatCombatMelee {
         this.#poolKeys.push('proneTarget')
       }
     }
+  }
+
+  /**
+   * Is the attacker's roll a fumble not yet announced: only the attacker's roll is an attack, and a card announces its fumble once, when its roll or a die added after first makes it one; the card is saved before the weapon's scripts run (diary decision 2026-12-06: a weapon's fumble through Effect Macro) (diary decision 2026-12-06: a melee fumble made by a die added after the roll)
+   * @returns {boolean} whether the fumble is to be announced, now marked on the card as announced
+   */
+  #markFumbleAnnounced () {
+    if (this.#participant !== CoC7ChatCombatMelee.participant.initiator || this.#fumbleAnnounced || !this.#dicePool.isFumble) {
+      return false
+    }
+    this.#fumbleAnnounced = true
+    return true
   }
 
   /**

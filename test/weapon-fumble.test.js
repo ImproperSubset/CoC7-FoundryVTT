@@ -115,6 +115,61 @@ test('a defender\'s roll that fumbles is no attack and announces nothing', async
   assert.deepEqual(calls, ['card saved'])
 })
 
+/**
+ * The saved melee card's message, as the card saved it, its template's values, which the test does not give, the defaults
+ * @param {object} card
+ * @returns {Promise<object>}
+ */
+async function messageOf (card) {
+  const load = (await card.getChatData()).flags.CoC7.load
+  return savedMeleeMessage({ finalPoolModifier: 0, itemUuid: 'Item.weapon', ...Object.fromEntries(Object.entries(load).filter(([key, value]) => typeof value !== 'undefined')) })
+}
+
+/**
+ * Click a die added to a saved melee card, which adds it without rolling
+ * @param {object} t test context
+ * @param {object} message
+ * @returns {Promise<object|undefined>}
+ */
+async function addPenaltyDie (t, message) {
+  t.mock.method(CoC7DicePool.prototype, 'addDiceToPool', async () => true)
+  return await clickRoll(t, CoC7ChatCombatMelee, message, { action: 'bonus', quantity: '-1' }, 1, noteSave)
+}
+
+test('a die added after a melee roll that makes it a fumble announces the fumble once the card is saved, and only once', async (t) => {
+  const { actor, weapon } = armed(false)
+  countRolls(t, weapon)
+  let isFumble = false
+  t.mock.getter(CoC7DicePool.prototype, 'isFumble', () => isFumble)
+  const rolled = await rollMelee(t)
+  assert.deepEqual(calls, ['card saved'])
+  isFumble = true
+  calls.length = 0
+  const changed = await addPenaltyDie(t, await messageOf(rolled))
+  assert.deepEqual(calls, fumbleCalls(actor, weapon))
+  calls.length = 0
+  await addPenaltyDie(t, await messageOf(changed))
+  assert.deepEqual(calls, ['card saved'])
+})
+
+test('a melee roll that fumbled announces no second time when a die is added after', async (t) => {
+  const { weapon } = armed(false)
+  countRolls(t, weapon)
+  rollsAre(t, { isFumble: true })
+  const rolled = await rollMelee(t)
+  calls.length = 0
+  await addPenaltyDie(t, await messageOf(rolled))
+  assert.deepEqual(calls, ['card saved'])
+})
+
+test('a die added to a defender\'s roll that makes it a fumble announces nothing', async (t) => {
+  const { weapon } = armed(false)
+  countRolls(t, weapon)
+  rollsAre(t, { isFumble: true })
+  await addPenaltyDie(t, savedMeleeMessage({ finalPoolModifier: 0, itemUuid: 'Item.weapon', participant: 1 }))
+  assert.deepEqual(calls, ['card saved'])
+})
+
 test('a single shot that fumbles runs the fumble script and announces the fumble', async (t) => {
   const { actor, weapon } = armed(true)
   countRolls(t, weapon)

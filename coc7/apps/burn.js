@@ -127,7 +127,12 @@ export default class CoC7Burn {
   }
 
   /**
-   * A Luck card's result reported to the weapon: each card's latest result counts, recorded on the actor by message id (diary decision 2026-12-06: the check's result through its callback)
+   * The reports Burn is handling, keyed by actor uuid, each the end of that actor's queue
+   */
+  static #queues = new Map()
+
+  /**
+   * A Luck card's result reported to the weapon: each card's latest result counts, recorded on the actor by message id; an actor's reports are handled one at a time, in the order they came, since a card is reported when it is posted and again on each update, and two handled together would both find the actor not yet burning (diary decision 2026-12-06: an actor's Luck results handled one at a time)
    * @param {object} options
    * @param {Document} options.actor the actor that rolled
    * @param {string} options.callbackContext
@@ -136,6 +141,28 @@ export default class CoC7Burn {
    * @returns {Promise<boolean>} whether the context was Burn's
    */
   static async checkResult ({ actor, callbackContext, isSuccess, messageId }) {
+    const key = actor?.uuid ?? ''
+    const run = (CoC7Burn.#queues.get(key) ?? Promise.resolve()).then(() => CoC7Burn.#checkResult({ actor, callbackContext, isSuccess, messageId }))
+    const queue = run.catch(() => {})
+    CoC7Burn.#queues.set(key, queue)
+    queue.then(() => {
+      if (CoC7Burn.#queues.get(key) === queue) {
+        CoC7Burn.#queues.delete(key)
+      }
+    })
+    return await run
+  }
+
+  /**
+   * Handle one report of a Luck card's result
+   * @param {object} options
+   * @param {Document} options.actor the actor that rolled
+   * @param {string} options.callbackContext
+   * @param {boolean} options.isSuccess
+   * @param {string} options.messageId
+   * @returns {Promise<boolean>} whether the context was Burn's
+   */
+  static async #checkResult ({ actor, callbackContext, isSuccess, messageId }) {
     const request = CoC7Burn.parseContext(callbackContext)
     if (!request) {
       return false
@@ -150,19 +177,31 @@ export default class CoC7Burn {
     if (results[messageId]?.result === result) {
       return true
     }
-    results[messageId] = { result, amount: request.amount }
-    await actor.setFlag(FOLDER_ID, 'burnResults', { [messageId]: results[messageId] })
     if (result === 'failure') {
-      await CoC7Burn.light(actor, request.amount, { messageId })
+      // A failure that finds the actor burning lights nothing, and is recorded as covered by the card whose fire it found, null for a fire no Burn card lit
+      const fire = actor.effects.find(e => e.active && e.statuses?.has('burning'))
+      results[messageId] = { result, amount: request.amount, coveredBy: (fire ? (fire.getFlag(FOLDER_ID, 'burn')?.messageId ?? null) : null) }
+      await actor.setFlag(FOLDER_ID, 'burnResults', { [messageId]: results[messageId] })
+      if (!fire) {
+        await CoC7Burn.light(actor, request.amount, { messageId })
+      }
       return true
     }
-    // A failure this card lit, turned into a success, puts that fire out; another card's failure the fire covered then lights its own (diary decision 2026-12-06: a success that puts out its fire lights another failed card's)
+    results[messageId] = { result, amount: request.amount, coveredBy: null }
+    await actor.setFlag(FOLDER_ID, 'burnResults', { [messageId]: results[messageId] })
+    // A failure this card lit, turned into a success, puts that fire out; a failure that fire covered then lights its own, and the fire's other covered failures pass to the new fire, so a failure recorded before a fire was put out by hand never relights (diary decision 2026-12-06: only a failure the fire covered relights)
     const lit = actor.effects.filter(e => e.getFlag(FOLDER_ID, 'burn')?.messageId === messageId)
     if (lit.length) {
       await actor.deleteEmbeddedDocuments('ActiveEffect', lit.map(e => e.id))
-      const other = Object.keys(results).find(id => id !== messageId && results[id].result === 'failure')
-      if (other) {
-        await CoC7Burn.light(actor, results[other].amount, { messageId: other })
+      const covered = Object.keys(results).filter(id => id !== messageId && results[id].result === 'failure' && results[id].coveredBy === messageId)
+      if (covered.length) {
+        const [next, ...rest] = covered
+        const changes = { [next]: { ...results[next], coveredBy: null } }
+        for (const id of rest) {
+          changes[id] = { ...results[id], coveredBy: next }
+        }
+        await actor.setFlag(FOLDER_ID, 'burnResults', changes)
+        await CoC7Burn.light(actor, results[next].amount, { messageId: next })
       }
     }
     return true

@@ -67,7 +67,15 @@ function getPath (object, path) {
 }
 
 /**
- * Give a document Foundry's getFlag and setFlag, setFlag merging an object into the one stored
+ * Wait as a change sent to the server does, so other work runs before it is saved
+ * @returns {Promise}
+ */
+async function serverRoundTrip () {
+  await new Promise(resolve => setImmediate(resolve))
+}
+
+/**
+ * Give a document Foundry's getFlag and setFlag, setFlag merging an object into the one stored once the server has it
  * @param {object} document
  * @returns {object}
  */
@@ -75,6 +83,7 @@ function flagged (document) {
   document.flags ??= {}
   document.getFlag = (scope, key) => getPath(document.flags, scope + '.' + key)
   document.setFlag = async (scope, key, value) => {
+    await serverRoundTrip()
     document.flags[scope] ??= {}
     const current = document.flags[scope][key]
     document.flags[scope][key] = (typeof current === 'object' && current !== null && typeof value === 'object' ? { ...current, ...value } : value)
@@ -110,6 +119,7 @@ function burnable (uuid = 'Actor.target') {
     dealt: [],
     async createEmbeddedDocuments (type, data) {
       assert.equal(type, 'ActiveEffect')
+      await serverRoundTrip()
       for (const effect of data) {
         next++
         this.effects.push(activeEffect({ ...effect, id: 'effect' + next }))
@@ -303,6 +313,40 @@ test('a success on a card that lit nothing leaves the fire burning', async () =>
   await report(target, 'card2', false)
   await report(target, 'card2', true)
   assert.deepEqual(fires(target), [burning(4, 'card1')])
+})
+
+test('a failure recorded before a fire was put out by hand is never relit by another card\'s success', async () => {
+  const target = burnable()
+  await report(target, 'card1', false)
+  await target.deleteEmbeddedDocuments('ActiveEffect', target.effects.map(e => e.id))
+  await report(target, 'card2', false, 'burn-2-Actor.target')
+  await report(target, 'card2', true, 'burn-2-Actor.target')
+  assert.deepEqual(fires(target), [])
+})
+
+test('the fire passes from card to card while failures it covered stand', async () => {
+  const target = burnable()
+  await report(target, 'card1', false)
+  await report(target, 'card2', false, 'burn-2-Actor.target')
+  await report(target, 'card3', false, 'burn-3-Actor.target')
+  await report(target, 'card1', true)
+  assert.deepEqual(fires(target), [burning(2, 'card2')])
+  await report(target, 'card2', true, 'burn-2-Actor.target')
+  assert.deepEqual(fires(target), [burning(3, 'card3')])
+  await report(target, 'card3', true, 'burn-3-Actor.target')
+  assert.deepEqual(fires(target), [])
+})
+
+test('two reports of the same failed card handled together light one fire', async () => {
+  const target = burnable()
+  await Promise.all([report(target, 'card1', false), report(target, 'card1', false)])
+  assert.deepEqual(fires(target), [burning(4, 'card1')])
+})
+
+test('a failure and its success reported together leave the fire out', async () => {
+  const target = burnable()
+  await Promise.all([report(target, 'card1', false), report(target, 'card1', true)])
+  assert.deepEqual(fires(target), [])
 })
 
 test('a fire removed by hand is never relit by its card reported again', async () => {

@@ -11,8 +11,10 @@ system).
   hit, whispers the target's owners a Luck check link that carries the weapon as
   its callback and Burn's context, `burn-<amount>-<target uuid>` (diary decision
   2026-12-06: a ranged hit announced for each shot that hit) (diary decision
-  2026-12-06: the burn's amount carried in the check's context). A hit whose
-  damage armour took whole still asks.
+  2026-12-06: the burn's amount carried in the check's context). The `burn`
+  prefix keeps a weapon script that matches a bare uuid, such as the world Flame
+  Pistols', from acting on Burn's result. A hit whose damage armour took whole
+  still asks.
 - **The burn's amount.** The first burn is the least the weapon's normal range
   damage formula can roll, its damage bonus left out: 1 for 1D10, 4 for 1D6+3.
   It is worked out at the hit and carried in the request's context; each later
@@ -42,15 +44,23 @@ system).
   time the card changes. Each card's result is recorded on the target by its
   message id, in its `CoC7.burnResults` flag: the same result reported again
   does nothing, and a failure turned into a success puts out the fire that card
-  lit (diary decision 2026-12-06: the check's result through its callback).
+  lit (diary decision 2026-12-06: the check's result through its callback). An
+  actor's reports are handled one at a time, in the order they came, so two
+  reports of one card arriving together light one fire (diary decision
+  2026-12-06: an actor's Luck results handled one at a time).
 - **A fire put out by hand is never relit.** Since the same result reported
   again does nothing, a card still at failure does not light again a fire
   someone removed (diary decision 2026-12-06: the check's result through its
   callback).
-- **Another card's standing failure relights.** Where a success puts out the
-  fire its own card lit, another card recorded as a failure on that target
-  lights its own Burning, at its own request's amount (diary decision
-  2026-12-06: a success that puts out its fire lights another failed card's).
+- **A covered failure relights.** A failure that finds the target already
+  burning lights nothing, and is recorded as covered by the card whose fire it
+  found. Where a success puts out the fire its own card lit, one failure that
+  fire covered lights its own Burning, at its own request's amount, and the
+  fire's other covered failures pass to the new fire. A failure recorded before
+  a fire was put out by hand, or one covered by a fire no Burn card lit, never
+  relights (diary decision 2026-12-06: a success that puts out its fire lights
+  another failed card's) (diary decision 2026-12-06: only a failure the fire
+  covered relights).
 - **No Keeper, no fire.** Where the roller does not own the weapon, the Keeper's
   client runs the result; with no Keeper connected the fire is not lit (diary
   decision 2026-12-06: the check's result through its callback).
@@ -80,6 +90,5 @@ since the fork is public. Its own effects, enabled and not applied to the actor:
 
 Its fire is the system's Burn; only the explosion needs Effect Macro. The Flame
 Pistols already in the operator's worlds keep their own on-hit script, which
-asks for a second Luck roll beside Burn's and checks only its own flag: the
-Keeper switches off a copy's "Flame Pistol: sets targets alight" effect, or
-replaces the copy with the pack's, so a target gets one fire.
+asks for a second Luck roll beside Burn's and checks only its own flag, so where
+Burn lights a target first, that script can add a second fire.
