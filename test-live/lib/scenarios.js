@@ -6,7 +6,7 @@ import { installLiveTest } from './page.js'
 const SCENARIO_LIMIT = 120
 
 /**
- * Run a live test file's scenarios in one fvtt js call on the test server: the Keeper and the players given log in, the helper is installed in each page, and each scenario runs in the Keeper's page in turn. A scenario is an async function given its context, t; it crosses into the page as source text, so it uses only t, its own code and the page's globals. The canvas's drawing is stopped in each page; a scenario about something drawn gives { drawing: true }, and has the drawing on in each page while it runs
+ * Run a live test file's scenarios in one fvtt js call on the test server: the Keeper and the players given log in, the helper is installed in each page, and each scenario runs in the Keeper's page in turn. A scenario is an async function given its context, t; it crosses into the page as source text, so it uses only t, its own code and the page's globals. The canvas's drawing is stopped in each page; a scenario about something drawn, or that waits on a canvas animation, gives { drawing: true }, and has the drawing on in each page while it runs
  * @param {Array} scenarios [[name, fn, options], ...], options optional
  * @param {object} options
  * @param {Array} options.players the players the scenarios act as

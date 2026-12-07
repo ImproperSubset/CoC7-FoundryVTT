@@ -500,12 +500,29 @@ export function installLiveTest () {
         } catch (err) {
           result.error = String(err?.stack ?? err)
         }
-        // Each page's dice put back, its notifications read and its drawing stopped again, whatever the scenario did
+        // Each page's drawing stopped again and its canvas animations ended, whatever the scenario did. The ticker never starts itself again, as its autoStart is off, so a scenario that did not ask for drawing and ends with it running started it, and fails. A canvas animation advances only on the ticker, so one awaited with the drawing stopped never settles, and a scenario that hangs or fails is told which were left waiting
         for (const page of pages) {
           try {
-            if (drawing) {
-              await inPage(page, () => canvas.app.ticker.stop())
+            const left = await inPage(page, async () => {
+              const { CanvasAnimation } = foundry.canvas.animation
+              const found = { running: canvas.app.ticker.started, waiting: Reflect.ownKeys(CanvasAnimation.animations).map(String) }
+              canvas.app.ticker.stop()
+              await CanvasAnimation.terminateAll()
+              return found
+            })
+            if (left.running && !drawing) {
+              result.error = (result.error ? result.error + '\n' : '') + 'The drawing was running in ' + page + ' when the scenario ended; a scenario that needs drawing gives { drawing: true }'
             }
+            if (result.error && left.waiting.length && !drawing) {
+              result.error += '\nCanvas animations left waiting in ' + page + ', which advance only while drawing: ' + left.waiting.join(', ') + '; a scenario that waits on one gives { drawing: true }'
+            }
+          } catch (err) {
+            result.error = (result.error ? result.error + '\n' : '') + 'Stopping the drawing in ' + page + ': ' + String(err?.stack ?? err)
+          }
+        }
+        // Each page's dice put back and its notifications read, whatever the scenario did
+        for (const page of pages) {
+          try {
             await release(page)
             await inPage(page, () => globalThis.liveTest.closeSheets())
             result.notes[page] = await inPage(page, () => globalThis.liveTest.takeNotes())
