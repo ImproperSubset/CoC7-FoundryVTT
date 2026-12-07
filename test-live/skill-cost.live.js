@@ -13,7 +13,7 @@ const results = await runScenarios([
     const roll = async dice => {
       await t.dice('Test Player 1', dice)
       t.markMessages()
-      await t.inPage('Test Player 1', ({ actorUuid, skillUuid }) => globalThis.liveTest.clickSheet(actorUuid, '.item[data-item-uuid="' + skillUuid + '"] .skill-name.rollable', { shiftKey: true }), { actorUuid: psychic.uuid, skillUuid: skill.uuid })
+      await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
       const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
       await t.rolled('Test Player 1')
       return card
@@ -42,7 +42,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', link.id, 'a.coc7-link', { shiftKey: true })
     // The player owns the base Live Shooter too, so the system asks which actor rolls
     const token = game.scenes.active.tokens.find(tk => tk.actorId === psychic.id)
-    await t.inPage('Test Player 1', uuid => globalThis.liveTest.pickActor(uuid), token.uuid)
+    await t.pickActor('Test Player 1', token.uuid)
     const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
     await t.rolled('Test Player 1')
     return { mp: game.actors.get(psychic.id).system.attribs.mp.value, spent: card.flags.CoC7.load.costsSpent?.length ?? 0 }
@@ -54,7 +54,7 @@ const results = await runScenarios([
     await skill.effects.getName('Drains magic points').update({ transfer: true })
     // Only the d100, 55, is drawn
     await t.dice('Test Player 1', [[10, 5], [10, 5]])
-    await t.inPage('Test Player 1', ({ actorUuid, skillUuid }) => globalThis.liveTest.clickSheet(actorUuid, '.item[data-item-uuid="' + skillUuid + '"] .skill-name.rollable', { shiftKey: true }), { actorUuid: psychic.uuid, skillUuid: skill.uuid })
+    await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
     const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
     await t.rolled('Test Player 1')
     return { mp: game.actors.get(psychic.id).system.attribs.mp.value, spent: card.flags.CoC7.load.costsSpent?.length ?? 0 }

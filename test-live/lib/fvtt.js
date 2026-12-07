@@ -19,21 +19,25 @@ export function fvtt (args, { timeout = 0 } = {}) {
 }
 
 /**
- * Run code in a server's world through fvtt js, logged in as the Keeper and the players given, and resolve to what it returned
+ * Run code in a server's world through fvtt js, logged in as the Keeper, unless noGm, and the players given, and resolve to what it returned
  * @param {string} code the body of an async function, as fvtt js takes it
  * @param {object} options
  * @param {string} options.server
  * @param {Array} options.players
  * @param {number} options.timeout seconds for each login and for the code
+ * @param {boolean} options.noGm log in no Keeper, the code run in the first player's page
  * @returns {Promise<*>}
  */
-export async function fvttJs (code, { server = 'test', players = [], timeout = 60 } = {}) {
+export async function fvttJs (code, { server = 'test', players = [], timeout = 60, noGm = false } = {}) {
   const folder = await mkdtemp(path.join(tmpdir(), 'coc7-live-'))
   const file = path.join(folder, 'code.js')
   await writeFile(file, code)
   const args = ['js', '--server', server, '-t', String(timeout), '-f', file]
   for (const player of players) {
     args.push('-p', player)
+  }
+  if (noGm) {
+    args.push('--no-gm')
   }
   const { code: status, stdout, stderr } = await fvtt(args)
   if (status !== 0) {
