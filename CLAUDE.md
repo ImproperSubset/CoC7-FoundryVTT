@@ -70,10 +70,10 @@ roll was made or asked of the Keeper; with no weapon there is no roll.
 
 The No ammunition weapon property, `noAmmo`, is the fork's own: a ranged attack
 with such a weapon spends no round, counts each shot's full rounds, so a hit
-deals its damage with none loaded, and is never out of ammunition, as the world
-setting "disregard ammo" does for every weapon. Such a weapon shows no round
-count and no reload button on the actor sheets' weapon rows, and its own sheet
-hides the magazine field.
+deals its damage with none loaded, and is never out of ammunition; the world
+setting "disregard ammo" shares only that last part, for every weapon. Such a
+weapon shows no round count and no reload button on the actor sheets' weapon
+rows, and its own sheet hides the magazine field.
 
 <!--
 (diary decision 2026-12-07: a saved property, not a weapon effect)

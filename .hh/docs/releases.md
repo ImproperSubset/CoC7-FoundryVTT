@@ -100,4 +100,6 @@ takes them in.
   pack folder, numbered after the copied one, is replayed over it when the world
   opens, so a changed pack's documents come back as they were. A pack the change
   touches has its folder in the runtime removed before the build, or replaced by
-  a copy of `binary-packs/<pack>` while the world is stopped.
+  a copy of `binary-packs/<pack>` while the world is stopped (diary decision
+  2026-12-07: a changed pack's runtime folder replaced before a development
+  build).
