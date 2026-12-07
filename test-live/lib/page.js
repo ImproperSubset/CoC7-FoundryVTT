@@ -196,7 +196,7 @@ export function installLiveTest () {
       const pages = ['Keeper', ...players]
       const inPage = (page, fn, ...args) => (page === 'Keeper' ? fn(...args) : asUser(page, fn, ...args))
       const results = {}
-      for (const [name, scenario, { drawing = false } = {}] of scenarios) {
+      for (const [name, scenario] of scenarios) {
         const result = { value: null, error: null, dice: [], errors: [], notes: {} }
         const made = { actors: [], combats: [], messages: new Set(game.messages.map(m => m.id)) }
         const release = async page => {
@@ -481,9 +481,6 @@ export function installLiveTest () {
         const startedFrom = new Set(made.messages)
         try {
           for (const page of pages) {
-            if (drawing) {
-              await inPage(page, () => canvas.app.ticker.start())
-            }
             if (!await inPage(page, () => globalThis.liveTest.diceAreReal())) {
               throw new Error('The scenario started with the dice of ' + page + ' replaced')
             }
@@ -499,26 +496,6 @@ export function installLiveTest () {
           ]).finally(() => clearTimeout(timer))
         } catch (err) {
           result.error = String(err?.stack ?? err)
-        }
-        // Each page's drawing stopped again and its canvas animations ended, whatever the scenario did. The ticker never starts itself again, as its autoStart is off, so a scenario that did not ask for drawing and ends with it running started it, and fails. A canvas animation advances only on the ticker, so one awaited with the drawing stopped never settles, and a scenario that hangs or fails is told which were left waiting
-        for (const page of pages) {
-          try {
-            const left = await inPage(page, async () => {
-              const { CanvasAnimation } = foundry.canvas.animation
-              const found = { running: canvas.app.ticker.started, waiting: Reflect.ownKeys(CanvasAnimation.animations).map(String) }
-              canvas.app.ticker.stop()
-              await CanvasAnimation.terminateAll()
-              return found
-            })
-            if (left.running && !drawing) {
-              result.error = (result.error ? result.error + '\n' : '') + 'The drawing was running in ' + page + ' when the scenario ended; a scenario that needs drawing gives { drawing: true }'
-            }
-            if (result.error && left.waiting.length && !drawing) {
-              result.error += '\nCanvas animations left waiting in ' + page + ', which advance only while drawing: ' + left.waiting.join(', ') + '; a scenario that waits on one gives { drawing: true }'
-            }
-          } catch (err) {
-            result.error = (result.error ? result.error + '\n' : '') + 'Stopping the drawing in ' + page + ': ' + String(err?.stack ?? err)
-          }
         }
         // Each page's dice put back and its notifications read, whatever the scenario did
         for (const page of pages) {
