@@ -157,6 +157,23 @@ export default class CoC7ActorCosts {
   }
 
   /**
+   * Costs a skill's own ActiveEffects set; a skill the actor does not have stands in with no system, and its costs are those of the skill its CoC ID finds in the world or the compendiums, as the roll rolls or adds that one (diary decision 2026-12-07: a skill rolled by CoC ID spends the cost of the skill it finds)
+   * @param {object} skill Skill Item, or a stand-in for one
+   * @returns {Promise<Array>} costs, each { modify, value }
+   */
+  static async ownSkillCosts (skill) {
+    if (typeof skill?.system !== 'undefined') {
+      return skill.system.skillCosts ?? []
+    }
+    const cocid = skill?.flags?.[FOLDER_ID]?.cocidFlag?.id
+    if (typeof cocid !== 'string' || cocid === '') {
+      return []
+    }
+    const found = await game[FOLDER_ID].cocid.fromCoCIDBest({ cocid })
+    return (found.length === 1 ? (found[0].system?.skillCosts ?? []) : [])
+  }
+
+  /**
    * Roll and spend the actor's talent costs and the skills' own costs for one d100 rolled against the skills
    * (diary decision 2026-12-05: skill costs set by a talent adjustment)
    * (diary decision 2026-12-05: which skill rolls spend a talent's cost)
@@ -171,9 +188,8 @@ export default class CoC7ActorCosts {
   static async spendForSkillCheck (actor, skills, costsSpent, { isPush = false } = {}) {
     const cocids = skills.map(doc => doc?.flags?.[FOLDER_ID]?.cocidFlag?.id).filter(cocid => typeof cocid === 'string' && cocid !== '')
     const costs = CoC7ActorCosts.skillCheckCosts(actor, cocids)
-    // A skill the actor does not have stands in with no system, and so no cost of its own
     for (const skill of skills.filter((doc, index) => skills.indexOf(doc) === index)) {
-      costs.push(...(skill?.system?.skillCosts ?? []))
+      costs.push(...(await CoC7ActorCosts.ownSkillCosts(skill)))
     }
     if (costs.length === 0) {
       return true

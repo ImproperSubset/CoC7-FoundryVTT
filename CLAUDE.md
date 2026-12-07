@@ -75,6 +75,10 @@ setting "disregard ammo" shares only that last part, for every weapon. Such a
 weapon shows no round count and no reload button on the actor sheets' weapon
 rows, and its own sheet hides the magazine field.
 
+<!--
+(diary decision 2026-12-07: a saved property, not a weapon effect)
+-->
+
 A skill's own Active Effects, with "apply to actor" unchecked, set a cost that
 each roll of the skill spends, as a weapon's own effects set its attack costs:
 an Override change of `system.skillCost.<key>`, `<key>` one of the costs the
@@ -82,25 +86,29 @@ spell cost picker lists, to a formula such as `1D6+4` for MP. A skill applies no
 other change of its own effects, so an effect meant for the actor never writes
 into the skill. The cost is spent, together with any talent's "Cost on Skill
 Check", on every d100 rolled against the skill where a talent's is, and on no
-weapon attack. An effect left with "apply to actor" ticked sets no cost, so the
-Keeper unticks it; the skill sheet has an Effects tab to add one.
+weapon attack. A skill rolled by its CoC ID that the actor does not have spends
+the cost of the skill that CoC ID finds in the world or the compendiums, the one
+the roll adds or rolls at its base. An effect left with "apply to actor" ticked
+sets no cost, so the Keeper unticks it; the skill sheet has an Effects tab to
+add one.
 
 <!--
 (diary decision 2026-12-07: skill costs set by the skill's own effects)
--->
-
-<!--
-(diary decision 2026-12-07: a saved property, not a weapon effect)
+(diary decision 2026-12-07: a skill rolled by CoC ID spends the cost of the
+skill it finds)
 -->
 
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
 with the fork's release beside upstream's packs, holds the fork's example items.
-Its Flame Pistol uses each of these features and is described in
-`.hh/docs/flame-pistol.md`; the copies already in the operator's worlds are left
-as they are.
+Its Flame Pistol uses each of the weapon features above and is described in
+`.hh/docs/flame-pistol.md`; its Psychometry, CoC ID `i.skill.psychometry`, is
+the example of a skill's own cost, an effect spending 1D6+4 magic points on each
+roll. The copies already in the operator's worlds are left as they are.
 
 <!--
 (diary decision 2026-12-06: an hh-items pack shipped with the fork's release)
+(diary decision 2026-12-07: Psychometry as the hh-items example of a skill's
+own cost)
 -->
 
 ## Branches

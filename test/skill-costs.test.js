@@ -158,10 +158,11 @@ async function clickCheckCard (t, message, action) {
 }
 
 /**
- * A combined card's saved message rolling Psychometry and Psychology together
+ * A combined card's saved message rolling the skills together
+ * @param {Array} keys each skill's roll key
  * @returns {object}
  */
-function combinedMessage () {
+function combinedMessage (keys = ['Item.psychometry', 'Item.psychology']) {
   return {
     id: 'message',
     flags: {
@@ -170,7 +171,7 @@ function combinedMessage () {
           as: 'CoC7ChatCombinedMessage',
           actorRolls: {
             'Actor/investigator': {
-              rolls: [{ type: 'skill', key: 'Item.psychometry', poolModifier: 0 }, { type: 'skill', key: 'Item.psychology', poolModifier: 0 }],
+              rolls: keys.map(key => ({ type: 'skill', key, poolModifier: 0 })),
               dicePool: CoC7DicePool.newPool({}).toObject()
             }
           },
@@ -182,6 +183,56 @@ function combinedMessage () {
       }
     }
   }
+}
+
+/**
+ * Roll the investigator's d100 on a combined card rolling the skills together
+ * @param {object} t
+ * @param {Array} keys each skill's roll key
+ * @returns {Function} gives the card as last saved
+ */
+async function rollCombined (t, keys) {
+  let updated
+  t.mock.method(CoC7ChatCombinedMessage.prototype, 'updateMessage', function () {
+    updated = this
+  })
+  t.mock.method(CoC7ChatCombinedMessage.prototype, 'getTemplateData', async () => ({ rollActors: {} }))
+  await CoC7ChatCombinedMessage._onClickEvent({ currentTarget: { dataset: { action: 'rollActor', actorUuid: 'Actor.investigator' } } }, combinedMessage(keys))
+  return () => updated
+}
+
+/**
+ * Roll a chase obstacle's skill check for the actor, the check being the option
+ * @param {object} t
+ * @param {object} actor
+ * @param {object} option the participant's list option the obstacle names, { name, type, key }
+ */
+async function rollChaseObstacle (t, actor, option) {
+  t.mock.method(CoC7ChatChaseObstacle.prototype, 'updateMessage', () => {})
+  documents['Item.chase'] = {
+    system: {
+      allParticipants: async () => ({
+        all: [{ uuid: 'participant', actor, listOptions: [option] }]
+      })
+    }
+  }
+  const load = { as: 'CoC7ChatChaseObstacle', chaseUuid: 'Item.chase', participantId: 'participant', obstacle: { checkName: option.name }, dicePool: CoC7DicePool.newPool({}).toObject() }
+  for (const key of ['breakOrNegotiateDefined', 'cardOpen', 'cardResolved', 'checkThreshold', 'closed', 'consumeBonusDice', 'failedConsequencesRolled', 'forward', 'locationId', 'hasBonusDice', 'ignoreArmor', 'movementActionArray', 'movePlayer', 'obstacleDamageRolled', 'obstacleDefined', 'obstacleDestroyed', 'playerActionDefined', 'reflectObstacleChanges', 'targetArmor', 'totalActionCost', 'totalCautiousApproach', 'totalObstacleDamage', 'tryToBreak', 'tryToNegotiate', 'weaponKey', 'weaponOtherDamage']) {
+    load[key] = (key === 'totalActionCost' ? 0 : false)
+  }
+  const classes = new Set()
+  const button = { dataset: { action: 'rollSkillCheck' }, classList: { contains: name => classes.has(name), add: name => classes.add(name), remove: name => classes.delete(name) } }
+  await CoC7ChatChaseObstacle._onClickEvent({ currentTarget: button }, { id: 'message', flags: { CoC7: { load } } })
+}
+
+/**
+ * Dreaming, a skill the investigator does not have, as the world or a compendium holds it with its own cost, which the CoC ID lookup finds
+ * @returns {object}
+ */
+function dreamingElsewhere () {
+  const dreaming = skillWithEffects({ cocid: 'i.skill.dreaming', name: 'Dreaming', effects: [ownEffect({ 'system.skillCost.mp': '1D6+4' })] })
+  game.CoC7 = { cocid: { fromCoCIDBest: async ({ cocid }) => (cocid === 'i.skill.dreaming' ? [dreaming] : []) } }
+  return dreaming
 }
 
 /**
@@ -308,41 +359,21 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
   on('a combined card spends the cost once for its d100, and again on a push', async (t) => {
     const actor = psychic({ pattern: 'i.skill.psych*', ...options, mp: 20 })
     const d100s = countD100s(t)
-    let updated
-    t.mock.method(CoC7ChatCombinedMessage.prototype, 'updateMessage', function () {
-      updated = this
-    })
-    t.mock.method(CoC7ChatCombinedMessage.prototype, 'getTemplateData', async () => ({ rollActors: {} }))
-    const message = combinedMessage()
-    await CoC7ChatCombinedMessage._onClickEvent({ currentTarget: { dataset: { action: 'rollActor', actorUuid: 'Actor.investigator' } } }, message)
+    const updated = await rollCombined(t, ['Item.psychometry', 'Item.psychology'])
     // One cost, matching both skills where it is the talent's, spends 9 once
     assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 11 }])
     assert.equal(d100s.roll.mock.callCount(), 1)
-    const rolled = (await updated.getChatData()).flags
+    const rolled = (await updated().getChatData()).flags
     await CoC7ChatCombinedMessage._onClickEvent({ currentTarget: { dataset: { action: 'push' } } }, { id: 'message', flags: rolled })
     assert.equal(changes(actor).update.length, 2)
     assert.equal(d100s.pushRoll.mock.callCount(), 1)
-    assert.deepEqual((await updated.getChatData()).flags.CoC7.load.actorRolls['Actor/investigator'].costsSpent, [MP_SPENT_9, { ...MP_SPENT_9, isPush: true }])
+    assert.deepEqual((await updated().getChatData()).flags.CoC7.load.actorRolls['Actor/investigator'].costsSpent, [MP_SPENT_9, { ...MP_SPENT_9, isPush: true }])
   })
 
   on('a chase obstacle\'s skill check spends before its d100', async (t) => {
     const actor = psychic({ ...options, mp: 10 })
     const d100s = countD100s(t)
-    t.mock.method(CoC7ChatChaseObstacle.prototype, 'updateMessage', () => {})
-    documents['Item.chase'] = {
-      system: {
-        allParticipants: async () => ({
-          all: [{ uuid: 'participant', actor, listOptions: [{ name: 'Psychometry', type: 'skill', key: 'psychometry' }] }]
-        })
-      }
-    }
-    const load = { as: 'CoC7ChatChaseObstacle', chaseUuid: 'Item.chase', participantId: 'participant', obstacle: { checkName: 'Psychometry' }, dicePool: CoC7DicePool.newPool({}).toObject() }
-    for (const key of ['breakOrNegotiateDefined', 'cardOpen', 'cardResolved', 'checkThreshold', 'closed', 'consumeBonusDice', 'failedConsequencesRolled', 'forward', 'locationId', 'hasBonusDice', 'ignoreArmor', 'movementActionArray', 'movePlayer', 'obstacleDamageRolled', 'obstacleDefined', 'obstacleDestroyed', 'playerActionDefined', 'reflectObstacleChanges', 'targetArmor', 'totalActionCost', 'totalCautiousApproach', 'totalObstacleDamage', 'tryToBreak', 'tryToNegotiate', 'weaponKey', 'weaponOtherDamage']) {
-      load[key] = (key === 'totalActionCost' ? 0 : false)
-    }
-    const classes = new Set()
-    const button = { dataset: { action: 'rollSkillCheck' }, classList: { contains: name => classes.has(name), add: name => classes.add(name), remove: name => classes.delete(name) } }
-    await CoC7ChatChaseObstacle._onClickEvent({ currentTarget: button }, { id: 'message', flags: { CoC7: { load } } })
+    await rollChaseObstacle(t, actor, { name: 'Psychometry', type: 'skill', key: 'psychometry' })
     assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 1 }])
     assert.equal(d100s.roll.mock.callCount(), 1)
   })
@@ -435,6 +466,39 @@ test('a skill\'s own cost and a matching talent\'s cost both spend on one d100',
   assert.deepEqual(TestRoll.formulas, ['1D6+4', '2'])
   assert.equal(d100s.roll.mock.callCount(), 1)
   assert.deepEqual((await savedCard(t, check)).flags.CoC7.load.costsSpent, [{ isPush: false, losses: [{ name: 'hint.mp', value: '-11 CoC7.Points' }], dice: ['<roll>hint.mp: 1D6+4 = 9</roll>'] }])
+})
+
+test('a combined card rolling the same skill twice spends its own cost once', async (t) => {
+  setRolls({ '1D6+4': 9 })
+  const actor = psychic({ costs: [], psychometryEffects: [ownEffect({ 'system.skillCost.mp': '1D6+4' })], mp: 20 })
+  countD100s(t)
+  await rollCombined(t, ['Item.psychometry', 'Item.psychometry'])
+  // 20 MP less 9 once
+  assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 11 }])
+  assert.deepEqual(TestRoll.formulas, ['1D6+4'])
+})
+
+test('a combined card rolling by CoC ID a skill the actor does not have spends the own cost of the skill it adds', async (t) => {
+  setRolls({ '1D6+4': 9 })
+  const actor = psychic({ costs: [], mp: 10 })
+  const dreaming = dreamingElsewhere()
+  actor.getItemOrAdd = async key => (key === 'i.skill.dreaming' ? dreaming : undefined)
+  const d100s = countD100s(t)
+  await rollCombined(t, ['i.skill.dreaming'])
+  // 10 MP less the 9 rolled
+  assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 1 }])
+  assert.equal(d100s.roll.mock.callCount(), 1)
+})
+
+test('a chase obstacle\'s check of a skill the actor does not have spends the own cost of the skill its CoC ID finds', async (t) => {
+  setRolls({ '1D6+4': 9 })
+  const actor = psychic({ costs: [], mp: 10 })
+  dreamingElsewhere()
+  const d100s = countD100s(t)
+  await rollChaseObstacle(t, actor, { name: 'Dreaming', type: 'cocid', key: 'i.skill.dreaming' })
+  // 10 MP less the 9 rolled
+  assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 1 }])
+  assert.equal(d100s.roll.mock.callCount(), 1)
 })
 
 test('a cancelled roll dialog spends nothing and rolls no d100', async (t) => {

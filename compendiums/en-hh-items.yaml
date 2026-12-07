@@ -63,3 +63,33 @@ effects:
             await wielder.dealDamage(roll.total, { ignoreArmor: true })
             // The fire is the system's Burn, its first burn the least 2D10 can roll
             await game.CoC7.requestBurnLuck({ actor: wielder, weapon: this.weapon, amount: 2 })
+---
+_id: hhPsychometry001
+name: Psychometry
+type: skill
+img: icons/svg/eye.svg
+system:
+  skillName: Psychometry
+  description:
+    value: '<p>A psychic gift: by handling an object or touching a place, the user glimpses the people and events bound up with it.</p><p>Every attempt drains the user, spending 1D6+4 magic points before the roll, as the effect Drains magic points says. A user short of magic points is offered the rest as hit points.</p>'
+  base: 0
+  properties:
+    rarity: true
+    push: true
+flags:
+  CoC7:
+    cocidFlag:
+      id: i.skill.psychometry
+      lang: en
+      priority: 0
+effects:
+  - _id: hhPsychometryMP1
+    name: Drains magic points
+    img: icons/svg/aura.svg
+    disabled: false
+    transfer: false
+    description: Each roll of the skill spends 1D6+4 magic points from its user.
+    changes:
+      - key: system.skillCost.mp
+        mode: 5
+        value: '1D6+4'

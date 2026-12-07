@@ -144,3 +144,13 @@ test('the Flame Pistol\'s fumble script does nothing on a hit or a check\'s resu
   assert.deepEqual(await runFumbleScript({ event: 'hit', attacker: {}, weapon: {} }), [])
   assert.deepEqual(await runFumbleScript({ event: 'check result', actor: {} }), [])
 })
+
+test('the hh-items Psychometry is a skill whose own effect, switched on and kept off its user, costs 1D6+4 MP a roll, under a CoC ID no system skill uses', () => {
+  const psychometry = compendium('en-hh-items').find(doc => doc.name === 'Psychometry')
+  assert.equal(psychometry.type, 'skill')
+  assert.equal(psychometry.flags.CoC7.cocidFlag.id, 'i.skill.psychometry')
+  assert.equal(compendium('en-skills').find(doc => doc.flags?.CoC7?.cocidFlag?.id === 'i.skill.psychometry'), undefined)
+  assert.deepEqual(psychometry.effects.map(e => [e.name, e.disabled, e.transfer]), [['Drains magic points', false, false]])
+  // Foundry 13's mode 5, Override, the only mode a skill's own cost takes
+  assert.deepEqual(psychometry.effects[0].changes, [{ key: 'system.skillCost.mp', mode: 5, value: '1D6+4' }])
+})
