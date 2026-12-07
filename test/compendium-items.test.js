@@ -58,6 +58,8 @@ test('the hh-items Flame Pistol has The Two-Headed Serpent\'s numbers, Impale an
   assert.equal(pistol.system.range.normal.damage, '1D10')
   assert.equal(pistol.system.range.normal.value, 15)
   assert.deepEqual(pistol.system.usesPerRound, { normal: '1', max: '3' })
+  // Loaded as the world copy is, 6 of 6, as CoC7 spends a round on every shot
+  assert.deepEqual([pistol.system.bullets, pistol.system.ammo], [6, 6])
   assert.deepEqual(pistol.system.properties, { rngd: true, impl: true, burn: true })
   const skill = compendium('en-skills').find(doc => doc.type === 'skill' && doc.flags?.CoC7?.cocidFlag?.id === pistol.system.skill.main.name)
   assert.equal(skill?.name, 'Firearms (Handgun)')
