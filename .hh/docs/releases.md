@@ -95,3 +95,11 @@ takes them in.
   build skips a pack only when it cannot open the pack's `LOCK` file, which on
   Linux it always can, so it copies the packs even into a world that has them
   open (diary decision 2026-11-16: builds only into a stopped world).
+- The development build copies a pack's files over the runtime's without
+  removing those it does not write. A log file Foundry left in the runtime's
+  pack folder, numbered after the copied one, is replayed over it when the world
+  opens, so a changed pack's documents come back as they were. A pack the change
+  touches has its folder in the runtime removed before the build, or replaced by
+  a copy of `binary-packs/<pack>` while the world is stopped (diary decision
+  2026-12-07: a changed pack's runtime folder replaced before a development
+  build).

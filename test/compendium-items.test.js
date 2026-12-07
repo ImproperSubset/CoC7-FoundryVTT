@@ -52,15 +52,15 @@ function flamePistol () {
   return compendium('en-hh-items').find(doc => doc.name === 'Flame Pistol')
 }
 
-test('the hh-items Flame Pistol has The Two-Headed Serpent\'s numbers, Impale and Burn, and a Handgun skill that exists', () => {
+test('the hh-items Flame Pistol has The Two-Headed Serpent\'s numbers, Impale, Burn and No ammunition, and a Handgun skill that exists', () => {
   const pistol = flamePistol()
   assert.equal(pistol.type, 'weapon')
   assert.equal(pistol.system.range.normal.damage, '1D10')
   assert.equal(pistol.system.range.normal.value, 15)
   assert.deepEqual(pistol.system.usesPerRound, { normal: '1', max: '3' })
-  // Loaded as the world copy is, 6 of 6, as CoC7 spends a round on every shot
-  assert.deepEqual([pistol.system.bullets, pistol.system.ammo], [6, 6])
-  assert.deepEqual(pistol.system.properties, { rngd: true, impl: true, burn: true })
+  // No magazine and no rounds: No ammunition spends none, so magic points are its only limit
+  assert.deepEqual([pistol.system.bullets, pistol.system.ammo], [null, 0])
+  assert.deepEqual(pistol.system.properties, { rngd: true, impl: true, burn: true, noAmmo: true })
   const skill = compendium('en-skills').find(doc => doc.type === 'skill' && doc.flags?.CoC7?.cocidFlag?.id === pistol.system.skill.main.name)
   assert.equal(skill?.name, 'Firearms (Handgun)')
 })

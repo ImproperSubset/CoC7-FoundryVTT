@@ -103,3 +103,19 @@ for (const [poolKeys, finalPoolModifier, difficulty] of [
     settings.pulpRuleProne = false
   })
 }
+
+for (const [noAmmo, outOfAmmo] of [
+  [false, true],
+  [true, false]
+]) {
+  test('a pistol with no rounds ' + (noAmmo ? 'and No ammunition is not' : 'is') + ' out of ammunition', async () => {
+    documents['Actor.attacker'] = undefined
+    const pistol = weapon(false)
+    pistol.system.ammo = 0
+    pistol.system.properties.noAmmo = noAmmo
+    documents['Item.weapon'] = pistol
+    const card = await CoC7ChatCombatRanged.loadFromMessage(savedRangedMessage({ targets: [{ uuid: '', poolKeys: [], poolModifier: 0 }] }))
+    const data = await card.getTemplateData()
+    assert.deepEqual({ outOfAmmo: data.outOfAmmo, noAmmo: data.noAmmo }, { outOfAmmo, noAmmo })
+  })
+}

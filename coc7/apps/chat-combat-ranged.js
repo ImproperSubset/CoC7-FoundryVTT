@@ -243,6 +243,8 @@ export default class CoC7ChatCombatRanged {
       transitBullets: 0
     }
     let bulletLeft = (item.system.ammo ?? 0) - this.#totalBulletsFired
+    // A weapon with No ammunition, or any weapon when the world disregards ammunition, is never short of rounds
+    const countsAmmo = (!item.system.properties.noAmmo && !game.settings.get(FOLDER_ID, 'disregardAmmo'))
     if (this.#fullAuto) {
       if (this.#shots.length > 0) {
         const previousShot = this.#shots[this.#shots.length - 1]
@@ -262,7 +264,7 @@ export default class CoC7ChatCombatRanged {
           }
           const distanceBetweenTokens = CoC7Utilities.distanceBetweenTokens(tokenLast, tokenThis)
           shot.transitBullets = Math.floor(distanceBetweenTokens.yards)
-          if (shot.transitBullets >= bulletLeft && !game.settings.get(FOLDER_ID, 'disregardAmmo')) {
+          if (shot.transitBullets >= bulletLeft && countsAmmo) {
             shot.transitBullets = bulletLeft
             bulletLeft = 0
           } else {
@@ -271,13 +273,13 @@ export default class CoC7ChatCombatRanged {
         }
       }
       shot.bulletsShot = Math.min(Math.max(CoC7ChatCombatRanged.minVolleySize, this.#volleySize), this.#volleyMax)
-      if (shot.bulletsShot >= bulletLeft && !game.settings.get(FOLDER_ID, 'disregardAmmo')) {
+      if (shot.bulletsShot >= bulletLeft && countsAmmo) {
         shot.bulletsShot = bulletLeft
         bulletLeft = 0
       }
     } else if (this.#burst) {
       shot.bulletsShot = (!isNaN(Number(item.system.usesPerRound.burst || 1)) ? Number(item.system.usesPerRound.burst || 1) : 1)
-      if (shot.bulletsShot >= bulletLeft && !game.settings.get(FOLDER_ID, 'disregardAmmo')) {
+      if (shot.bulletsShot >= bulletLeft && countsAmmo) {
         shot.bulletsShot = bulletLeft
         bulletLeft = 0
       }
@@ -308,7 +310,9 @@ export default class CoC7ChatCombatRanged {
         if (this.#shots[offset].dicePool.isRolledSuccess) {
           anyRolledSuccess = true
         }
-        await item.system.shootAmmunition(this.#shots[offset].bulletsShot + this.#shots[offset].transitBullets)
+        if (!item.system.properties.noAmmo) {
+          await item.system.shootAmmunition(this.#shots[offset].bulletsShot + this.#shots[offset].transitBullets)
+        }
         if (this.#shots[offset].dicePool.isMalfunction || this.#shots[offset].dicePool.isFumble) {
           this.#badConsequence = true
         }
@@ -327,8 +331,9 @@ export default class CoC7ChatCombatRanged {
           return false
         }
         const itemSkill = ((this.#burst || this.#fullAuto) ? item.system.skillAlternative : item.system.skillMain)
+        const bulletsShot = (this.#burst && !isNaN(Number(item.system.usesPerRound.burst || 1)) ? Number(item.system.usesPerRound.burst || 1) : 1)
         const shot = {
-          bulletsShot: Math.min(item.system.ammo || 0, (this.#burst && !isNaN(Number(item.system.usesPerRound.burst || 1)) ? Number(item.system.usesPerRound.burst || 1) : 1)),
+          bulletsShot: (item.system.properties.noAmmo ? bulletsShot : Math.min(item.system.ammo || 0, bulletsShot)),
           damage: activeTarget.damage,
           extremeRange: activeTarget.extremeRange,
           targetUuid: activeTarget.uuid,
@@ -356,7 +361,9 @@ export default class CoC7ChatCombatRanged {
         if (!this.#fullAuto && !this.#multipleShots) {
           this.#totalBulletsFired++
         }
-        await item.system.shootAmmunition(shot.bulletsShot)
+        if (!item.system.properties.noAmmo) {
+          await item.system.shootAmmunition(shot.bulletsShot)
+        }
         this.#shots.push(shot)
       }
     }
@@ -1042,7 +1049,8 @@ export default class CoC7ChatCombatRanged {
       }),
       maxShots: (this.#fullAuto ? '∞' : (isNaN(usesPerRoundMax) ? '1' : usesPerRoundMax)),
       multipleShots: this.#multipleShots,
-      outOfAmmo: (!game.settings.get(FOLDER_ID, 'disregardAmmo') && this.#totalBulletsFired >= item?.system.ammo),
+      noAmmo: item?.system.properties.noAmmo,
+      outOfAmmo: (!item?.system.properties.noAmmo && !game.settings.get(FOLDER_ID, 'disregardAmmo') && this.#totalBulletsFired >= item?.system.ammo),
       outOfShots: false,
       poolBonus: [],
       poolPenalty: [],

@@ -27,7 +27,7 @@
   {{/if}}
   {{#if weaponRolled}}
     <div class="coc7-tags">
-      <span class="tag">{{localize 'CoC7.BulletsFired'}}: {{totalBulletsFired}}</span>
+      {{#unless noAmmo}}<span class="tag">{{localize 'CoC7.BulletsFired'}}: {{totalBulletsFired}}</span>{{/unless}}
       {{#if singleShot}}<span class="tag">{{localize 'CoC7.rangeCombatCard.SingleShot'}}</span>{{/if}}
       {{#if multipleShots}}<span class="tag">{{localize 'CoC7.rangeCombatCard.MultipleShots'}}</span>{{/if}}
       {{#if burst}}<span class="tag">{{localize 'CoC7.rangeCombatCard.Burst'}}</span>{{/if}}
@@ -36,7 +36,7 @@
     </div>
   {{else}}
     <div class="coc7-tags">
-      <span class="tag">{{localize 'CoC7.BulletsFired'}}: {{totalBulletsFired}}/{{totalAmmo}}</span>
+      {{#unless noAmmo}}<span class="tag">{{localize 'CoC7.BulletsFired'}}: {{totalBulletsFired}}/{{totalAmmo}}</span>{{/unless}}
       <span class="tag">{{localize 'CoC7.Shots'}}: {{shotFired}}{{#unless fullAuto}}/{{maxShots}}{{/unless}}</span>
       {{#if fullAuto}}
         <span class="tag">{{localize 'CoC7.BurstSize'}}: <a class="{{#if (gt volleySize volleyMin)}}item-control{{else}}coc7-keep-width-hidden{{/if}}" data-action="volley-size-decrease"><i class="fa-regular fa-minus-circle"></i></a> {{volleySize}} <a class="{{#if (lt volleySize volleyMax)}}item-control{{else}}coc7-keep-width-hidden{{/if}}" data-action="volley-size-increase"><i class="fa-regular fa-plus-circle"></i></a></span>

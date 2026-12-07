@@ -154,3 +154,12 @@ copies = [
   { file = "coc7/models/actor/document-class.js", text = "sha256:66debce58adfb3efb6d2eee302a037610383b90211d73c188bf532a816d9d21e" },
   { file = "coc7/models/actor/document-class.js", text = "sha256:fe4a9fa135da2c562a87c4b5b6762c9aa18557aacf7805003306c0dc8ccc5a8f" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's weapon-row template structure in the investigator sheets; the fork's change only wraps the ammo lines in its No ammunition condition, and merging the templates would diverge from upstream's sheets"
+copies = [
+  { file = "static/templates/actors/investigator-v2/tabs/combat.hbs", text = "sha256:35d90f104da60eadf419883cd21d36d8032d9ff9991a6a66d7777a3f409b171e" },
+  { file = "static/templates/actors/investigator-v2/tabs/combat.hbs", text = "sha256:8ca175512fc0e47c8b3221f2e9d6154ae357eae130a2c881437dff013daecdbf" },
+  { file = "static/templates/actors/investigator-v3/tabs/combat.hbs", text = "sha256:273d90d758716b2ff367ef51c29c3d63bc237e3c8e75f55ee9b36ac4a75ebacd" },
+]

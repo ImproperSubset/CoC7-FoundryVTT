@@ -130,12 +130,14 @@
             <div class="item-damage">{{weapon.system.range.normal.damage}}</div>
             <div class="item-controls properties-list">
               {{#if weapon.system.properties.rngd}}
+                {{#unless weapon.system.properties.noAmmo}}
                 <div class="ammo">
                   <div class="property">{{weapon.system.ammo}}</div>
                 </div>
                 <div class="control">
                   <a class="reload-weapon" data-tooltip="CoC7.Reload"><i class="game-icon game-icon-chaingun fa-fw"></i></a>
                 </div>
+                {{/unless}}
               {{else}}
                 {{#if weapon.system.properties.addb}}<span class="tag">{{localize 'CoC7.WeaponAddDb'}}</span>{{/if}}
                 {{#if weapon.system.properties.ahdb}}<span class="tag">{{localize 'CoC7.WeaponAddHalfDb'}}</span>{{/if}}
