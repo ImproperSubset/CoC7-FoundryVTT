@@ -7,65 +7,6 @@ import CoC7ChatCombatRanged from '../coc7/apps/chat-combat-ranged.js'
 import CoC7DicePool from '../coc7/apps/dice-pool.js'
 
 /**
- * Is the value an object Foundry's merge walks into
- * @param {*} value
- * @returns {boolean}
- */
-function isObject (value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/**
- * Merge an object of dotted keys into the original as Foundry's mergeObject does: a key the original has as its own property is merged into, any other is inserted by assignment
- * @param {object} original
- * @param {object} other
- * @returns {object}
- */
-function mergeObject (original, other) {
-  const expanded = {}
-  for (const [key, value] of Object.entries(other)) {
-    const keys = key.split('.')
-    const last = keys.pop()
-    keys.reduce((c, k) => (c[k] ??= {}), expanded)[last] = value
-  }
-  for (const [key, value] of Object.entries(expanded)) {
-    if (Object.hasOwn(original, key) && isObject(original[key]) && isObject(value)) {
-      mergeObject(original[key], value)
-    } else {
-      original[key] = (isObject(value) ? mergeObject({}, value) : value)
-    }
-  }
-  return original
-}
-
-/**
- * Apply an Override or Add change to a key with no schema field as Foundry 13 and 14 do: the value cast by the type of the current value, Add then adding it to the current value, which appends to text, and the result merged into the target
- * @param {object} target
- * @param {object} change
- * @returns {object}
- */
-function applyChange (target, change) {
-  const add = (change.mode === 2 || change.type === 'add')
-  if (!add && change.mode !== 5 && change.type !== 'override') {
-    throw new Error('Test stub applies only Override and Add changes')
-  }
-  const current = change.key.split('.').reduce((c, k) => c?.[k], target) ?? null
-  const delta = (typeof current === 'string' ? String(change.value) : change.value)
-  const changed = { [change.key]: (add && current !== null ? current + delta : delta) }
-  mergeObject(target, changed)
-  return changed
-}
-
-// Foundry 13 applies a change through the effect, Foundry 14 through the class
-ActiveEffect.prototype.apply = function (target, change) {
-  return applyChange(target, change)
-}
-ActiveEffect.prototype.shouldApplyChange = function (change, { phase }) {
-  return change.phase === phase
-}
-ActiveEffect.applyChange = applyChange
-
-/**
  * A weapon whose own effect overrides its attack costs
  * @param {object} options
  * @param {boolean} options.rngd
@@ -105,10 +46,10 @@ export function costlyWeapon ({ rngd = true, costs = { mp: '1' }, disabled = fal
  * An attacker with the skill a melee card rolls, which costs are spent from
  * @param {object} options investigator options
  * @param {string} uuid
+ * @param {object} skill the skill a melee card rolls, its id skill
  * @returns {object}
  */
-export function attacker (options = {}, uuid = 'Actor.attacker') {
-  const skill = { id: 'skill', name: 'Fighting (Brawl)', system: { value: 50 } }
+export function attacker (options = {}, uuid = 'Actor.attacker', skill = { id: 'skill', name: 'Fighting (Brawl)', system: { value: 50 } }) {
   const actor = investigator({ ...options, items: Object.assign([skill], { get: id => (id === 'skill' ? skill : undefined) }) })
   actor.uuid = uuid
   actor.getRollData = () => ({})

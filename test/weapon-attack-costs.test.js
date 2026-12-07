@@ -1,8 +1,9 @@
 import { settings } from './foundry-stubs.js'
 // The spell cost picker a prepared weapon reads, set up before the combat cards set up their chat messages
-import { changes, setRolls, TestDialog, TestRoll } from './actor-costs.js'
+import { changes, EMPTY_COSTS, setRolls, TestDialog, TestRoll } from './actor-costs.js'
 import { attacker, clickRoll, costlyWeapon, countRolls, rollRanged, savedShot } from './attack-rolls.js'
 import { savedMeleeMessage, savedRangedMessage } from './combat-cards.js'
+import { skillWithEffects } from './item-effects.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatMelee from '../coc7/apps/chat-combat-melee.js'
@@ -14,7 +15,6 @@ settings.xpEnabled = false
 game.user = { id: 'user', isGM: false }
 game.modules = { get: () => undefined }
 
-const EMPTY_COSTS = { str: '', con: '', siz: '', dex: '', app: '', int: '', pow: '', edu: '', hp: '', mp: '', lck: '', san: '' }
 const MP_SPENT_1 = { isPush: false, losses: [{ name: 'hint.mp', value: '-1 CoC7.Points' }], dice: [] }
 
 /**
@@ -206,6 +206,16 @@ for (const generation of [13, 14]) {
     assert.deepEqual(changes(actor).update, [{ 'system.attribs.mp.value': 9 }])
     assert.equal(rolls.d100s.mock.callCount(), 1)
     assert.deepEqual(await costsSpent(card), [MP_SPENT_1])
+  })
+
+  on('a melee attack spends nothing of its skill\'s own cost', async (t) => {
+    const skill = skillWithEffects({ cocid: 'i.skill.fighting-brawl', name: 'Fighting (Brawl)', effects: [{ name: 'Draws on the fighter', changes: [{ key: 'system.skillCost.mp', mode: 5, type: 'override', value: '1D6' }] }], system: { value: 50 } })
+    skill.id = 'skill'
+    const actor = attacker({ mp: 10 }, 'Actor.attacker', skill)
+    attacker({}, 'Actor.target')
+    const rolls = countRolls(t, costlyWeapon({ rngd: false, costs: {} }))
+    const card = await clickRoll(t, CoC7ChatCombatMelee, savedMeleeMessage({ finalPoolModifier: 0, itemUuid: 'Item.weapon' }), { action: 'attackerRoll', skill: 'skill' })
+    await assertRolledFree(actor, rolls, card)
   })
 
   on('cancelling the Hit Points offer on a melee attack rolls no d100 and leaves the card', async (t) => {

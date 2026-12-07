@@ -1,4 +1,5 @@
 import { FOLDER_ID, FIGHTING_NAMES } from '../../constants.js'
+import CoC7ModelsItemEffectCosts from './effect-costs.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7Utilities from '../../apps/utilities.js'
 import deprecated from '../../deprecated.js'
@@ -220,6 +221,22 @@ export default class CoC7ModelsItemSkillSystem extends CoC7ModelsItemGlobalSyste
       until: 15
     })
     return this.parent.name
+  }
+
+  /**
+   * @inheritdoc
+   */
+  prepareBaseData () {
+    super.prepareBaseData()
+    this.skillCost = CoC7ModelsItemEffectCosts.empty()
+  }
+
+  /**
+   * Costs the skill's own ActiveEffects set for each roll of the skill, those left empty skipped
+   * @returns {Array} costs, each { modify, value }
+   */
+  get skillCosts () {
+    return CoC7ModelsItemEffectCosts.set(this.skillCost)
   }
 
   /**

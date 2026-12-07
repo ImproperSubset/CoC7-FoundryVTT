@@ -75,6 +75,20 @@ setting "disregard ammo" shares only that last part, for every weapon. Such a
 weapon shows no round count and no reload button on the actor sheets' weapon
 rows, and its own sheet hides the magazine field.
 
+A skill's own Active Effects, with "apply to actor" unchecked, set a cost that
+each roll of the skill spends, as a weapon's own effects set its attack costs:
+an Override change of `system.skillCost.<key>`, `<key>` one of the costs the
+spell cost picker lists, to a formula such as `1D6+4` for MP. A skill applies no
+other change of its own effects, so an effect meant for the actor never writes
+into the skill. The cost is spent, together with any talent's "Cost on Skill
+Check", on every d100 rolled against the skill where a talent's is, and on no
+weapon attack. An effect left with "apply to actor" ticked sets no cost, so the
+Keeper unticks it; the skill sheet has an Effects tab to add one.
+
+<!--
+(diary decision 2026-12-07: skill costs set by the skill's own effects)
+-->
+
 <!--
 (diary decision 2026-12-07: a saved property, not a weapon effect)
 -->

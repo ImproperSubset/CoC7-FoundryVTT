@@ -625,8 +625,8 @@ export default class CoC7ModelsItemDocumentClass extends Item {
    */
   prepareEmbeddedDocuments () {
     super.prepareEmbeddedDocuments()
-    // A weapon's effects not applied to the actor change the weapon itself, such as a penalty die for its attacks; other item types are left as upstream's (diary decision 2026-11-23: a weapon's own Active Effects)
-    if (this.type === 'weapon') {
+    // A weapon's effects not applied to the actor change the weapon itself, such as a penalty die for its attacks, and a skill's set only its cost; other item types are left as upstream's (diary decision 2026-11-23: a weapon's own Active Effects) (diary decision 2026-12-07: skill costs set by the skill's own effects)
+    if (this.type === 'weapon' || this.type === 'skill') {
       this.applyActiveEffects()
     }
   }
@@ -665,8 +665,13 @@ export default class CoC7ModelsItemDocumentClass extends Item {
       if (!change.key) {
         continue
       }
-      // An attack cost is text, which any mode but Override would append to rather than add to, so only Override sets one (diary decision 2026-12-05: weapon costs set by weapon effects)
-      if (change.key.startsWith('system.attackCost.') && (game.release.generation < 14 ? change.mode !== CONST.ACTIVE_EFFECT_MODES.OVERRIDE : change.type !== 'override')) {
+      // A cost is text, which any mode but Override would append to rather than add to, so only Override sets one (diary decision 2026-12-05: weapon costs set by weapon effects)
+      const isOverride = (game.release.generation < 14 ? change.mode === CONST.ACTIVE_EFFECT_MODES.OVERRIDE : change.type === 'override')
+      if (change.key.startsWith('system.attackCost.') && !isOverride) {
+        continue
+      }
+      // A skill's own effects set nothing but its cost, so an existing one meant for the actor writes nothing into the skill (diary decision 2026-12-07: skill costs set by the skill's own effects)
+      if (this.type === 'skill' && (!change.key.startsWith('system.skillCost.') || !isOverride)) {
         continue
       }
       const bonusDice = this.system.bonusDice

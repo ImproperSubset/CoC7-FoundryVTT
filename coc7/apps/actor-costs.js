@@ -157,9 +157,10 @@ export default class CoC7ActorCosts {
   }
 
   /**
-   * Roll and spend the actor's talent costs for one d100 rolled against the skills
+   * Roll and spend the actor's talent costs and the skills' own costs for one d100 rolled against the skills
    * (diary decision 2026-12-05: skill costs set by a talent adjustment)
    * (diary decision 2026-12-05: which skill rolls spend a talent's cost)
+   * (diary decision 2026-12-07: skill costs set by the skill's own effects)
    * @param {Document} actor
    * @param {Array} skills Skill Items the d100 is rolled against
    * @param {Array} costsSpent The card's record of what was spent, added to when something is
@@ -170,14 +171,18 @@ export default class CoC7ActorCosts {
   static async spendForSkillCheck (actor, skills, costsSpent, { isPush = false } = {}) {
     const cocids = skills.map(doc => doc?.flags?.[FOLDER_ID]?.cocidFlag?.id).filter(cocid => typeof cocid === 'string' && cocid !== '')
     const costs = CoC7ActorCosts.skillCheckCosts(actor, cocids)
+    // A skill the actor does not have stands in with no system, and so no cost of its own
+    for (const skill of skills.filter((doc, index) => skills.indexOf(doc) === index)) {
+      costs.push(...(skill?.system?.skillCosts ?? []))
+    }
     if (costs.length === 0) {
       return true
     }
     if (!actor.canUserModify(game.user, 'update')) {
-      ui.notifications.warn('CoC7.Talent.CostOnSkillCheckOwnerMustRoll', { localize: true })
+      ui.notifications.warn('CoC7.SkillCheckCostOwnerMustRoll', { localize: true })
       return false
     }
-    return await CoC7ActorCosts.rollAndSpend(actor, costs, skills.map(doc => doc.name).join(', '), costsSpent, { isPush })
+    return await CoC7ActorCosts.rollAndSpend(actor, costs, skills.map(doc => doc.name).join(', '), costsSpent, { isPush, rollData: actor.getRollData() })
   }
 
   /**

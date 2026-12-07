@@ -127,6 +127,9 @@ function fieldList (names) {
   }
 }
 
+// The costs an item's own effects set before any effect sets one, one for each cost the spell cost picker lists
+export const EMPTY_COSTS = { str: '', con: '', siz: '', dex: '', app: '', int: '', pow: '', edu: '', hp: '', mp: '', lck: '', san: '' }
+
 globalThis.Roll = TestRoll
 foundry.applications.api.DialogV2 = TestDialog
 CONFIG.Actor = {

@@ -1,6 +1,7 @@
 // cSpell:words dbrl brst slnt
 import { FOLDER_ID, ERAS } from '../../constants.js'
 import CoC7Burn from '../../apps/burn.js'
+import CoC7ModelsItemEffectCosts from './effect-costs.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7SystemSocket from '../../apps/system-socket.js'
 import CoC7WeaponEffectScripts from '../../apps/weapon-effect-scripts.js'
@@ -261,8 +262,7 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
     super.prepareBaseData()
     this.bonusDice = 0
     this.#bonusDiceEffects = []
-    // Never saved, set by the weapon's own ActiveEffects; an own property each, as Foundry merges a change into an own property and assigns over any other (diary decision 2026-12-05: weapon costs set by weapon effects)
-    this.attackCost = CONFIG.Item.dataModels.spell.availableCosts().reduce((c, e) => { c[e.value] = ''; return c }, {})
+    this.attackCost = CoC7ModelsItemEffectCosts.empty()
   }
 
   /**
@@ -270,7 +270,7 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
    * @returns {Array} costs, each { modify, value }
    */
   get attackCosts () {
-    return Object.keys(this.attackCost ?? {}).filter(k => (this.attackCost[k] ?? '').toString().trim() !== '').map(k => ({ modify: k, value: this.attackCost[k] }))
+    return CoC7ModelsItemEffectCosts.set(this.attackCost)
   }
 
   /**

@@ -163,3 +163,26 @@ copies = [
   { file = "static/templates/actors/investigator-v2/tabs/combat.hbs", text = "sha256:8ca175512fc0e47c8b3221f2e9d6154ae357eae130a2c881437dff013daecdbf" },
   { file = "static/templates/actors/investigator-v3/tabs/combat.hbs", text = "sha256:273d90d758716b2ff367ef51c29c3d63bc237e3c8e75f55ee9b36ac4a75ebacd" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's item sheet pattern for the Effects tab, which armor, status, talent, vehicle and item-sheet-v2 each repeat, now in the skill sheet as in the weapon sheet; factoring the skill sheet's copy away from it would conflict at every merge"
+copies = [
+  { file = "coc7/models/actor/vehicle-sheet-v2.js", text = "sha256:d9596b34c0937f42c1c84c14ebb36184bc74a1f229439ffd8e55eae669ea5821" },
+  { file = "coc7/models/item/armor-sheet.js", text = "sha256:737c622e5e2e87dc5a88d5586cffc5970495d133fb42223ffacce69bcd142577" },
+  { file = "coc7/models/item/skill-sheet.js", text = "sha256:f72b531ddc871e2796aeb3a2a631f31efda66a4246b96af63286c966642218a8" },
+  { file = "coc7/models/item/status-sheet.js", text = "sha256:1d0169ff75cf6223e2f5badec5dbbbead3dc12d1a4dac7dd3309e9d05aa9bad2" },
+  { file = "coc7/models/item/weapon-sheet.js", text = "sha256:7ba0cb9bca5f70f90f82f2b0d7c96dfdfb9a3bca40ce211b7e165c17e290af6e" },
+  { file = "coc7/models/item/weapon-sheet.js", text = "sha256:8970e60b1d7eed8d22a5cfe1d687fcb5c5b8a15cdb9af64ad85190cc645b4588" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's item sheet pattern for the Effects tab's context, which armor, vehicle and item-sheet-v2 each repeat, now in the skill sheet as in the weapon sheet; factoring the skill sheet's copy away from it would conflict at every merge"
+copies = [
+  { file = "coc7/models/actor/vehicle-sheet-v2.js", text = "sha256:3411bf6b6e6fa74ffa4e1029378334e752c93c3a38d4e5ca27f27c968bbf3f00" },
+  { file = "coc7/models/item/armor-sheet.js", text = "sha256:a72f8d1f758e293ab15c92c5a46ebffd285888966e4800cfb41b09e358b06c08" },
+  { file = "coc7/models/item/item-sheet-v2.js", text = "sha256:892a653f1ac6cfbbd42f835ae8aa8272c907e658d3258c369f9018ff8c10942e" },
+  { file = "coc7/models/item/skill-sheet.js", text = "sha256:1386a9c2369bd909be690bc33be461411b1ce57ac76a212fc9159553a321ab6e" },
+  { file = "coc7/models/item/weapon-sheet.js", text = "sha256:9533c506433ab0da5053b881ccd9724364c2122db7165cc88e5f64ee49371c7b" },
+]
