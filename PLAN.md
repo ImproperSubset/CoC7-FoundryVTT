@@ -1,21 +1,97 @@
 # Plan
 
-- **Integration tests as a player**: Write live tests that run every rule of the
-  fork's features through a test player's client against the local runtime,
-  taking each rule from where `CLAUDE.md` and the `.hh/docs/` files it names
-  state it: among them a talent's skill cost and a weapon's attack cost spent
-  when the player rolls, the roll refused where the player cannot update the
-  actor, Luck development applied at most once per card, each Burn rule in
-  `.hh/docs/flame-pistol.md`, each fumble case in `CLAUDE.md`, and the
-  `hh-items` Flame Pistol's penalty die, magic point and explosion. A rule added
-  to those docs gets its live test in the round that adds it. They are a class
-  of their own, in a folder such as `test-live/`, run by an npm script of their
-  own through `fvtt js`; they are not a commit check, since they need the local
-  runtime running a build of the branch, and they run at the test-server step
-  before a release and in any round that changes a feature they cover.
-  `CLAUDE.md`'s definition of the tests takes in their folder.
+## Waiting
+
+- **Live test harness, Burn and the Flame Pistol**: Trigger: `fvtt list` shows a
+  test server on Foundry 14.369 beside the dev server, and `fvtt js`, pointed at
+  it, joins its test world as the Keeper with two test players. The fork asks
+  foundry-dev, the operator's project that provides `fvtt`, for that server in
+  an issue.
+
+  Build the harness the fork's live tests run on, and the first tests on it. The
+  live tests run every rule of the fork's features through a test player's
+  client in real Foundry, taking each rule from where `CLAUDE.md` and the
+  `.hh/docs/` files it names state it. A rule added to those docs gets its live
+  test in the round that adds it. They are not a commit check: they run at the
+  test-server step before a release and in any round that changes a feature they
+  cover.
+
+  - **The two servers.** The test server is the sessions' alone, and nothing of
+    the operator's is in its world. The dev server, today's 14.369 runtime with
+    the `coc7e` world, is where work is shown to the operator, and no live test
+    touches it. Only one runs at a time, on the one licence: a run starts the
+    test server, which stops the dev server, and is refused while a user is
+    connected to the dev server.
+
+  - **The run builds what it tests.** `npm run test-live` stops the test server,
+    builds the branch into the test server's data folder, never the dev
+    server's, starts it, and then runs the tests, so a run cannot pass on an old
+    build. A session runs it outside the sandbox, since only a bare `fvtt`
+    command is let out of it.
+
+  - **The runner.** The tests are `node:test` files, `test-live/*.live.js`, run
+    one file at a time. Each file makes one `fvtt js` call, which logs in the
+    Keeper and only the players its scenarios need, runs every scenario of the
+    file in the page, and returns what each one saw as JSON; Node asserts each
+    scenario as a test of its own. The file for a world without Effect Macro
+    alone makes more than one call, since a module switched off takes a reload
+    of the page, which ends a call. In the page a small shared helper runs each
+    scenario under a time limit and records a failure without stopping the
+    scenarios after it. Where that helper would need more than this, such as
+    nested groups, hooks or filters, the work stops and the operator is asked:
+    Mocha's own browser build is the candidate, and no framework is written
+    here.
+
+  - **The player acts.** The step a rule is about is made in the test player's
+    page, through `asUser`, by the same sheet control or card button a person
+    clicks. The Keeper's page does only what a Keeper does, such as inflicting
+    damage or starting the next turn, and reads the result with `waitFor`.
+
+  - **Fixed dice.** A scenario fixes the dice in the page that rolls, through
+    `CONFIG.Dice.randomUniform`, so each expected number is worked out by hand
+    from the base files, and none is read from the code's own output.
+
+  - **The world is rebuilt at each run.** Before its first file, a run deletes
+    every actor, item, chat message, combat and scene in the test world, loads
+    the base files, and sets the world settings the tests rely on, so the world
+    is the same whatever the last run left. A scenario that changes a setting,
+    or switches a module off, puts it back.
+
+  - **The base files.** The test actors, their items and one scene are Foundry
+    exports in `test-live/fixtures/`, each with its `_stats` kept. They are
+    loaded through Foundry's own import, `fromImport`, and then created with
+    their ids kept, so a file written under an older Foundry is migrated as
+    Foundry migrates any import. They are made on the dev server: an actor is
+    built there once, and a script in the fork exports it through `fvtt js` into
+    the folder; a changed fixture is changed there and exported again. The Flame
+    Pistol and Psychometry are no base files: a scenario gives them to an actor
+    from the `hh-items` pack as the run built it.
+
+  - **What a run refuses.** It stops before the wipe and before any test unless
+    the server it reached is the test server and its world the test world, and
+    the Keeper login it uses is the active Gamemaster with no one else
+    connected. A failed build, or a server that does not start, stops it too.
+
+  - **What is not tested live.** The rules for no Keeper connected stay with the
+    unit tests until `fvtt js` can make a call that logs no Keeper in, and the
+    harness names each of them where its file would test it. Foundry 13 is not
+    covered. The rule for a world without Effect Macro is tested, in a file run
+    last that switches the module off and on again.
+
+  - **This task's tests.** Every rule of `.hh/docs/flame-pistol.md`, Burn's and
+    the pack's Flame Pistol's, and of `CLAUDE.md`'s paragraph on Burn,
+    `setAlight` and `requestBurnLuck` included.
+
+  - **Records.** `CLAUDE.md`'s definition of the tests takes in `test-live/`;
+    `.hh/docs/releases.md` names the run at its test-server step and how a base
+    file is made; ESLint covers the folder.
+
+  - **Checked by** `npm run test-live` passing on the test server, by its own
+    exit status, and, for each test file, one of its rules broken in a build
+    that is not committed and its test shown to fail.
 
   - CC_PLAN_DECISION: every rule of the fork's features tested live
+
     - Operator's words: "Will we have integration tests that cover all the
       identified failure situations?"; "Why wouldn't we test all the basic
       interactions?"; "yes", to the wording.
@@ -27,7 +103,9 @@
       in real Foundry, after a Foundry update or an upstream merge, while every
       unit test passes; and the live tests run only before a release.
     - Rejected: the Foundry-only cases, by the operator's word.
+
   - CC_PLAN_DECISION: live tests run before a release, not at each commit
+
     - Operator's words: "Ones that are only run as part of release testing
       instead of on every commit?"; "I do not want to use Quench"
     - Options considered: live scripts through `fvtt js`; Quench, Foundry's
@@ -39,7 +117,77 @@
     - Rejected: Quench, by the operator's word; a commit check, because it would
       need the local runtime running a build of the branch at every commit.
 
+  - CC_PLAN_DECISION: a test server apart from the dev server
+
+    - Operator's words: "We should probably have a test server and a dev server.
+      The test server is controlled entirely by you and the dev server is where
+      you show me things for evaluation. That way we don't collide."; "We should
+      just coordinate use of the license. We can shut down the dev server when
+      you need the test server."
+    - Options considered: the live tests in the `coc7e` world the operator also
+      uses, each test removing what it made and the run refused while the
+      operator is connected; a second server on 14.369 for the tests alone; the
+      installed 14.358 runtime as the test server.
+    - Chosen: a second server on 14.369, one of the two running at a time,
+      because a run can then wipe its world and build into it without waiting
+      for the operator or leaving anything in a world the operator looks at.
+    - Rejected: the shared world, by the operator's word; 14.358, because the
+      tests would run on a Foundry version no game uses.
+
+  - CC_PLAN_DECISION: the test world rebuilt from exported files at each run
+
+    - Operator's words: "We could maybe restore state by doing imports from JSON
+      files."; "I think it's optimistic that you could not use Foundry's import.
+      I think you'd want to test that."; "You still need to be able to put the
+      world back. And you still need some way to create those base files."; "Go
+      ahead and update the plan."
+    - Options considered: each test making its own marked actors and deleting
+      them; a command of `fvtt`'s that copies the world's files back; a wipe,
+      then base files loaded by a plain create; a wipe, then base files loaded
+      through Foundry's `fromImport`.
+    - Chosen: the wipe and `fromImport`, because Foundry's code says a document
+      from an older core version must come in through it to be migrated, a wipe
+      needs no restart and nothing from `fvtt`, and the base files are tracked
+      where a review can read a test's starting numbers.
+    - Rejected: marked actors, which a crashed run leaves behind; the file copy,
+      as more to ask of `fvtt` for no gain; the plain create, which skips the
+      migration.
+
+  - CC_PLAN_DECISION: one fvtt js call for each live test file
+
+    - Operator's words: "Is there any way to improve the speed?"; "Does Quench
+      help here? Can it be controlled without me logging in and pressing a
+      button?"; "Should we consider writing something Quench-like but better?";
+      "Go ahead and update the plan."
+    - Options considered: one call for each test; one call for each file, its
+      scenarios run by a small helper in the page; Quench as the runner in the
+      page, started through `fvtt js`; a runner of the fork's own.
+    - Chosen: one call for each file, because nearly all of a call's time is its
+      logins, which run one after another, and `node:test` already runs and
+      reports the tests.
+    - Rejected: one call for each test, as too slow; Quench, which the operator
+      had ruled out, declares itself verified for Foundry 13 only, and puts a
+      module in the world under test; a runner of the fork's own, since
+      `fvtt js` and `node:test` already do all but the loop in the page.
+
+- **Live tests of weapon events and costs**: Trigger: the pull request of **Live
+  test harness, Burn and the Flame Pistol** is merged. On that harness, a live
+  test for each rule `CLAUDE.md` states that the first task left: a hit's
+  scripts and the `weaponHitCoC7` hook, each fumble case and `weaponFumbleCoC7`,
+  a check link's callback and the client that runs it, a skill's own cost, a
+  talent's skill cost and the rolls that spend them, a weapon's attack cost, No
+  ammunition, and `developLuck` applied at most once for each card. New base
+  files are made as that task says. Checked as that task is.
+
 ## Later
+
+- **Live tests of the older features**: `CLAUDE.md` and the `.hh/docs/` files
+  state the rules of the fork's recent features only. The Keeper's hold on
+  combat cards, prone, maneuvers, the Luck push, initiative, the spell header
+  and the roll refused where the player cannot update the actor have unit tests
+  and no passage there, so the two tasks above do not reach them. Question: do
+  the live tests cover every feature the fork's unit tests cover, the rules read
+  from those tests where no doc states them, or only what the docs state?
 
 - **Review the existing docs**: read the project's existing docs against the
   principles, as a whole set: `CLAUDE.md`, the project's own rules and the
