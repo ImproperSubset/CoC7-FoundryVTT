@@ -80,3 +80,14 @@
   yet built; a passage that belongs where it loads instead; the same thing said
   twice; one of the project's own rules `CLAUDE.md` does not name; and a line
   carrying a decision without its citation.
+
+- **Deletions on Foundry 14.369**: do updates with `-=` keys, and with
+  `foundry.data.operators.ForcedDeletion` values, delete on Foundry 14.369, and
+  if not, which of the system's own deletions fail, such as those in
+  `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`? Seen while
+  restoring the local runtime's `coc7e` world after the Burn Luck live check: an
+  actor update with the keys `ownership.-=<user id>` and
+  `flags.CoC7.-=burnResults`, the same keys nested, and a token's `delta.update`
+  with `system.-=attribs`, `system.-=conditions` and `flags.-=CoC7`, each set to
+  null, left every key in place, as did the same keys given ForcedDeletion
+  values. Foundry's release notes and a test in the runtime settle it.

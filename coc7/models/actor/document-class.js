@@ -2627,7 +2627,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
-   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept)
+   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept) (diary decision 2026-12-06: preventStandby passed on through the check callback helper)
    * @param {object} config roll request
    * @param {object} options
    * @param {string} options.callbackUuid
