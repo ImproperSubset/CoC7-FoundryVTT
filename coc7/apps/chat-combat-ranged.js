@@ -778,6 +778,10 @@ export default class CoC7ChatCombatRanged {
           if (check) {
             if (await check.rollCard()) {
               await check.updateMessage()
+              // Once for the card however many shots fumbled, the card saved before the weapon's scripts run
+              if (check.#shots.some(shot => shot.dicePool.isFumble)) {
+                await CoC7WeaponEffectScripts.fumble({ attacker: await check.attacker, weapon: await check.item })
+              }
             }
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })

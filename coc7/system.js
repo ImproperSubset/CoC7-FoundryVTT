@@ -49,6 +49,7 @@ import CoC7RenderSettings from './hooks/render-settings.js'
 import CoC7RenderSettingsConfig from './hooks/render-settings-config.js'
 import CoC7Setup from './hooks/setup.js'
 import CoC7UpdateItem from './hooks/update-item.js'
+import CoC7WeaponHitCoC7 from './hooks/weapon-hit-coc7.js'
 
 Hooks.once('init', CoC7Init)
 Hooks.once('ready', CoC7Ready)
@@ -98,6 +99,7 @@ Hooks.on('renderSceneControls', CoC7RenderSceneControls)
 Hooks.on('renderSettings', CoC7RenderSettings)
 Hooks.on('renderSettingsConfig', CoC7RenderSettingsConfig)
 Hooks.on('updateItem', CoC7UpdateItem)
+Hooks.on('weaponHitCoC7', CoC7WeaponHitCoC7)
 
 // Module: Dice So Nice
 Hooks.once('diceSoNiceReady', CoC7DiceSoNiceReady)

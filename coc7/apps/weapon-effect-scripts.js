@@ -46,4 +46,23 @@ export default class CoC7WeaponEffectScripts {
     await CoC7WeaponEffectScripts.callScripts(weapon, context)
     Hooks.callAll('weaponHitCoC7', context)
   }
+
+  /**
+   * A weapon's attack roll fumbled, once per attack card: run the weapon's fumble scripts, then announce the fumble as the weaponFumbleCoC7 hook (diary decision 2026-12-06: a weapon's fumble through Effect Macro)
+   * @param {object} options
+   * @param {Document} options.attacker
+   * @param {Document} options.weapon
+   */
+  static async fumble ({ attacker, weapon }) {
+    if (weapon?.type !== 'weapon') {
+      return
+    }
+    const context = {
+      event: 'fumble',
+      attacker,
+      weapon
+    }
+    await CoC7WeaponEffectScripts.callScripts(weapon, context)
+    Hooks.callAll('weaponFumbleCoC7', context)
+  }
 }

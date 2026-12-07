@@ -5,6 +5,7 @@ import CoC7ModelsActorCreatureSystem from '../models/actor/creature-system.js'
 import CoC7ModelsActorDocumentClass from '../models/actor/document-class.js'
 import CoC7ModelsActorNPCSystem from '../models/actor/npc-system.js'
 import CoC7ModelsActorVehicleSystem from '../models/actor/vehicle-system.js'
+import CoC7ModelsCombatDocumentClass from '../models/combat/document-class.js'
 import CoC7ModelsItemArchetypeSystem from '../models/item/archetype-system.js'
 import CoC7ModelsItemArmorSystem from '../models/item/armor-system.js'
 import CoC7ModelsItemBookSystem from '../models/item/book-system.js'
@@ -27,6 +28,8 @@ export default function () {
   CONFIG.ActiveEffect.documentClass = CoC7ModelsActiveEffectDocumentClass
 
   CONFIG.Actor.documentClass = CoC7ModelsActorDocumentClass
+
+  CONFIG.Combat.documentClass = CoC7ModelsCombatDocumentClass
 
   CONFIG.Actor.dataModels.character = CoC7ModelsActorCharacterSystem
   CONFIG.Actor.dataModels.container = CoC7ModelsActorContainerSystem

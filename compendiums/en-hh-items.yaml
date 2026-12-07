@@ -1,0 +1,64 @@
+_id: hhFlamePistol001
+name: Flame Pistol
+type: weapon
+img: icons/weapons/guns/gun-pistol-flintlock-metal.webp
+system:
+  skill:
+    main:
+      name: 'i.skill.firearms-handgun'
+  range:
+    normal:
+      value: 15
+      damage: '1D10'
+  bullets: 6
+  ammo: 6
+  usesPerRound:
+    normal: '1'
+    max: '3'
+  properties:
+    rngd: true
+    impl: true
+    burn: true
+  malfunction: 100
+  description:
+    value: '<p>A serpent-made sidearm that spits a jet of fire. It draws on its wielder''s magic points, one for each shot.</p><p>A target it hits makes a Luck roll or catches fire, as the Burn property says: the fire burns at the start of each of its turns until someone puts it out.</p><p>Its grip and sights are not made for human hands: the effect Human wielder gives a human one penalty die. Switch it off for a serpent person or a hybrid.</p><p>On a fumbled attack the pistol explodes, dealing 2D10 to its wielder, armour ignored, who then makes a Luck roll or catches fire. The explosion is a script that needs the Effect Macro module.</p>'
+effects:
+  - _id: hhFlamePistolHum
+    name: Human wielder
+    img: icons/svg/downgrade.svg
+    disabled: false
+    transfer: false
+    description: One penalty die on each attack for a human wielder; switch it off for a serpent person or a hybrid.
+    changes:
+      - key: system.bonusDice
+        mode: 2
+        value: '-1'
+  - _id: hhFlamePistolMag
+    name: Draws on magic points
+    img: icons/svg/aura.svg
+    disabled: false
+    transfer: false
+    description: Each shot spends 1 magic point from the wielder.
+    changes:
+      - key: system.attackCost.mp
+        mode: 5
+        value: '1'
+  - _id: hhFlamePistolFum
+    name: 'Flame Pistol: explodes on a fumble'
+    img: icons/svg/explosion.svg
+    disabled: false
+    transfer: false
+    description: On a fumbled attack the pistol explodes for 2D10 to its wielder, armour ignored, and the wielder's owners are asked for Luck against catching fire. Needs Effect Macro.
+    flags:
+      effectmacro:
+        never:
+          script: |-
+            // Flame Pistol: a fumbled attack makes the pistol explode, 2D10 to the wielder, armour ignored, then Luck against catching fire
+            if (this.event !== 'fumble') return
+            const wielder = this.attacker
+            if (!wielder) return
+            const roll = await new Roll('2D10').evaluate()
+            await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: wielder }), flavor: this.weapon.name + ' explodes' })
+            await wielder.dealDamage(roll.total, { ignoreArmor: true })
+            // The fire is the system's Burn, its first burn the least 2D10 can roll
+            await game.CoC7.requestBurnLuck({ actor: wielder, weapon: this.weapon, amount: 2 })

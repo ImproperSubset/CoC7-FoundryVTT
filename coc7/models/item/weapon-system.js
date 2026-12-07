@@ -1,5 +1,6 @@
 // cSpell:words dbrl brst slnt
 import { FOLDER_ID, ERAS } from '../../constants.js'
+import CoC7Burn from '../../apps/burn.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7SystemSocket from '../../apps/system-socket.js'
 import CoC7WeaponEffectScripts from '../../apps/weapon-effect-scripts.js'
@@ -539,9 +540,17 @@ export default class CoC7ModelsItemWeaponSystem extends CoC7ModelsItemGlobalSyst
   async updateRoll (check) {
     if (check.isRolled) {
       if (this.parent.testUserPermission(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)) {
+        const actor = (await check.actor)
+        // Burn's own Luck request, before the weapon's scripts (diary decision 2026-12-06: the Burn property built into the system)
+        await CoC7Burn.checkResult({
+          actor,
+          callbackContext: check.callbackContext,
+          isSuccess: check.isSuccess,
+          messageId: check.message.id
+        })
         await CoC7WeaponEffectScripts.callScripts(this.parent, {
           event: 'check result',
-          actor: (await check.actor),
+          actor,
           callbackContext: check.callbackContext,
           check,
           isSuccess: check.isSuccess,
