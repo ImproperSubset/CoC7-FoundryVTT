@@ -285,6 +285,18 @@ export function installLiveTest () {
         clickCard: (page, messageId, selector, options = {}) => click(page, '.chat-message[data-message-id="' + messageId + '"] ' + selector + ' >> visible=true', options),
 
         /**
+         * What a page shows of a chat card's controls: for each, whether it is there and whether it is disabled
+         * @param {string} page
+         * @param {string} messageId
+         * @param {object} selectors { name: selector within the card }
+         * @returns {Promise<object>} { name: 'open', 'disabled' or 'none' }
+         */
+        controls: (page, messageId, selectors) => inPage(page, ([id, selectors]) => Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
+          const element = document.querySelector('#chat .chat-message[data-message-id="' + id + '"] ' + selector)
+          return [name, (element ? (element.disabled ? 'disabled' : 'open') : 'none')]
+        })), [messageId, selectors]),
+
+        /**
          * Click a control on an actor's sheet in a page, the sheet opened and brought to the front first
          * @param {string} page
          * @param {Document|object} actor anything with the actor's uuid
@@ -389,6 +401,30 @@ export function installLiveTest () {
         },
 
         /**
+         * Open an attack's card as the players and the Keeper do, rolling nothing: the attacker's page targets the targets' tokens, or none, and clicks the weapon on the actor's sheet
+         * @param {object} options
+         * @param {string} options.page who attacks, 'Keeper' or a player's name
+         * @param {Document|object} options.attacker
+         * @param {Document|object} options.weapon
+         * @param {Array} options.targets actors, each with a token on the active scene
+         * @returns {Promise<Document>} the attack's card, a ranged weapon's or the melee attacker's
+         */
+        openAttack: async ({ page, attacker, weapon, targets = [] }) => {
+          const scene = game.scenes.active
+          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
+          const before = new Set(game.messages.map(m => m.id))
+          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
+          // An investigator's weapons are on the sheet's Combat tab; an NPC's sheet shows them with the rest
+          const sheet = await inPage(page, uuid => globalThis.liveTest.showSheet(uuid), attacker.uuid)
+          if (await inPage(page, sheet => document.querySelector(sheet + ' a[data-group="primary"][data-tab="combat"]') !== null, sheet)) {
+            await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
+          }
+          // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
+          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
+          return waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.itemUuid === weapon.uuid && (m.flags.CoC7.load.as === 'CoC7ChatCombatRanged' || (m.flags.CoC7.load.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.participant === 0))))
+        },
+
+        /**
          * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, switches Burst on where asked, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
          * @param {object} options
          * @param {string} options.page who attacks, 'Keeper' or a player's name
@@ -404,15 +440,7 @@ export function installLiveTest () {
          * @returns {Promise<Document>} the attack's card
          */
         shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
-          const scene = game.scenes.active
-          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
-          const before = new Set(game.messages.map(m => m.id))
-          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
-          // The weapon's attack is on the sheet's Combat tab
-          await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
-          // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
-          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
-          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatRanged' && m.flags.CoC7.load.itemUuid === weapon.uuid))
+          const card = await t.openAttack({ page, attacker, weapon, targets })
           const load = () => game.messages.get(card.id).flags.CoC7.load
           const click = selector => t.clickCard(page, card.id, selector)
           if (burst) {
@@ -581,6 +609,26 @@ export function installLiveTest () {
         },
 
         /**
+         * Set a CoC7 world setting for the scenario, set back to its value before the scenario when the scenario's documents are removed
+         * @param {string} key
+         * @param {*} value
+         * @returns {Promise}
+         */
+        setting: async (key, value) => {
+          if (!(key in made.settings)) {
+            made.settings[key] = game.settings.get('CoC7', key)
+          }
+          await game.settings.set('CoC7', key, value)
+        },
+
+        /**
+         * Lay an actor's tokens prone. Entered below the control: a person sets the status from the token's HUD on the canvas, which the pages do not draw, so the actor's own toggleStatusEffect is called, as the HUD calls it
+         * @param {Document|object} actor anything with the actor's id
+         * @returns {Promise}
+         */
+        prone: actor => game.actors.get(actor.id).toggleStatusEffect('prone', { active: true }),
+
+        /**
          * Wait for a chat message made since the scenario began that passes the test
          * @param {Function} test given the message
          * @param {number} seconds
@@ -698,6 +746,31 @@ export function installLiveTest () {
       }
 
       /**
+       * Arm an actor for melee: Fighting (Brawl) 25 and a cudgel of its own that attacks with it, its sheet locked, as the Keeper locks an NPC's for play, so the sheet offers the cudgel's attack rather than its fields
+       * @param {Document|object} actor anything with the actor's id
+       * @param {object} options
+       * @param {string} options.damage the cudgel's damage
+       * @returns {Promise<object>} { brawl, cudgel }
+       */
+      t.cudgel = async (actor, { damage = '1D6' } = {}) => {
+        const [brawl] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{ name: 'Fighting (Brawl)', type: 'skill', system: { base: '25', skillName: 'Brawl', specialization: 'Fighting', properties: { special: true, fighting: true, combat: true } } }])
+        const [cudgel] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{ name: 'Cudgel', type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false } } }])
+        await game.actors.get(actor.id).update({ 'system.flags.locked': true })
+        return { brawl, cudgel }
+      }
+
+      /**
+       * Give an actor the base Live Target's Dodge, half its DEX
+       * @param {Document|object} actor anything with the actor's id
+       * @returns {Promise<Document>}
+       */
+      t.dodge = async actor => {
+        const base = game.actors.find(a => a.name === 'Live Target' && a.getFlag('CoC7', 'liveTestBase'))
+        const [dodge] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [base.items.getName('Dodge').toObject()])
+        return dodge
+      }
+
+      /**
        * Give a weapon an Effect Macro script of its own that records every field of each event the weapon's scripts are called with, in liveTestEvents in the page it runs in, with the newest attack or damage card of the weapon as that page has it, and sets a mark on its this for the hook records to show
        * @param {Document} weapon
        * @param {object} options
@@ -743,7 +816,7 @@ export function installLiveTest () {
       }
 
       /**
-       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none', 'dodge', or 'fightBack' with responseWeapon, with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
+       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none', 'dodge', 'fightBack' with responseWeapon, or 'maneuver' with responseWeapon the Fighting skill, with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
        * @param {object} options
        * @param {string} options.page who attacks, 'Keeper' or a player's name
        * @param {Document} options.attacker
@@ -752,7 +825,7 @@ export function installLiveTest () {
        * @param {Array} options.attackDice
        * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
        * @param {string|null} options.response
-       * @param {Document|null} options.responseWeapon the target's weapon it fights back with
+       * @param {Document|null} options.responseWeapon the target's weapon it fights back with, or its Fighting skill it maneuvers with
        * @param {Array} options.responseDice
        * @param {Array|null} options.damageDice
        * @param {boolean} options.rollDamage false where the damage card has nothing to roll, as a critical's most damage
@@ -760,13 +833,8 @@ export function installLiveTest () {
        * @returns {Promise<object>} { card, targetCard, damageCard }, each as it is once the step is done, null where not reached
        */
       t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
-        const scene = game.scenes.active
-        const tokenId = scene.tokens.find(token => token.actorId === target.id).id
         const before = new Set(game.messages.map(m => m.id))
-        await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), [tokenId])
-        await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
-        await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable')
-        const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.participant === 0 && m.flags.CoC7.load.itemUuid === weapon.uuid))
+        const card = await t.openAttack({ page, attacker, weapon, targets: [target] })
         await t.dice(page, attackDice)
         await t.clickCard(page, card.id, 'button[data-action="attackerRoll"]')
         await waitFor(() => game.messages.get(card.id).flags.CoC7.load.dicePool.rolledDice[0]?.rolled)
@@ -778,9 +846,9 @@ export function installLiveTest () {
           return result
         }
         const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
-        if (response === 'fightBack') {
-          // Fight Back offers the target's melee weapons in a list over the button
-          await t.clickCard('Keeper', targetCard.id, 'button[data-action="setFightBack"]')
+        if (response === 'fightBack' || response === 'maneuver') {
+          // Fight Back offers the target's melee weapons, and Maneuver its Fighting skills, in a list over the button
+          await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'fightBack' ? 'setFightBack' : 'setManeuvers') + '"]')
           await t.click('Keeper', '#dropdown-' + targetCard.id + ' button[data-action="setItem"][data-item-id="' + responseWeapon.id + '"]')
           await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.itemUuid === responseWeapon.uuid)
         } else {
@@ -891,8 +959,8 @@ export function installLiveTest () {
     },
 
     /**
-     * Remove what a scenario made, so the next scenario starts from the base world: its combats, its actors and their tokens, and every chat message not kept
-     * @param {object} made { actors, combats }
+     * Remove what a scenario made, so the next scenario starts from the base world: its combats, its actors and their tokens, every chat message not kept, and each CoC7 world setting it changed set back
+     * @param {object} made { actors, combats, settings }, settings each changed setting's value before the scenario
      * @param {Set|null} kept the ids of the chat messages there before the scenario began, null to remove none; not made.messages, which markMessages adds to
      */
     async removeMade (made, kept) {
@@ -900,6 +968,9 @@ export function installLiveTest () {
       const scene = game.scenes.active
       await scene.deleteEmbeddedDocuments('Token', scene.tokens.filter(t => made.actors.includes(t.actorId)).map(t => t.id))
       await Actor.implementation.deleteDocuments(made.actors.filter(id => game.actors.has(id)))
+      for (const [key, value] of Object.entries(made.settings ?? {})) {
+        await game.settings.set('CoC7', key, value)
+      }
       if (kept) {
         await ChatMessage.implementation.deleteDocuments(game.messages.filter(m => !kept.has(m.id)).map(m => m.id))
       }
@@ -925,7 +996,7 @@ export function installLiveTest () {
         limit,
         make: result => {
           kept = new Set(game.messages.map(m => m.id))
-          made = { actors: [], combats: [], messages: new Set(kept) }
+          made = { actors: [], combats: [], settings: {}, messages: new Set(kept) }
           return this.keeperContext(this.context({ keeper: game.user.name, players, asUser, waitFor, clickAs, result }), made)
         },
         finish: () => this.removeMade(made, kept)
@@ -949,12 +1020,12 @@ export function installLiveTest () {
         asUser,
         limit,
         make: (result, name) => {
-          made[name] = { actors: [], combats: [], messages: new Set(game.messages.map(m => m.id)) }
+          made[name] = { actors: [], combats: [], settings: {}, messages: new Set(game.messages.map(m => m.id)) }
           return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, clickAs, result }), made[name])
         }
       })
       for (const [name, result] of Object.entries(results)) {
-        result.made = { actors: made[name]?.actors ?? [], combats: made[name]?.combats ?? [] }
+        result.made = { actors: made[name]?.actors ?? [], combats: made[name]?.combats ?? [], settings: made[name]?.settings ?? {} }
       }
       return results
     },
@@ -1009,7 +1080,7 @@ export function installLiveTest () {
         asUser,
         limit,
         make: (result, name) => {
-          made[name] = { actors: setups[name]?.made?.actors ?? [], combats: setups[name]?.made?.combats ?? [], messages: new Set(game.messages.map(m => m.id)) }
+          made[name] = { actors: setups[name]?.made?.actors ?? [], combats: setups[name]?.made?.combats ?? [], settings: setups[name]?.made?.settings ?? {}, messages: new Set(game.messages.map(m => m.id)) }
           return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, clickAs, result }), made[name])
         },
         // Its messages kept until every check has read them
