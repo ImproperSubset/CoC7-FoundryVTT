@@ -666,7 +666,7 @@ export function installLiveTest () {
       }
 
       /**
-       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none' or 'dodge' with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
+       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none', 'dodge', or 'fightBack' with responseWeapon, with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
        * @param {object} options
        * @param {string} options.page who attacks, 'Keeper' or a player's name
        * @param {Document} options.attacker
@@ -675,13 +675,14 @@ export function installLiveTest () {
        * @param {Array} options.attackDice
        * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
        * @param {string|null} options.response
+       * @param {Document|null} options.responseWeapon the target's weapon it fights back with
        * @param {Array} options.responseDice
        * @param {Array|null} options.damageDice
        * @param {boolean} options.rollDamage false where the damage card has nothing to roll, as a critical's most damage
        * @param {boolean} options.deal
        * @returns {Promise<object>} { card, targetCard, damageCard }, each as it is once the step is done, null where not reached
        */
-      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
+      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
         const scene = game.scenes.active
         const tokenId = scene.tokens.find(token => token.actorId === target.id).id
         const before = new Set(game.messages.map(m => m.id))
@@ -700,7 +701,14 @@ export function installLiveTest () {
           return result
         }
         const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
-        await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'dodge' ? 'dodge' : 'setNoResponse') + '"]')
+        if (response === 'fightBack') {
+          // Fight Back offers the target's melee weapons in a list over the button
+          await t.clickCard('Keeper', targetCard.id, 'button[data-action="setFightBack"]')
+          await t.click('Keeper', '#dropdown-' + targetCard.id + ' button[data-action="setItem"][data-item-id="' + responseWeapon.id + '"]')
+          await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.itemUuid === responseWeapon.uuid)
+        } else {
+          await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'dodge' ? 'dodge' : 'setNoResponse') + '"]')
+        }
         await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + targetCard.id + '"] button[data-action="targetRoll"]'))
         await t.dice('Keeper', responseDice)
         await t.clickCard('Keeper', targetCard.id, 'button[data-action="targetRoll"]')
