@@ -231,3 +231,29 @@ copies = [
   { file = "test-live/weapon-no-keeper.live.js", text = "sha256:64609df4c91edfe96f445504ec65e20646f2457ff5b055817668ca4f9c3a44c3" },
   { file = "test-live/weapon-no-keeper.live.js", text = "sha256:81afb93dbd57554c45982c40f580069063e16600aba5dde7b20273846a21baa7" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "removal would rewrite upstream's lines; the fork's lines sit inside upstream's block, and rewriting upstream's lines makes its releases harder to merge"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:e4e1438fab684cb785bf5af2a07517ca3eb3ac66ed9b2a31620cddf78a64699f" },
+  { file = "coc7/apps/chat-combined-message.js", text = "sha256:03954a90fea41a6ec054ba648b6ff19190e5c947f4df6742936e0955d8763235" },
+  { file = "coc7/apps/chat-opposed-message.js", text = "sha256:48e1e1a82ce28aa5b48300d774054eb95ba3197492affa636007e6cf47e97f02" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "removal would rewrite upstream's lines; the fork's lines sit inside upstream's block, and rewriting upstream's lines makes its releases harder to merge"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:47fcc0ef6340c3618e9b785c33363c2f30f746d7d29d62989020b78146f9c844" },
+  { file = "coc7/apps/chat-combined-message.js", text = "sha256:4c5da1a2c4cd13ec3d20961c3e3af8848b401d528853915082cbfa507e972bcc" },
+  { file = "coc7/apps/chat-opposed-message.js", text = "sha256:a44cbf74c86971a874746fe9f68355d7fec8642d6726ac7461a98926b5404f07" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "removal would rewrite upstream's lines; the fork's lines sit inside upstream's block, and rewriting upstream's lines makes its releases harder to merge"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:5cc5df4834c4f9d3456df763bd4c9f155c32716f7e62fab92d5992ad843153ea" },
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:bd06083ba02309a8a9f78f5d25e956593c6147e5fa32e6b0678e8ff23685b4a5" },
+]
