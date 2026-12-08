@@ -305,9 +305,11 @@ export function installLiveTest () {
          * @returns {Promise}
          */
         expandRoll: async (page, messageId) => {
-          const expanded = await inPage(page, id => globalThis.liveTest.waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] [data-action="expandRoll"]')).then(roll => roll.classList.contains('expanded')), messageId)
+          // The card's own roll, not the roll of a cost it spent, shown after the cost's table
+          const roll = '[data-action="expandRoll"]:not(.coc7-table ~ [data-action="expandRoll"])'
+          const expanded = await inPage(page, ([id, roll]) => globalThis.liveTest.waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] ' + roll)).then(element => element.classList.contains('expanded')), [messageId, roll])
           if (!expanded) {
-            await click(page, '.chat-message[data-message-id="' + messageId + '"] [data-action="expandRoll"] >> visible=true')
+            await click(page, '.chat-message[data-message-id="' + messageId + '"] ' + roll + ' >> visible=true')
           }
         },
 
@@ -481,6 +483,19 @@ export function installLiveTest () {
           const source = await game.packs.get(pack).getDocument(id)
           await actor.createEmbeddedDocuments('Item', [source.toObject()])
           return actor.items.find(i => i.name === source.name && i.type === source.type)
+        },
+
+        /**
+         * A psychic of the scenario's own: the base Live Shooter with POW 100, so 20 magic points, holding the hh-items pack's Psychometry, whose own effect costs 1D6+4 magic points, and a talent whose Cost on Skill Check costs 1 more on each roll of Psychometry
+         * @param {object} options
+         * @param {object} options.at square of its token
+         * @returns {Promise<object>} { psychic, skill, mp }, mp reading its magic points
+         */
+        psychic: async ({ at = { x: 2, y: 2 } } = {}) => {
+          const psychic = await t.spawn('Live Shooter', { name: 'Psychic', at, changes: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
+          const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
+          await psychic.createEmbeddedDocuments('Item', [{ name: 'Mind Tax', type: 'talent', system: { adjustments: [{ type: 'costOnSkillCheck', config: { cocid: 'i.skill.psychometry', costs: [{ modify: 'mp', value: '1' }] } }] } }])
+          return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
         },
 
         /**
