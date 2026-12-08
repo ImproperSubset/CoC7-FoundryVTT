@@ -755,6 +755,19 @@ export function installLiveTest () {
       }
 
       /**
+       * A shot the shooter cannot pay for: a gun costing 2 magic points an attack, its shooter with none, the player's card opened and Roll clicked with the dice 35 fixed, until the Hit Points offer is open
+       * @returns {Promise<object>} { shooter, target, gun, card }
+       */
+      t.shotOffer = async () => {
+        const { shooter, target, gun } = await t.costlyGun({ mp: 0, cost: '2' })
+        const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
+        await t.dice('Test Player 1', [[10, 3], [10, 5]])
+        await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
+        await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => document.querySelector('.application.dialog button[data-action="proceed"]')))
+        return { shooter, target, gun, card }
+      }
+
+      /**
        * Give an actor a loaded handgun of its own that attacks with its Firearms (Handgun), up to three shots a round, and records its events
        * @param {Document} actor
        * @param {object} system changes to the handgun's system data, such as malfunction or properties

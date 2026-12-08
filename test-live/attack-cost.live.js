@@ -43,13 +43,8 @@ const results = await runScenarios([
   }],
   // Source: as above, and Keeper Rulebook v1.9, p. 176: Magic points short come from hit points. A second click while the offer is open is a player's slip, which the fork's shared spending ignores, diary decision 2026-12-05 "weapon costs set by weapon effects"
   ['a second click on the roll while the hit points offer is open spends and rolls once', async t => {
-    // A gun costing 2 magic points an attack, its shooter with none
-    const { shooter, target, gun } = await t.costlyGun({ mp: 0, cost: '2' })
-    const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
-    // 35, for one roll only: a second roll draws a die beyond these and throws
-    await t.dice('Test Player 1', [[10, 3], [10, 5]])
-    await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
-    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => document.querySelector('.application.dialog button[data-action="proceed"]')))
+    // The offer open, with the dice for one roll only: a second roll draws a die beyond them and throws
+    const { shooter, gun, card } = await t.shotOffer()
     // The player clicks Roll again, then proceeds
     await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
     await t.click('Test Player 1', '.application.dialog button[data-action="proceed"]')
@@ -61,12 +56,8 @@ const results = await runScenarios([
   }],
   // Source: as above: the offer cancelled, the roll is not made, so no round is fired
   ['cancelling the hit points offer on a shot spends no round and leaves the card to roll', async t => {
-    // A gun costing 2 magic points an attack, its shooter with none
-    const { shooter, target, gun } = await t.costlyGun({ mp: 0, cost: '2' })
-    const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
-    // The dice a roll would draw are given, 35, so a roll made all the same draws them
-    await t.dice('Test Player 1', [[10, 3], [10, 5]])
-    await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
+    // The offer open, with the dice a roll would draw given, so a roll made all the same draws them
+    const { shooter, gun, card } = await t.shotOffer()
     await t.click('Test Player 1', '.application.dialog button[data-action="cancel"]')
     await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
     // Time for a roll made all the same to be saved; the dice are put back here, not by t.rolled, which holds every face given to be drawn: here none is to be
