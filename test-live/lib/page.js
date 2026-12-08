@@ -740,6 +740,21 @@ export function installLiveTest () {
       }])
 
       /**
+       * The range, its shooter given the magic points asked, and a handgun of the shooter's own whose own effect costs magic points on each attack roll
+       * @param {object} options
+       * @param {int} options.mp the shooter's magic points
+       * @param {string} options.cost the gun's magic point cost of an attack
+       * @param {object} options.system changes to the handgun's system data
+       * @returns {Promise<object>} { shooter, target, gun }
+       */
+      t.costlyGun = async ({ mp, cost, system = {} }) => {
+        const { shooter, target } = await t.range({ shooterChanges: { system: { attribs: { mp: { value: mp } } } } })
+        const gun = await t.handgun(shooter, system)
+        await gun.createEmbeddedDocuments('ActiveEffect', [{ name: 'Hungry gun', transfer: false, disabled: false, changes: [{ key: 'system.attackCost.mp', mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: cost }] }])
+        return { shooter, target, gun }
+      }
+
+      /**
        * Give an actor a loaded handgun of its own that attacks with its Firearms (Handgun), up to three shots a round, and records its events
        * @param {Document} actor
        * @param {object} system changes to the handgun's system data, such as malfunction or properties

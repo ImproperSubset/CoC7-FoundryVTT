@@ -30,9 +30,8 @@ const results = await runScenarios([
   }],
   // Source: no rulebook's: a weapon's own cost is the fork's, diary decision 2026-12-05 "weapon costs set by weapon effects": each attack roll spends it once, so a burst and a full-auto volley, one d100 each, pay once. Keeper Rulebook v1.9, p. 114, a burst of 2 or 3 bullets, and a volley of the skill divided by 10, never fewer than 3
   ['a burst and a full-auto volley each spend the weapon cost once', async t => {
-    const { shooter, target } = await t.range({ shooterChanges: { system: { attribs: { mp: { value: 10 } } } } })
-    const gun = await t.handgun(shooter, { usesPerRound: { burst: '3' }, properties: { brst: true, auto: true } })
-    await gun.createEmbeddedDocuments('ActiveEffect', [{ name: 'Hungry gun', transfer: false, disabled: false, changes: [{ key: 'system.attackCost.mp', mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: '1' }] }])
+    // A gun costing 1 magic point an attack, its shooter with 10
+    const { shooter, target, gun } = await t.costlyGun({ mp: 10, cost: '1', system: { usesPerRound: { burst: '3' }, properties: { brst: true, auto: true } } })
     const mp = () => game.actors.get(shooter.id).system.attribs.mp.value
     // A burst of 3: 35
     const burst = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], burst: true, attackDice: [[10, 3], [10, 5]] })
@@ -44,9 +43,8 @@ const results = await runScenarios([
   }],
   // Source: as above, and Keeper Rulebook v1.9, p. 176: Magic points short come from hit points. A second click while the offer is open is a player's slip, which the fork's shared spending ignores, diary decision 2026-12-05 "weapon costs set by weapon effects"
   ['a second click on the roll while the hit points offer is open spends and rolls once', async t => {
-    const { shooter, target } = await t.range({ shooterChanges: { system: { attribs: { mp: { value: 0 } } } } })
-    const gun = await t.handgun(shooter)
-    await gun.createEmbeddedDocuments('ActiveEffect', [{ name: 'Hungry gun', transfer: false, disabled: false, changes: [{ key: 'system.attackCost.mp', mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: '2' }] }])
+    // A gun costing 2 magic points an attack, its shooter with none
+    const { shooter, target, gun } = await t.costlyGun({ mp: 0, cost: '2' })
     const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
     // 35, for one roll only: a second roll draws a die beyond these and throws
     await t.dice('Test Player 1', [[10, 3], [10, 5]])
@@ -63,9 +61,8 @@ const results = await runScenarios([
   }],
   // Source: as above: the offer cancelled, the roll is not made, so no round is fired
   ['cancelling the hit points offer on a shot spends no round and leaves the card to roll', async t => {
-    const { shooter, target } = await t.range({ shooterChanges: { system: { attribs: { mp: { value: 0 } } } } })
-    const gun = await t.handgun(shooter)
-    await gun.createEmbeddedDocuments('ActiveEffect', [{ name: 'Hungry gun', transfer: false, disabled: false, changes: [{ key: 'system.attackCost.mp', mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: '2' }] }])
+    // A gun costing 2 magic points an attack, its shooter with none
+    const { shooter, target, gun } = await t.costlyGun({ mp: 0, cost: '2' })
     const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
     // The dice a roll would draw are given, 35, so a roll made all the same draws them
     await t.dice('Test Player 1', [[10, 3], [10, 5]])
