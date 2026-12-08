@@ -740,6 +740,18 @@ export function installLiveTest () {
       }])
 
       /**
+       * The player's Grappler, from Live Shooter, STR 60 and SIZ 60, Build 0, with a no-damage Grip maneuver, a Throw maneuver of 1D3 and a club, all with Fighting (Brawl)
+       * @returns {Promise<object>} { grappler, grip, toss, club }
+       */
+      t.grappler = async () => {
+        const grappler = await t.spawn('Live Shooter', { name: 'Grappler', at: { x: 2, y: 2 }, changes: { system: { characteristics: { str: { value: 60 }, siz: { value: 60 } } } } })
+        const grip = await t.fist(grappler, { name: 'Grip', damage: '', mnvr: true })
+        const toss = await t.fist(grappler, { name: 'Throw', damage: '1D3', mnvr: true })
+        const club = await t.fist(grappler, { name: 'Club' })
+        return { grappler, grip, toss, club }
+      }
+
+      /**
        * Whether a combat card is held, and what the player's page and the Keeper's show of its controls
        * @param {Document} card
        * @param {object} selectors { name: selector within the card }, as t.controls takes

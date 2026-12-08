@@ -92,12 +92,9 @@ const results = await runScenarios([
   // Source: Keeper Rulebook v1.9, p. 106: a successful maneuver achieves its goal instead of inflicting damage; if the target dodges and ties, the target dodges; a weapon that does damage, Mnvr or not, rolls it as any winning attack does
   ['a winning maneuver with no damage reports the maneuver instead of damage, and one with damage, or an ordinary weapon, rolls it', async t => {
     // The player's Grappler, Build 0, with a no-damage Grip maneuver, a Throw maneuver of 1D3 and a club; the Keeper's Victim, Build 0, Dodge 30
-    const grappler = await t.spawn('Live Shooter', { name: 'Grappler', at: { x: 2, y: 2 }, changes: { system: { characteristics: { str: { value: 60 }, siz: { value: 60 } } } } })
+    const { grappler, grip, toss, club } = await t.grappler()
     const victim = await t.spawn('Live Target', { name: 'Victim', at: { x: 3, y: 2 } })
     await t.dodge(victim)
-    const grip = await t.fist(grappler, { name: 'Grip', damage: '', mnvr: true })
-    const toss = await t.fist(grappler, { name: 'Throw', damage: '1D3', mnvr: true })
-    const club = await t.fist(grappler, { name: 'Club' })
     // Every attack rolls 42, a success against Fighting (Brawl) 50; Victim fails its Dodge with 88
     const hit = [[10, 4], [10, 2]]
     const result = ({ damageCard }) => ({ result: damageCard.flags.CoC7.load.resultText, rollDamage: damageCard.flags.CoC7.load.rollDamage })

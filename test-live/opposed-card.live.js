@@ -9,11 +9,8 @@ const results = await runScenarios([
   // Source: Keeper Rulebook v1.9, p. 90-91, opposed rolls, the better level of success wins; p. 106, "Fighting Maneuvers": a maneuver weighs the two sides' Build and achieves its goal instead of inflicting damage. A right click adding a weapon, and a new card for a roll added once the card has rolled: the fork's fixes 8fd6db0a and 606a4928, no rulebook's
   ['a combat opposed card shows Build on a maneuver, offers the winner weapon damage unless it is a maneuver with none, and a roll added once it has rolled starts a new card', async t => {
     // The player's Grappler, STR 60 and SIZ 60, Build 0, with a no-damage Grip maneuver, a Throw maneuver of 1D3 and a club; the Keeper's Small, STR 30 and SIZ 30, Build -2, with Fighting (Brawl) 25 and Dodge 30
-    const grappler = await t.spawn('Live Shooter', { name: 'Grappler', at: { x: 2, y: 2 }, changes: { system: { characteristics: { str: { value: 60 }, siz: { value: 60 } } } } })
+    const { grappler, grip, toss, club } = await t.grappler()
     const small = await t.spawn('Live Target', { name: 'Small', at: { x: 3, y: 2 }, changes: { system: { characteristics: { str: { value: 30 }, siz: { value: 30 } } } } })
-    const grip = await t.fist(grappler, { name: 'Grip', damage: '', mnvr: true })
-    const toss = await t.fist(grappler, { name: 'Throw', damage: '1D3', mnvr: true })
-    const club = await t.fist(grappler, { name: 'Club' })
     const { brawl } = await t.cudgel(small)
     const dodge = await t.dodge(small)
     // A shift right click adds the roll to the open opposed card, or starts one
