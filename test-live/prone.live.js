@@ -10,6 +10,7 @@ import { runScenarios, scenarioValue } from './lib/scenarios.js'
 const prone = pool => pool.offered.filter(key => key.startsWith('prone')).sort()
 
 const results = await runScenarios([
+  // Source: Pulp Cthulhu v1.7, p. 65, "Prone", an optional Pulp rule, which the Keeper chooses in the Game Rules dialog
   ['with the Prone rule off no card offers a Prone reason, and the Keeper switches it on in the Game Rules dialog', async t => {
     await t.setting('pulpRuleProne', false)
     // A prone shooter and a prone target, 5 yards apart
@@ -34,6 +35,7 @@ const results = await runScenarios([
     const on = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
     return { off, rule: game.settings.get('CoC7', 'pulpRuleProne'), on: await t.pool(on.id) }
   }],
+  // Source: Pulp Cthulhu v1.7, p. 65, "Prone": a firearm at a prone target gets one penalty die, ignored at point-blank range, and a prone shooter one bonus die on Firearms; Keeper Rulebook v1.9, p. 113, "Point-Blank Range": within a fifth of the shooter's DEX in feet, a bonus die; p. 91: a bonus die and a penalty die cancel; p. 119, the firearms summary: Small target (Build -2) and partial concealment each a penalty die; p. 116 and the example on p. 118: past two penalty dice, two are rolled and the difficulty rises one step
   ['a ranged card ticks the prone target penalty beyond point blank, the prone shooter bonus on every target, and nets them with the other dice', async t => {
     await t.setting('pulpRuleProne', true)
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 1, y: 2 } })
@@ -77,6 +79,7 @@ const results = await runScenarios([
     const shot = shot => ({ target: shot.actorName, difficulty: shot.dicePool.difficulty, bonusCount: shot.dicePool.bonusCount, penaltyCount: shot.dicePool.penaltyCount, die: shot.dicePool.rolledDice[0] })
     return { opened, steps, small: shot(smallShot), alone: shot(aloneShot), lyingPool, lying: shot(lyingShot) }
   }],
+  // Source: Pulp Cthulhu v1.7, p. 65, "Prone": fighting attacks made against a prone character gain one bonus die
   ['a melee attack card ticks the bonus for a prone target beside its other bonuses and rolls with it, and none for a standing one', async t => {
     await t.setting('pulpRuleProne', true)
     const lying = await t.ring({ row: 3 })
@@ -93,6 +96,7 @@ const results = await runScenarios([
     const standing = await t.openAttack({ page: 'Test Player 1', attacker: upright.attacker, weapon: upright.club, targets: [upright.target] })
     return { pool, rolled: { bonusCount: rolled.bonusCount, die: rolled.rolledDice[0] }, standing: await t.pool(standing.id) }
   }],
+  // Source: Pulp Cthulhu v1.7, p. 65, "Prone": fighting attacks made against a prone character gain one bonus die, so fighting back or maneuvering against a prone attacker gains it, and Dodge, which is no attack, does not
   ['a response card ticks the bonus against a prone attacker for Fight Back and Maneuver, not Dodge or No response', async t => {
     await t.setting('pulpRuleProne', true)
     // The Keeper's NPC, prone, attacks the player's investigator, who has Dodge 25 and a club

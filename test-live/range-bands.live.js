@@ -17,6 +17,7 @@ const shot = load => {
 }
 
 const results = await runScenarios([
+  // Source: Keeper Rulebook v1.9, p. 112, "Range and Firearms Difficulty Levels": within the base range Regular, long range (up to twice) Hard, very long range (up to four times) Extreme, the system's extreme range; at very long range an impale only on a critical (01)
   ['a pistol is Regular at normal range, Hard at long range and Extreme at extreme range, its damage the same', async t => {
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 1, y: 2 } })
     // A pistol of range 4: long up to 8 yards, extreme up to 16; targets 4, 7 and 13 yards off
@@ -31,6 +32,7 @@ const results = await runScenarios([
     }
     return shots
   }],
+  // Source: Keeper Rulebook v1.9, p. 65, "Rifle/Shotgun": a shotgun's chance to hit does not decrease with range, but its damage does; p. 403, the Weapons Table: the 12-gauge shotgun deals 4D6/2D6/1D6 at its three ranges (10/20/50 yards there; this shotgun's ranges are shorter, to fit the test scene)
   ['a shotgun is Regular at every band and deals the damage of the band it hits at', async t => {
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 1, y: 2 } })
     // A shotgun of 4D6 to 5 yards, 2D6 to 10 and 1D6 to 15; targets 4, 9 and 14 yards off

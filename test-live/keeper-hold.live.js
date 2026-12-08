@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { runScenarios, scenarioValue } from './lib/scenarios.js'
 
 const results = await runScenarios([
+  // Source: the fork's own rule, no rulebook's: diary decisions 2026-11-16 "combat cards held for the Keeper" and "what a held combat card holds"
   ['a held ranged card disables the player Shoot and Roll, not the shot choice, and the Keeper rolls and releases it', async t => {
     await t.setting('holdCombatCards', true)
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 2, y: 2 } })
@@ -48,6 +49,7 @@ const results = await runScenarios([
       offSetting: { isHeld: load(openCard).isHeld, player: await controls('Test Player 1', openCard.id), keeper: await controls('Keeper', openCard.id) }
     }
   }],
+  // Source: diary decisions 2026-11-16 "combat cards held for the Keeper" and "what a held combat card holds"
   ['a held melee attack card disables the player roll, and the Keeper rolls and releases it', async t => {
     await t.setting('holdCombatCards', true)
     const { attacker, target, club } = await t.ring()
@@ -81,6 +83,7 @@ const results = await runScenarios([
       offSetting: { isHeld: load(openCard).isHeld, player: await controls('Test Player 1', openCard.id), keeper: await controls('Keeper', openCard.id) }
     }
   }],
+  // Source: diary decisions 2026-11-16 "what a held combat card holds" and "Keeper-made combat cards held too"
   ['a Keeper NPC attack opens the player response card held, its responses open and its roll disabled until released', async t => {
     await t.setting('holdCombatCards', true)
     // The Keeper's NPC, with a club of its own, attacks the player's investigator

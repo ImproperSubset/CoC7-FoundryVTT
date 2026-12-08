@@ -401,7 +401,7 @@ export function installLiveTest () {
         },
 
         /**
-         * Open an attack's card as the players and the Keeper do, rolling nothing: the attacker's page targets the targets' tokens, or none, and clicks the weapon on the actor's sheet
+         * Open an attack's card as the players and the Keeper do, rolling nothing: the attacker's page targets the targets' tokens, or none, and clicks the weapon on the actor's sheet, and with no target says to proceed
          * @param {object} options
          * @param {string} options.page who attacks, 'Keeper' or a player's name
          * @param {Document|object} options.attacker
@@ -421,6 +421,10 @@ export function installLiveTest () {
           }
           // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
           await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
+          if (targets.length === 0) {
+            // With no target the system asks whether to attack anyway
+            await click(page, '.application.dialog button[data-action="proceed"]')
+          }
           return waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.itemUuid === weapon.uuid && (m.flags.CoC7.load.as === 'CoC7ChatCombatRanged' || (m.flags.CoC7.load.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.participant === 0))))
         },
 
@@ -739,24 +743,38 @@ export function installLiveTest () {
       t.ring = async ({ damage = '1D6', target: targetBase = 'Live Target', names = { attacker: 'Brawler', target: 'Victim' }, row = 4 } = {}) => {
         const attacker = await t.spawn('Live Shooter', { name: names.attacker, at: { x: 2, y: row } })
         const target = await t.spawn(targetBase, { name: names.target, at: { x: 3, y: row } })
-        const brawl = game.actors.get(attacker.id).items.find(i => i.name === 'Fighting (Brawl)')
-        const [club] = await game.actors.get(attacker.id).createEmbeddedDocuments('Item', [{ name: 'Club', type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false } } }])
+        const club = await t.fist(attacker, { name: 'Club', damage })
         await t.recordEvents(club)
         return { attacker, target, club }
       }
 
       /**
-       * Arm an actor for melee: Fighting (Brawl) 25 and a cudgel of its own that attacks with it, its sheet locked, as the Keeper locks an NPC's for play, so the sheet offers the cudgel's attack rather than its fields
+       * Give an actor a melee weapon that attacks with its own Fighting (Brawl), the skill made at 25 where it has none
+       * @param {Document|object} actor anything with the actor's id
+       * @param {object} options
+       * @param {string} options.name
+       * @param {string} options.damage the weapon's damage, '' for none
+       * @param {boolean} options.mnvr whether the weapon is a maneuver
+       * @returns {Promise<Document>}
+       */
+      t.fist = async (actor, { name, damage = '1D6', mnvr = false }) => {
+        const document = game.actors.get(actor.id)
+        const brawl = document.items.find(i => i.name === 'Fighting (Brawl)') ?? (await document.createEmbeddedDocuments('Item', [{ name: 'Fighting (Brawl)', type: 'skill', system: { base: '25', skillName: 'Brawl', specialization: 'Fighting', properties: { special: true, fighting: true, combat: true } } }]))[0]
+        const [weapon] = await document.createEmbeddedDocuments('Item', [{ name, type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false, mnvr } } }])
+        return weapon
+      }
+
+      /**
+       * Arm an NPC for melee: Fighting (Brawl) 25 and a cudgel of its own that attacks with it, its sheet locked, as the Keeper locks an NPC's for play, so the sheet offers the cudgel's attack rather than its fields
        * @param {Document|object} actor anything with the actor's id
        * @param {object} options
        * @param {string} options.damage the cudgel's damage
        * @returns {Promise<object>} { brawl, cudgel }
        */
       t.cudgel = async (actor, { damage = '1D6' } = {}) => {
-        const [brawl] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{ name: 'Fighting (Brawl)', type: 'skill', system: { base: '25', skillName: 'Brawl', specialization: 'Fighting', properties: { special: true, fighting: true, combat: true } } }])
-        const [cudgel] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{ name: 'Cudgel', type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false } } }])
+        const cudgel = await t.fist(actor, { name: 'Cudgel', damage })
         await game.actors.get(actor.id).update({ 'system.flags.locked': true })
-        return { brawl, cudgel }
+        return { brawl: game.actors.get(actor.id).items.find(i => i.name === 'Fighting (Brawl)'), cudgel }
       }
 
       /**
@@ -821,7 +839,7 @@ export function installLiveTest () {
        * @param {string} options.page who attacks, 'Keeper' or a player's name
        * @param {Document} options.attacker
        * @param {Document} options.weapon
-       * @param {Document} options.target an actor with a token on the active scene
+       * @param {Document|null} options.target an actor with a token on the active scene, or null for an attack with no target, whose damage card follows a hit at once
        * @param {Array} options.attackDice
        * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
        * @param {string|null} options.response
@@ -835,7 +853,7 @@ export function installLiveTest () {
        */
       t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, rollResponse = true, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
         const before = new Set(game.messages.map(m => m.id))
-        const card = await t.openAttack({ page, attacker, weapon, targets: [target] })
+        const card = await t.openAttack({ page, attacker, weapon, targets: (target ? [target] : []) })
         await t.dice(page, attackDice)
         await t.clickCard(page, card.id, 'button[data-action="attackerRoll"]')
         await waitFor(() => game.messages.get(card.id).flags.CoC7.load.dicePool.rolledDice[0]?.rolled)
@@ -843,21 +861,21 @@ export function installLiveTest () {
           await release(page)
         }
         const result = { card: game.messages.get(card.id), targetCard: null, damageCard: null }
-        if (!response) {
-          return result
-        }
-        const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
-        await t.respond(targetCard.id, response, responseWeapon)
-        if (!rollResponse) {
+        if (response) {
+          const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
+          await t.respond(targetCard.id, response, responseWeapon)
+          if (!rollResponse) {
+            result.targetCard = game.messages.get(targetCard.id)
+            return result
+          }
+          await t.rollResponse(targetCard.id, responseDice)
           result.targetCard = game.messages.get(targetCard.id)
-          return result
         }
-        await t.rollResponse(targetCard.id, responseDice)
-        result.targetCard = game.messages.get(targetCard.id)
         if (!damageDice) {
           return result
         }
-        const damageCard = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatDamage' && m.flags.CoC7.load.itemUuid === weapon.uuid))
+        // The winner's damage card, which a defender who wins makes with its own weapon
+        const damageCard = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatDamage'))
         if (rollDamage) {
           await t.dice(page, damageDice)
           await t.clickCard(page, damageCard.id, 'button[data-action="rollDamage"]')
@@ -919,6 +937,17 @@ export function installLiveTest () {
           await t.click('Keeper', card + '.ranged-targets-portraits .switch-target[data-offset="' + offset + '"]')
           await waitFor(() => document.querySelector(card + '.ranged-targets-option.active[data-offset="' + offset + '"]'))
         }
+      }
+
+      /**
+       * What a melee card holds before it is rolled, as the Keeper's page shows it: its difficulty, its final dice pool modifier and its tags, which the card no longer shows once rolled
+       * @param {string} messageId
+       * @returns {object} { difficulty, finalPoolModifier, tags }
+       */
+      t.meleeCard = messageId => {
+        const load = game.messages.get(messageId).flags.CoC7.load
+        const tags = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + messageId + '"] .tag')].map(tag => tag.textContent.trim())
+        return { difficulty: load.difficulty, finalPoolModifier: load.finalPoolModifier, tags }
       }
 
       /**

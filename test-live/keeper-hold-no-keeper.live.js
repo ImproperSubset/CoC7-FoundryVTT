@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { runNoKeeperScenarios, scenarioValue } from './lib/scenarios.js'
 
 const results = await runNoKeeperScenarios([
+  // Source: the fork's own rule: diary decision 2026-12-07 "a held combat card with no Keeper connected"
   ['with no Keeper connected a held card stays held and the player roll stays disabled', {
     setup: async t => {
       await t.setting('holdCombatCards', true)
