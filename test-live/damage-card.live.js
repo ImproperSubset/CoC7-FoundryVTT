@@ -21,11 +21,15 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', damageCard.id, 'button[data-action="rollDamage"]')
     await t.waitFor(() => game.messages.get(damageCard.id).rolls.length)
     await t.rolled('Test Player 1')
-    const card = selector => document.querySelector('#chat .chat-message[data-message-id="' + damageCard.id + '"] ' + selector)?.textContent.trim()
-    const offered = card('button[data-action="dealDamage"]')
+    // Each read once the Keeper's page has drawn the card's data as it stands
+    const card = async selector => {
+      await t.drawn('Keeper', damageCard.id)
+      return document.querySelector('#chat .chat-message[data-message-id="' + damageCard.id + '"] ' + selector)?.textContent.trim()
+    }
+    const offered = await card('button[data-action="dealDamage"]')
     await t.clickCard('Keeper', damageCard.id, 'button[data-action="dealDamage"]')
     await t.waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.isDamageInflicted)
-    const inflicted = card('.coc7-faux-button')
+    const inflicted = await card('.coc7-faux-button')
     const hp = game.actors.get(target.id).system.attribs.hp.value
     // The player rolls the knife's damage from the sheet, with no target: 1, less 2
     await t.clickSheet('Test Player 1', weakling, 'a[data-group="primary"][data-tab="combat"]')
@@ -36,6 +40,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', loose.id, 'button[data-action="rollDamage"]')
     await t.waitFor(() => game.messages.get(loose.id).rolls.length)
     await t.rolled('Test Player 1')
+    await t.drawn('Keeper', loose.id)
     const total = document.querySelector('#chat .chat-message[data-message-id="' + loose.id + '"] .coc7-faux-button')?.textContent.trim()
     return { rolled: game.messages.get(damageCard.id).rolls[0].total, offered, inflicted, hp, looseRolled: game.messages.get(loose.id).rolls[0].total, total }
   }],
@@ -46,15 +51,18 @@ const results = await runScenarios([
     // A club of 1D6, against armour 10: 4, all absorbed
     const club = await t.fist(brawler, { name: 'Club', damage: '1D6' })
     const absorbed = await t.melee({ page: 'Test Player 1', attacker: brawler, weapon: club, target, attackDice: [[10, 3], [10, 10]], response: 'none', damageDice: [[6, 4]] })
-    const text = id => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] button[data-action="dealDamage"]')?.textContent.trim()
-    const absorbedOffer = text(absorbed.damageCard.id)
+    const text = async id => {
+      await t.drawn('Keeper', id)
+      return document.querySelector('#chat .chat-message[data-message-id="' + id + '"] button[data-action="dealDamage"]')?.textContent.trim()
+    }
+    const absorbedOffer = await text(absorbed.damageCard.id)
     await t.clickCard('Keeper', absorbed.damageCard.id, 'button[data-action="dealDamage"]')
     await t.waitFor(() => game.messages.get(absorbed.damageCard.id).flags.CoC7.load.isDamageInflicted)
     const hpAbsorbed = game.actors.get(target.id).system.attribs.hp.value
     // A maul of 1D6+10: 3, 13, less armour 10, 3
     const maul = await t.fist(brawler, { name: 'Maul', damage: '1D6+10' })
     const through = await t.melee({ page: 'Test Player 1', attacker: brawler, weapon: maul, target, attackDice: [[10, 3], [10, 10]], response: 'none', damageDice: [[6, 3]] })
-    const throughOffer = text(through.damageCard.id)
+    const throughOffer = await text(through.damageCard.id)
     await t.clickCard('Keeper', through.damageCard.id, 'button[data-action="dealDamage"]')
     await t.waitFor(() => game.messages.get(through.damageCard.id).flags.CoC7.load.isDamageInflicted)
     return { absorbedOffer, hpAbsorbed, throughOffer, hpThrough: game.actors.get(target.id).system.attribs.hp.value }

@@ -31,7 +31,7 @@ const results = await runScenarios([
     // Each read as the attack card opens; the cards' tags are not shown once rolled
     const opened = {}
     for (const name of ['Light', 'Stout', 'Heavy', 'Huge', 'Fallen']) {
-      opened[name] = card((await t.openAttack({ page: 'Test Player 1', attacker: grappler, weapon: mnvr, targets: [targets[name]] })).id)
+      opened[name] = await card((await t.openAttack({ page: 'Test Player 1', attacker: grappler, weapon: mnvr, targets: [targets[name]] })).id)
     }
     // Heavy rolled: tens 2, units 5, penalty tens 4 and 1, so 45, against Fighting (Brawl) 50
     const heavy = (await t.melee({ page: 'Test Player 1', attacker: grappler, weapon: mnvr, target: targets.Heavy, attackDice: [[10, 2], [10, 5], [10, 4], [10, 1]] })).card
@@ -65,17 +65,17 @@ const results = await runScenarios([
     await t.respond(response.id, 'fightBack', grab)
     const onNotification = game.messages.get(response.id).flags.CoC7.load.itemUuid === grab.uuid
     await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
-    const responses = { fightBackGrab: card(response.id) }
+    const responses = { fightBackGrab: await card(response.id) }
     await t.respond(response.id, 'maneuver', brawl)
-    responses.maneuver = card(response.id)
+    responses.maneuver = await card(response.id)
     await t.respond(response.id, 'dodge')
-    responses.dodge = card(response.id)
+    responses.dodge = await card(response.id)
     await t.respond(response.id, 'fightBack', cudgel)
-    responses.fightBackCudgel = card(response.id)
+    responses.fightBackCudgel = await card(response.id)
     // The Bruiser's attack rolls 42; Small maneuvers, impossible, read before the roll, and rolls 05, which would succeed at Regular
     const before = new Set(game.messages.map(m => m.id))
     const { targetCard } = await t.melee({ page: 'Test Player 1', attacker: bruiser, weapon: bruiserClub, target: small, attackDice: [[10, 4], [10, 2]], response: 'maneuver', responseWeapon: brawl, rollResponse: false })
-    const impossibleOpened = card(targetCard.id)
+    const impossibleOpened = await card(targetCard.id)
     const impossibleRolled = (await t.rollResponse(targetCard.id, [[10, 10], [10, 5]])).flags.CoC7.load
     const impossibleDamage = await t.waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatDamage'))
     // The Grappler's attack with a Mnvr weapon rolls 42, Small fights back with the cudgel and rolls 05, an Extreme success, and wins

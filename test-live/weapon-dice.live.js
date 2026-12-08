@@ -14,7 +14,7 @@ const results = await runScenarios([
     const club = await t.fist(bruiser, { name: 'Club' })
     await t.weaponEffect(club, 'Cracked haft', -1)
     const first = await t.openAttack({ page: 'Test Player 1', attacker: bruiser, weapon: club, targets: [target] })
-    const opened = t.meleeCard(first.id)
+    const opened = await t.meleeCard(first.id)
     // The player rolls: 35 and the penalty die's 75, the worse kept, 75 against 50, a failure
     await t.dice('Test Player 1', [[10, 3], [10, 5], [10, 7]])
     await t.clickCard('Test Player 1', first.id, 'button[data-action="attackerRoll"]')
@@ -31,6 +31,7 @@ const results = await runScenarios([
     await t.weaponEffect(pistol, 'Bent sights', -1)
     // The card as it opens, before the roll, which shows the target's pills
     const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: pistol, targets: [target] })
+    await t.drawn('Keeper', card.id)
     const tags = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + card.id + '"] .tag')].map(tag => tag.textContent.trim())
     // The player rolls: 35 and the penalty die's 75, the worse kept, 75 against 60, a miss
     await t.dice('Test Player 1', [[10, 3], [10, 5], [10, 7]])

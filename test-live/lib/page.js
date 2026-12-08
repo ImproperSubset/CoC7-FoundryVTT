@@ -139,6 +139,28 @@ export function installLiveTest () {
     },
 
     /**
+     * Mark each chat card this page draws with the modified time of the message data it was drawn from, so a read of the card can wait for the drawing of the data it reads: Foundry draws a card's update after the message data has changed
+     */
+    markDrawn () {
+      this.drawnHook ??= Hooks.on('renderChatMessageHTML', (message, html) => {
+        html.dataset.liveTestDrawn = String(message._stats.modifiedTime)
+      })
+    },
+
+    /**
+     * Wait until every copy of a card this page shows, in the chat log and the chat notifications, is drawn from its message's data as of the modified time given, or later
+     * @param {string} messageId
+     * @param {number} modifiedTime the message's _stats.modifiedTime the drawing is to have reached
+     * @returns {Promise<boolean>}
+     */
+    cardDrawn (messageId, modifiedTime) {
+      return this.waitFor(() => {
+        const copies = [...document.querySelectorAll('.chat-message[data-message-id="' + messageId + '"]')]
+        return copies.length > 0 && copies.every(copy => Number(copy.dataset.liveTestDrawn) >= modifiedTime)
+      })
+    },
+
+    /**
      * Open the sidebar on its chat tab, so a chat card's shown copy is the chat log's, which stays, and not a notification's, which fades
      */
     showChat () {
@@ -288,16 +310,27 @@ export function installLiveTest () {
         clickCard: (page, messageId, selector, options = {}) => click(page, '.chat-message[data-message-id="' + messageId + '"] ' + selector + ' >> visible=true', options),
 
         /**
-         * What a page shows of a chat card's controls: for each, whether it is there and whether it is disabled
+         * Wait until a page has drawn a chat card from its message's data as this page now has it, so what the card shows is read from that data, not from the drawing before
+         * @param {string} page
+         * @param {string} messageId
+         * @returns {Promise}
+         */
+        drawn: (page, messageId) => inPage(page, ([id, time]) => globalThis.liveTest.cardDrawn(id, time), [messageId, game.messages.get(messageId)._stats.modifiedTime]),
+
+        /**
+         * What a page shows of a chat card's controls, once it has drawn the card's data as this page has it: for each, whether it is there and whether it is disabled
          * @param {string} page
          * @param {string} messageId
          * @param {object} selectors { name: selector within the card }
          * @returns {Promise<object>} { name: 'open', 'disabled' or 'none' }
          */
-        controls: (page, messageId, selectors) => inPage(page, ([id, selectors]) => Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
-          const element = document.querySelector('#chat .chat-message[data-message-id="' + id + '"] ' + selector)
-          return [name, (element ? (element.disabled ? 'disabled' : 'open') : 'none')]
-        })), [messageId, selectors]),
+        controls: async (page, messageId, selectors) => {
+          await t.drawn(page, messageId)
+          return inPage(page, ([id, selectors]) => Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
+            const element = document.querySelector('#chat .chat-message[data-message-id="' + id + '"] ' + selector)
+            return [name, (element ? (element.disabled ? 'disabled' : 'open') : 'none')]
+          })), [messageId, selectors])
+        },
 
         /**
          * Click a control on an actor's sheet in a page, the sheet opened and brought to the front first
@@ -992,6 +1025,8 @@ export function installLiveTest () {
           await t.clickCard('Keeper', messageId, 'button[data-action="' + action + '"]')
           await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + messageId + '"] button[data-action="' + action + '"].switched-on'))
         }
+        // The Roll button is there from any response picked before, so the card is waited on as drawn from the data that holds this one
+        await t.drawn('Keeper', messageId)
         await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + messageId + '"] button[data-action="targetRoll"]'))
       }
 
@@ -1024,22 +1059,24 @@ export function installLiveTest () {
       }
 
       /**
-       * What a melee card holds before it is rolled, as the Keeper's page shows it: its difficulty, its final dice pool modifier and its tags, which the card no longer shows once rolled
+       * What a melee card holds before it is rolled, as the Keeper's page shows it once drawn from the card's data: its difficulty, its final dice pool modifier and its tags, which the card no longer shows once rolled
        * @param {string} messageId
-       * @returns {object} { difficulty, finalPoolModifier, tags }
+       * @returns {Promise<object>} { difficulty, finalPoolModifier, tags }
        */
-      t.meleeCard = messageId => {
+      t.meleeCard = async messageId => {
+        await t.drawn('Keeper', messageId)
         const load = game.messages.get(messageId).flags.CoC7.load
         const tags = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + messageId + '"] .tag')].map(tag => tag.textContent.trim())
         return { difficulty: load.difficulty, finalPoolModifier: load.finalPoolModifier, tags }
       }
 
       /**
-       * The Keeper's view of a combat card's dice pool reasons, the buttons the Keeper ticks: for a ranged card each target's, by the target's name, and for a melee card the card's own, as card
+       * The Keeper's view of a combat card's dice pool reasons, the buttons the Keeper ticks, once drawn from the card's data: for a ranged card each target's, by the target's name, and for a melee card the card's own, as card
        * @param {string} messageId
        * @returns {Promise<object>} { name or 'card': { offered: [keys], on: [keys] } }
        */
       t.pool = async messageId => {
+        await t.drawn('Keeper', messageId)
         const targets = game.messages.get(messageId).flags.CoC7.load.targets ?? []
         const pool = {}
         for (const button of document.querySelectorAll('#chat .chat-message[data-message-id="' + messageId + '"] [data-action="toggleTargetKey"], #chat .chat-message[data-message-id="' + messageId + '"] [data-action="togglePoolKey"]')) {
@@ -1355,5 +1392,6 @@ export function installLiveTest () {
     }
   }
   globalThis.liveTest.watchNotes()
+  globalThis.liveTest.markDrawn()
   globalThis.liveTest.showChat()
 }

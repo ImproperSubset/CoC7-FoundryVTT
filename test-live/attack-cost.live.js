@@ -65,6 +65,7 @@ const results = await runScenarios([
     const drawn = (await t.inPage('Test Player 1', () => globalThis.liveTest.releaseDice())).drawn.length
     const actor = game.actors.get(shooter.id)
     const load = game.messages.get(card.id).flags.CoC7.load
+    await t.drawn('Keeper', card.id)
     return { drawn, hp: actor.system.attribs.hp.value, ammo: actor.items.get(gun.id).system.ammo, rolled: load.weaponRolled ?? false, canRoll: !!document.querySelector('#chat .chat-message[data-message-id="' + card.id + '"] [data-action="range-initiator-roll"]') }
   }]
 ], { players: ['Test Player 1'] })
