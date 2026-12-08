@@ -175,6 +175,61 @@ const results = await runScenarios([
     await t.clickSheet('Keeper', skill, '.tab.activeEffects .items-header .effect-control[data-action="create"] >> nth=0')
     const made = await t.waitFor(() => skill.parent.items.get(skill.id).effects.find(e => !before.includes(e.id)))
     return { before: before.length, after: skill.parent.items.get(skill.id).effects.size, parent: made.parent.uuid === skill.uuid }
+  }],
+  // Source: Keeper Rulebook v1.9, p. 176: once Magic points reach zero, further Magic point loss comes from hit points, one for one. That the player is asked first, and may cancel and roll nothing: the system's, through the fork's shared spending
+  ['too few magic points offers hit points: proceeding pays the rest in hit points, cancelling spends and rolls nothing', async t => {
+    const { psychic, skill, mp } = await t.psychic({ talent: false })
+    await game.actors.get(psychic.id).update({ 'system.attribs.mp.value': 3 })
+    const hp = () => game.actors.get(psychic.id).system.attribs.hp.value
+    const selector = '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable'
+    const offer = '.application.dialog button[data-action="proceed"]'
+    // 1D6 1, +4: 5 against 3 magic points; the player proceeds, paying 2 in hit points; then the d100 55
+    const card = await t.rollCheck('Test Player 1', [[6, 1], [10, 5], [10, 5]], async () => {
+      await t.clickSheet('Test Player 1', psychic, selector, { shiftKey: true })
+      await t.click('Test Player 1', offer)
+    })
+    // The offer closes before the next roll opens its own
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
+    const paid = { mp: mp(), hp: hp(), card: card.flags.CoC7.load.key === skill.uuid }
+    // 1D6 2, +4: 6 against none; the player cancels: nothing spent, no card
+    const before = new Set(game.messages.map(m => m.id))
+    await t.dice('Test Player 1', [[6, 2]])
+    await t.clickSheet('Test Player 1', psychic, selector, { shiftKey: true })
+    await t.click('Test Player 1', '.application.dialog button[data-action="cancel"]')
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
+    await t.rolled('Test Player 1')
+    return { paid, cancelled: { mp: mp(), hp: hp(), cards: game.messages.filter(m => !before.has(m.id)).length } }
+  }],
+  // Source: as above; a push's cost cancelled leaves the roll as it was, unpushed
+  ['cancelling the hit points offer on a push leaves the roll unpushed', async t => {
+    const { psychic, skill, mp } = await t.psychic({ talent: false })
+    await game.actors.get(psychic.id).update({ 'system.attribs.mp.value': 7 })
+    // 1D6 1, +4: 5, 7 - 5 = 2; then 55, a failure against 0
+    const card = await t.rollFromSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', [[6, 1], [10, 5], [10, 5]])
+    // The push: 1D6 3, +4: 7 against 2; the player cancels
+    await t.dice('Test Player 1', [[6, 3]])
+    await t.expandRoll('Test Player 1', card.id)
+    await t.clickCard('Test Player 1', card.id, 'button[data-action="push"]')
+    await t.click('Test Player 1', '.application.dialog button[data-action="cancel"]')
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
+    await t.rolled('Test Player 1')
+    const load = game.messages.get(card.id).flags.CoC7.load
+    return { mp: mp(), hp: game.actors.get(psychic.id).system.attribs.hp.value, isPushed: load.dicePool.isPushed ?? false, costs: load.costsSpent?.length ?? 0 }
+  }],
+  // Source: the system's: a roll dialog closed rolls nothing, so it spends nothing
+  ['a roll dialog closed spends nothing and rolls nothing', async t => {
+    const { psychic, skill, mp } = await t.psychic({ talent: false })
+    const before = new Set(game.messages.map(m => m.id))
+    // A plain click opens the roll dialog; the player closes it. The dice a roll would draw are given, so a roll made all the same draws them: 1D6 2, then 55
+    await t.dice('Test Player 1', [[6, 2], [10, 5], [10, 5]])
+    await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable')
+    await t.click('Test Player 1', '.application.bonus-selection header [data-action="close"]')
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.bonus-selection')))
+    // Time for a roll made all the same to post its card
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    // The dice are put back here, not by t.rolled, which holds every face given to be drawn: here none is to be
+    const drawn = (await t.inPage('Test Player 1', () => globalThis.liveTest.releaseDice())).drawn.length
+    return { mp: mp(), cards: game.messages.filter(m => !before.has(m.id)).length, drawn }
   }]
 ], { players: ['Test Player 1'] })
 
@@ -239,4 +294,21 @@ test('a skill applies no change of its own effects but its cost', () => {
 test('the skill sheet has an Effects tab whose control adds an effect to the skill', () => {
   const v = scenarioValue(results['the skill sheet has an Effects tab whose control adds an effect to the skill'])
   assert.deepEqual(v, { before: 1, after: 2, parent: true })
+})
+
+test('too few magic points offers hit points: proceeding pays the rest in hit points, cancelling spends and rolls nothing', () => {
+  const v = scenarioValue(results['too few magic points offers hit points: proceeding pays the rest in hit points, cancelling spends and rolls nothing'])
+  // 5 against 3: 3 magic points and 2 hit points, 12 - 2 = 10
+  assert.deepEqual(v.paid, { mp: 0, hp: 10, card: true })
+  assert.deepEqual(v.cancelled, { mp: 0, hp: 10, cards: 0 })
+})
+
+test('cancelling the hit points offer on a push leaves the roll unpushed', () => {
+  const v = scenarioValue(results['cancelling the hit points offer on a push leaves the roll unpushed'])
+  assert.deepEqual(v, { mp: 2, hp: 12, isPushed: false, costs: 1 })
+})
+
+test('a roll dialog closed spends nothing and rolls nothing', () => {
+  const v = scenarioValue(results['a roll dialog closed spends nothing and rolls nothing'])
+  assert.deepEqual(v, { mp: 20, cards: 0, drawn: 0 })
 })

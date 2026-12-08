@@ -27,10 +27,67 @@ const results = await runScenarios([
       targetSpent: targetCard.flags.CoC7.load.costsSpent?.length ?? 0,
       foughtBackWith: targetCard.flags.CoC7.load.itemUuid === targetClub.uuid
     }
+  }],
+  // Source: no rulebook's: a weapon's own cost is the fork's, diary decision 2026-12-05 "weapon costs set by weapon effects": each attack roll spends it once, so a burst and a full-auto volley, one d100 each, pay once. Keeper Rulebook v1.9, p. 114, a burst of 2 or 3 bullets, and a volley of the skill divided by 10, never fewer than 3
+  ['a burst and a full-auto volley each spend the weapon cost once', async t => {
+    // A gun costing 1 magic point an attack, its shooter with 10
+    const { shooter, target, gun } = await t.costlyGun({ mp: 10, cost: '1', system: { usesPerRound: { burst: '3' }, properties: { brst: true, auto: true } } })
+    const mp = () => game.actors.get(shooter.id).system.attribs.mp.value
+    // A burst of 3: 35
+    const burst = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], burst: true, attackDice: [[10, 3], [10, 5]] })
+    const afterBurst = mp()
+    // A full-auto volley, which the player switches on and fires: 35
+    const card = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], fullAuto: true, attackDice: [[10, 3], [10, 5]] })
+    const bullets = message => game.messages.get(message.id).flags.CoC7.load.shots.map(s => s.bulletsShot)
+    return { burst: bullets(burst), afterBurst, volley: bullets(card), afterVolley: mp() }
+  }],
+  // Source: as above, and Keeper Rulebook v1.9, p. 176: Magic points short come from hit points. A second click while the offer is open is a player's slip, which the fork's shared spending ignores, diary decision 2026-12-05 "weapon costs set by weapon effects"
+  ['a second click on the roll while the hit points offer is open spends and rolls once', async t => {
+    // The offer open, with the dice for one roll only: a second roll draws a die beyond them and throws
+    const { shooter, gun, card } = await t.shotOffer()
+    // The player clicks Roll again, then proceeds
+    await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
+    await t.click('Test Player 1', '.application.dialog button[data-action="proceed"]')
+    await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.weaponRolled)
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
+    await t.rolled('Test Player 1')
+    const actor = game.actors.get(shooter.id)
+    return { mp: actor.system.attribs.mp.value, hp: actor.system.attribs.hp.value, ammo: actor.items.get(gun.id).system.ammo, shots: game.messages.get(card.id).flags.CoC7.load.shots.length }
+  }],
+  // Source: as above: the offer cancelled, the roll is not made, so no round is fired
+  ['cancelling the hit points offer on a shot spends no round and leaves the card to roll', async t => {
+    // The offer open, with the dice a roll would draw given, so a roll made all the same draws them
+    const { shooter, gun, card } = await t.shotOffer()
+    await t.click('Test Player 1', '.application.dialog button[data-action="cancel"]')
+    await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => !document.querySelector('.application.dialog')))
+    // Time for a roll made all the same to be saved; the dice are put back here, not by t.rolled, which holds every face given to be drawn: here none is to be
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    const drawn = (await t.inPage('Test Player 1', () => globalThis.liveTest.releaseDice())).drawn.length
+    const actor = game.actors.get(shooter.id)
+    const load = game.messages.get(card.id).flags.CoC7.load
+    await t.drawn('Keeper', card.id)
+    return { drawn, hp: actor.system.attribs.hp.value, ammo: actor.items.get(gun.id).system.ammo, rolled: load.weaponRolled ?? false, canRoll: !!document.querySelector('#chat .chat-message[data-message-id="' + card.id + '"] [data-action="range-initiator-roll"]') }
   }]
 ], { players: ['Test Player 1'] })
 
 test('a melee attack spends its weapon cost on the attacker roll, and the defender roll none', () => {
   const v = scenarioValue(results['a melee attack spends its weapon cost on the attacker roll, and the defender roll none'])
   assert.deepEqual(v, { attacker: 8, target: 10, attackerSpent: 1, targetSpent: 0, foughtBackWith: true })
+})
+
+test('a burst and a full-auto volley each spend the weapon cost once', () => {
+  const v = scenarioValue(results['a burst and a full-auto volley each spend the weapon cost once'])
+  // The burst fires 3 of the 6 loaded; Firearms (Handgun) 60 makes a volley of 6, which fires the 3 left, as a weapon fires until its ammunition runs out (p. 114); 10 - 1, then 9 - 1
+  assert.deepEqual(v, { burst: [3], afterBurst: 9, volley: [3], afterVolley: 8 })
+})
+
+test('a second click on the roll while the hit points offer is open spends and rolls once', () => {
+  const v = scenarioValue(results['a second click on the roll while the hit points offer is open spends and rolls once'])
+  // 2 magic points short: 12 - 2 hit points; one round of 6
+  assert.deepEqual(v, { mp: 0, hp: 10, ammo: 5, shots: 1 })
+})
+
+test('cancelling the hit points offer on a shot spends no round and leaves the card to roll', () => {
+  const v = scenarioValue(results['cancelling the hit points offer on a shot spends no round and leaves the card to roll'])
+  assert.deepEqual(v, { drawn: 0, hp: 12, ammo: 6, rolled: false, canRoll: true })
 })

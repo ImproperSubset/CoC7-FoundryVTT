@@ -69,7 +69,7 @@ async function submit (application) {
 test('a registered import type is offered in the dialog', async () => {
   register(async () => {})
   const context = await CoC7ActorImporterDialog.prototype._preparePartContext.call(dialog('npc'), 'form', {}, {})
-  assert.deepEqual(context.importTypeOptions.find(option => option.key === 'test'), { key: 'test', label: 'Test.Label' })
+  assert.deepEqual(context.importTypeOptions.find(option => option.value === 'test'), { value: 'test', label: 'Test.Label' })
 })
 
 test('choosing a registered import type shows its summary and file picker', async () => {

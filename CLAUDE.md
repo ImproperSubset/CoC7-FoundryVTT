@@ -9,10 +9,14 @@ The fork exposes `game.CoC7.sanCheck`, the importer helpers on `game.CoC7` and
 `game.CoC7.actorImporterType` for the operator's modules, which call them; each
 merge of an upstream release keeps them. `game.CoC7.developLuck(message)` is one
 of them: it applies `actor.developLuck()`'s gain to a rolled Luck check card's
-d100, at most once per card, and returns whether it did.
+d100, at most once per card, and returns whether it did. `game.CoC7.sanCheck`
+rolls with the bonus or penalty dice it is given, though the Keeper Rulebook
+applies none to a Sanity roll: they come only from the Keeper's own choice in
+the group-check dialog, and applying the book's rule is the Keeper's call.
 
 <!--
 (diary decision 2026-11-16: a Luck improvement from a rolled Luck check card)
+(diary decision 2026-12-07: sanCheck keeps the dice it is given)
 -->
 
 A weapon carries its own mechanics as world data, in Effect Macro scripts on its
@@ -181,28 +185,35 @@ The tests are `test/**/*.js`: `node:test` files run by `npm test`, and the
 helpers they share; and `test-live/`, the live tests, their helpers, their base
 files and their export script. Everything else is mainline code.
 
-The live tests run each rule of the fork's features in real Foundry, on the test
-server, through a test player's page beside the Keeper's, with the dice fixed.
-They take each rule from where this file and the `.hh/docs/` files it names
-state it, and a rule added there gets its live test in the round that adds it.
-`npm run test-live` runs them, as `.hh/docs/releases.md` says: before a release
-and in any round that changes a feature they cover, never as a commit check,
-since they need a running server. Each file makes one `fvtt js` call that runs
-all its scenarios, but for the one for a world without Effect Macro, which makes
-more, since a module switched off takes a reload of the page, which ends a call,
-and those for no Keeper connected, which make three for the whole file: a
-Keeper's call runs each scenario's setup, a call with the players and no Keeper,
-which refuses to start where a Gamemaster is connected, runs each one's play,
-and a Keeper's call, made whatever the play call did, reads what a player cannot
-and removes what the scenarios made. `node:test` asserts what each scenario saw.
-A scenario acts as a person does, by a real click on the sheet control or card
-button, through `fvtt js`'s `clickAs`, never forced and never a click made in
-page code, and enters below the control only where the file or
-`test-live/lib/page.js` says why. The pages `fvtt js` opens do not draw the
-canvas, as foundry-dev's `fvtt` arranges for every call, and the tests add no
-stop of their own: canvas animations, such as a token's movement, still run, and
-a scenario whose rule is about something drawn calls `canvas.app.render()`
-itself.
+The live tests run the rules of the fork's features that a player or the Keeper
+meets in ordinary play, in real Foundry, on the test server, through a test
+player's page beside the Keeper's, with the dice fixed; a case reached only
+through an unusual setup, an error path, a display detail, a variant whose plain
+case is tested, or Foundry's own behaviour stays with its unit test. A scenario
+that shows a game rule takes the rule and its expected values from the rulebook,
+the Keeper Rulebook first and Pulp Cthulhu for a Pulp rule, and names the book
+and page in a comment beside it; a rule of the fork's own takes them from where
+this file, the `.hh/docs/` files it names or the diary state it, and cites its
+diary decision; a rule neither book states, or a book the code disagrees with,
+is a finding for the operator. Such a rule added to this file or those docs gets
+its live test in the round that adds it. `npm run test-live` runs them, as
+`.hh/docs/releases.md` says: before a release and in any round that changes a
+feature they cover, never as a commit check, since they need a running server.
+Each file makes one `fvtt js` call that runs all its scenarios, but for the one
+for a world without Effect Macro, which makes more, since a module switched off
+takes a reload of the page, which ends a call, and those for no Keeper
+connected, which make three for the whole file: a Keeper's call runs each
+scenario's setup, a call with the players and no Keeper, which refuses to start
+where a Gamemaster is connected, runs each one's play, and a Keeper's call, made
+whatever the play call did, reads what a player cannot and removes what the
+scenarios made. `node:test` asserts what each scenario saw. A scenario acts as a
+person does, by a real click on the sheet control or card button, through
+`fvtt js`'s `clickAs`, never forced and never a click made in page code, and
+enters below the control only where the file or `test-live/lib/page.js` says
+why. The pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt`
+arranges for every call, and the tests add no stop of their own: canvas
+animations, such as a token's movement, still run, and a scenario whose rule is
+about something drawn calls `canvas.app.render()` itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
@@ -213,6 +224,8 @@ itself.
 (diary decision 2026-12-07: targeting left as setTarget in the live tests)
 (diary decision 2026-12-07: the live tests click through clickAs)
 (diary decision 2026-12-07: three fvtt js calls for a no-Keeper file)
+(diary decision 2026-12-07: the live tests' rules taken from the rulebooks)
+(diary decision 2026-12-07: the live tests kept to rules met in ordinary play)
 -->
 
 <!--

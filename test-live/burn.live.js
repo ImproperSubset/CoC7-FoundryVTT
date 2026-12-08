@@ -175,6 +175,33 @@ const results = await runScenarios([
     const second = await t.waitFor(() => hp() === 6 && hp())
     return { shooterTurn, first, second, burn: t.fires(target)[0].burn, combatId: combat.id }
   }],
+  // Source: no rulebook's: the fork's Burn rule, .hh/docs/flame-pistol.md, "When it burns": the combat and round of the last burn are kept, and each later burn doubles the one before (diary decision 2026-12-06: the burn's damage)
+  ['a new combat burns from its first round, the doubling carried on', async t => {
+    const { shooter, target } = await t.range()
+    // The first combat's round 1, the target's turn: 2, 12 - 2 = 10
+    const { combat, hp } = await t.burningCombat(shooter, target, 2)
+    await combat.nextTurn()
+    const first = await t.waitFor(() => hp() === 10 && hp())
+    // The Keeper ends it and starts another, still burning: its round 1, the target's turn: 4, 10 - 4 = 6
+    await combat.delete()
+    const next = await t.combat([shooter, target])
+    await next.startCombat()
+    await next.nextTurn()
+    const second = await t.waitFor(() => hp() !== 10 && hp())
+    return { first, second, burns: t.fires(target)[0].burn.burns }
+  }],
+  // Source: as above, "The Burn rule": a hit by a Burn weapon rolls the target's Luck; a weapon without the property rolls none
+  ['a hit by a weapon without Burn rolls no Luck and lights nothing', async t => {
+    const { shooter, target } = await t.range()
+    const gun = await t.handgun(shooter)
+    // 35, a hit, damage 4; the Keeper deals it, with a Luck roll's dice given, so a roll made all the same draws them
+    await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], attackDice: [[10, 3], [10, 5]], damageDice: [[10, 4]], keeperDice: [[10, 8], [10, 2]] })
+    await t.waitFor(() => game.actors.get(target.id).system.attribs.hp.value === 8)
+    // Time for a roll made all the same; the dice are put back here, not by t.rolled, which holds every face given to be drawn: here none is to be
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    const drawn = (await t.inPage('Keeper', () => globalThis.liveTest.releaseDice())).drawn.length
+    return { drawn, luckCards: t.luckCards().length, fires: t.fires(target).length }
+  }],
   ['a turn burns at most once a round', async t => {
     const { shooter, target } = await t.range()
     const { combat, hp } = await t.burningCombat(shooter, target, 2)
@@ -479,4 +506,15 @@ test('Burn Luck rolls call the weapon scripts back with Burn context', () => {
     { event: 'hit', callbackContext: null, messageId: null, isSuccess: null, damage: 4 },
     { event: 'check result', callbackContext: 'burn-1-' + v.targetUuid, messageId: v.luckId, isSuccess: true, damage: null }
   ])
+})
+
+test('a new combat burns from its first round, the doubling carried on', () => {
+  const v = scenarioValue(results['a new combat burns from its first round, the doubling carried on'])
+  // 12 - 2, then 10 - 4, the second of two burns
+  assert.deepEqual([v.first, v.second, v.burns], [10, 6, 2])
+})
+
+test('a hit by a weapon without Burn rolls no Luck and lights nothing', () => {
+  const v = scenarioValue(results['a hit by a weapon without Burn rolls no Luck and lights nothing'])
+  assert.deepEqual(v, { drawn: 0, luckCards: 0, fires: 0 })
 })

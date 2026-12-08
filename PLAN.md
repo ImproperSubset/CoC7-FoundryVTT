@@ -1,29 +1,5 @@
 # Plan
 
-- **Live tests of the older features**: On the live test harness, a live test
-  for each rule of the fork's features that have unit tests and no passage in
-  `CLAUDE.md` or the `.hh/docs/` files, its rules for no Keeper connected
-  included: the Keeper's hold on combat cards, prone, maneuvers, no Push on a
-  failed Luck check, initiative, the spell header, the roll refused where the
-  player cannot update the actor, and the shotgun's damage, and other firearms'
-  difficulty, at long and extreme range. Each rule is read from the feature's
-  unit tests and the diary's decisions on it. Checked by `npm run test-live`
-  passing, by its own exit status, and, for each test file, one of its rules
-  broken in a build that is not committed and its test shown to fail.
-
-  - CC_PLAN_DECISION: the older features tested live after the first tests
-    - Operator's words: "We can start with Burn, Flame Pistol and the
-      Psychometry skill. When we've figured those out we can add tests for older
-      features."; "yes", to this task's wording.
-    - Options considered: live tests for only the rules the docs state; live
-      tests for every feature the fork's unit tests cover, the older ones after
-      the first tests work.
-    - Chosen: every feature, the older ones after, because the docs state the
-      rules of the recent features only, and the harness is proven on a small
-      set before the rest is written on it.
-    - Rejected: the docs' rules alone, which leave about half the fork's
-      features to stand-ins for Foundry.
-
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the

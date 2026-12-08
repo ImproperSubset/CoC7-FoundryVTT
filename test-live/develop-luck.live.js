@@ -42,6 +42,38 @@ const results = await runScenarios([
     // No die to draw: any die drawn throws
     const returned = await t.developLuck('Test Player 1', card.id, [])
     return { key: card.flags.CoC7.load.key === 'lck', returned, luck: game.actors.get(lucky.id).system.attribs.lck.value }
+  }],
+  // Source: Pulp Cthulhu v1.7, p. 62, "Luck Recovery": a d100 above current Luck adds 2D10+10, one not above adds 1D10+5, and Luck may never exceed 99
+  ['under the Pulp rule a Luck recovery above Luck adds 2D10+10, one not above 1D10+5, and Luck stops at 99', async t => {
+    await t.setting('developmentEnabled', true)
+    await t.gameRule('developmentRollForLuck', true)
+    await t.gameRule('pulpRuleDevelopmentRollLuck', true)
+    const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
+    const recover = async dice => {
+      const before = game.actors.get(lucky.id).system.attribs.lck.value
+      await t.clickSheet('Test Player 1', lucky, 'a[data-group="primary"][data-tab="development"]')
+      await t.dice('Test Player 1', dice)
+      await t.clickSheet('Test Player 1', lucky, 'label.luck-development')
+      await t.waitFor(() => game.actors.get(lucky.id).system.attribs.lck.value !== before)
+      await t.rolled('Test Player 1')
+      return game.actors.get(lucky.id).system.attribs.lck.value
+    }
+    // 82 above 50: 2D10 3 and 5, +10, 18; 35 not above 68: 1D10 4, +5, 9; 90 above 77: 2D10 9 and 8, +10, 27, which would make 104
+    return [await recover([[10, 8], [10, 2], [10, 3], [10, 5]]), await recover([[10, 3], [10, 5], [10, 4]]), await recover([[10, 9], [10, 10], [10, 9], [10, 8]])]
+  }],
+  // Source: Keeper Rulebook v1.9, p. 99, the optional Luck recovery: a d100 above current Luck adds 1D10; Pulp Cthulhu v1.7, p. 26, the Lucky talent: an additional +1D10 when Luck Recovery rolls are made, which an effect on the investigator gives as the Luck recovery bonus
+  ['the investigator Luck recovery bonus is added to the gain', async t => {
+    await t.setting('developmentEnabled', true)
+    await t.gameRule('developmentRollForLuck', true)
+    const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
+    await game.actors.get(lucky.id).createEmbeddedDocuments('ActiveEffect', [{ name: 'Lucky', transfer: true, disabled: false, changes: [{ key: 'system.config.luckRecovery', mode: 5, type: 'override', value: '1D10' }] }])
+    await t.clickSheet('Test Player 1', lucky, 'a[data-group="primary"][data-tab="development"]')
+    // 82 above 50: 1D10 4, and the bonus's 1D10 6
+    await t.dice('Test Player 1', [[10, 8], [10, 2], [10, 4], [10, 6]])
+    await t.clickSheet('Test Player 1', lucky, 'label.luck-development')
+    await t.waitFor(() => game.actors.get(lucky.id).system.attribs.lck.value !== 50)
+    await t.rolled('Test Player 1')
+    return game.actors.get(lucky.id).system.attribs.lck.value
   }]
 ], { players: ['Test Player 1'] })
 
@@ -67,4 +99,16 @@ test('developLuck refuses a card that is not a Luck check', () => {
   assert.equal(v.key, false)
   assert.equal(v.returned, false)
   assert.equal(v.luck, 50)
+})
+
+test('under the Pulp rule a Luck recovery above Luck adds 2D10+10, one not above 1D10+5, and Luck stops at 99', () => {
+  const v = scenarioValue(results['under the Pulp rule a Luck recovery above Luck adds 2D10+10, one not above 1D10+5, and Luck stops at 99'])
+  // 50 + 18; 68 + 9; 77 + 27 held at 99
+  assert.deepEqual(v, [68, 77, 99])
+})
+
+test('the investigator Luck recovery bonus is added to the gain', () => {
+  const v = scenarioValue(results['the investigator Luck recovery bonus is added to the gain'])
+  // 50 + 4 + 6
+  assert.equal(v, 60)
 })
