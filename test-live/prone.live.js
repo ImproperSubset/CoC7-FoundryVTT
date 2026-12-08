@@ -99,7 +99,7 @@ const results = await runScenarios([
   // Source: Pulp Cthulhu v1.7, p. 65, "Prone": fighting attacks made against a prone character gain one bonus die, so fighting back or maneuvering against a prone attacker gains it, and Dodge, which is no attack, does not
   ['a response card ticks the bonus against a prone attacker for Fight Back and Maneuver, not Dodge or No response', async t => {
     await t.setting('pulpRuleProne', true)
-    // The Keeper's NPC, prone, attacks the player's investigator, who has Dodge 25 and a club
+    // The Keeper's NPC, prone, attacks the player's investigator, who has Dodge 30 and a club
     const { attacker: investigator, target: npc, club } = await t.ring({ names: { attacker: 'Defender', target: 'Attacker' } })
     const { cudgel } = await t.cudgel(npc)
     await t.dodge(investigator)

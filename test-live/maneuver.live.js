@@ -1,5 +1,5 @@
 // Live tests of maneuvers in melee, read from test/maneuver.test.js, test/compendium-items.test.js and test/melee-response-dropdown.test.js: a maneuver, a Mnvr weapon's attack or the Maneuver response, against a side bigger in Build takes a penalty die for each point up to 2, is impossible from 3, and ignores a side no bigger; an ordinary weapon and Dodge ignore Build; a winning maneuver with no damage reports the maneuver instead of damage; the Fight Back and Maneuver lists open on a card shown as a chat notification
-// Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, STR 70 and SIZ 70, Build 1, Fighting (Brawl) 50; Live Target, an NPC, Dodge 25; Build is -2 for STR + SIZ up to 64, -1 to 84, 0 to 124, 1 to 164, 2 to 204, 3 to 284
+// Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, STR 70 and SIZ 70, Build 1, Fighting (Brawl) 50; Live Target, an NPC, Dodge 30; Build is -2 for STR + SIZ up to 64, -1 to 84, 0 to 124, 1 to 164, 2 to 204, 3 to 284
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0, then a tens die for each penalty die
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -46,7 +46,7 @@ const results = await runScenarios([
   }],
   // Source: Keeper Rulebook v1.9, p. 106: the target of an attack may use a maneuver of their own, resolved as for fighting back, Build compared the same way; Dodge and an ordinary Fight Back are no maneuver. The list on a chat notification: the fork's fix 65bf1547, no rulebook's
   ['a defender maneuvering or fighting back with a Mnvr weapon compares Build with the attacker, as Dodge and an ordinary weapon do not, and Fight Back opens its list on a chat notification', async t => {
-    // The player's Grappler, Build 0, and Bruiser, Build 1, each with a club; the Keeper's Small, STR 30 and SIZ 30, Build -2, with a cudgel, a no-damage Grab maneuver and Dodge 25
+    // The player's Grappler, Build 0, and Bruiser, Build 1, each with a club; the Keeper's Small, STR 30 and SIZ 30, Build -2, with a cudgel, a no-damage Grab maneuver and Dodge 30
     const grappler = await t.spawn('Live Shooter', { name: 'Grappler', at: { x: 2, y: 2 }, changes: { system: { characteristics: { str: { value: 60 }, siz: { value: 60 } } } } })
     const bruiser = await t.spawn('Live Shooter', { name: 'Bruiser', at: { x: 2, y: 4 } })
     const small = await t.spawn('Live Target', { name: 'Small', at: { x: 3, y: 3 }, changes: { system: { characteristics: { str: { value: 30 }, siz: { value: 30 } } } } })
@@ -91,7 +91,7 @@ const results = await runScenarios([
   }],
   // Source: Keeper Rulebook v1.9, p. 106: a successful maneuver achieves its goal instead of inflicting damage; if the target dodges and ties, the target dodges; a weapon that does damage, Mnvr or not, rolls it as any winning attack does
   ['a winning maneuver with no damage reports the maneuver instead of damage, and one with damage, or an ordinary weapon, rolls it', async t => {
-    // The player's Grappler, Build 0, with a no-damage Grip maneuver, a Throw maneuver of 1D3 and a club; the Keeper's Victim, Build 0, Dodge 25
+    // The player's Grappler, Build 0, with a no-damage Grip maneuver, a Throw maneuver of 1D3 and a club; the Keeper's Victim, Build 0, Dodge 30
     const grappler = await t.spawn('Live Shooter', { name: 'Grappler', at: { x: 2, y: 2 }, changes: { system: { characteristics: { str: { value: 60 }, siz: { value: 60 } } } } })
     const victim = await t.spawn('Live Target', { name: 'Victim', at: { x: 3, y: 2 } })
     await t.dodge(victim)

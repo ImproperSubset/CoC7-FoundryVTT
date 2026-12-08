@@ -11,7 +11,7 @@ const configFile = path.join(root, 'fvtt.config.json')
 const SERVER = 'test'
 const WORLD = 'coc7-test'
 // The files in the order they run; the world without Effect Macro last, since it switches the module off
-const FILES = ['burn.live.js', 'burn-no-keeper.live.js', 'flame-pistol.live.js', 'skill-cost.live.js', 'develop-luck.live.js', 'weapon-fumble.live.js', 'weapon-hit.live.js', 'check-callback.live.js', 'no-ammo.live.js', 'attack-cost.live.js', 'weapon-no-keeper.live.js', 'keeper-hold.live.js', 'keeper-hold-no-keeper.live.js', 'prone.live.js', 'range-bands.live.js', 'maneuver.live.js', 'no-effect-macro.live.js']
+const FILES = ['burn.live.js', 'burn-no-keeper.live.js', 'flame-pistol.live.js', 'skill-cost.live.js', 'develop-luck.live.js', 'weapon-fumble.live.js', 'weapon-hit.live.js', 'check-callback.live.js', 'no-ammo.live.js', 'attack-cost.live.js', 'weapon-no-keeper.live.js', 'keeper-hold.live.js', 'keeper-hold-no-keeper.live.js', 'prone.live.js', 'range-bands.live.js', 'maneuver.live.js', 'opposed-card.live.js', 'no-effect-macro.live.js']
 // Who owns each base actor, by the player's name, since a user's id differs between the dev and test worlds
 const OWNERS = { 'Live Shooter': 'Test Player 1' }
 // World settings the reset leaves alone: the system's record of the migrations it has run

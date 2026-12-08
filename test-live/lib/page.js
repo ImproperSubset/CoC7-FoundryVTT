@@ -219,13 +219,16 @@ export function installLiveTest () {
        * @param {string} selector a Playwright selector
        * @param {object} options
        * @param {boolean} options.shiftKey
+       * @param {boolean} options.altKey
+       * @param {boolean} options.right a right click
        * @returns {Promise}
        */
-      const click = async (page, selector, { shiftKey = false } = {}) => {
+      const click = async (page, selector, { shiftKey = false, altKey = false, right = false } = {}) => {
         if (page === 'Keeper' && !keeper) {
           throw noKeeper(page)
         }
-        await clickAs(page === 'Keeper' ? keeper : page, selector, (shiftKey ? { modifiers: ['Shift'] } : {}))
+        const modifiers = [...(shiftKey ? ['Shift'] : []), ...(altKey ? ['Alt'] : [])]
+        await clickAs(page === 'Keeper' ? keeper : page, selector, { ...(modifiers.length ? { modifiers } : {}), ...(right ? { button: 'right' } : {}) })
       }
       const release = async page => {
         const record = await inPage(page, () => globalThis.liveTest.releaseDice())
@@ -308,6 +311,18 @@ export function installLiveTest () {
         clickSheet: async (page, actor, selector, options = {}) => {
           const sheet = await inPage(page, uuid => globalThis.liveTest.showSheet(uuid), actor.uuid)
           await click(page, sheet + ' ' + selector, options)
+        },
+
+        /**
+         * Close an actor's sheet in a page by a click on its close control, as a person clears it from over the chat
+         * @param {string} page
+         * @param {object} actor
+         * @returns {Promise}
+         */
+        closeSheet: async (page, actor) => {
+          const sheet = await inPage(page, uuid => globalThis.liveTest.showSheet(uuid), actor.uuid)
+          await click(page, sheet + ' header [data-action="close"]')
+          await inPage(page, selector => globalThis.liveTest.waitFor(() => !document.querySelector(selector)), sheet)
         },
 
         /**
