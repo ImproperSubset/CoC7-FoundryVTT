@@ -1110,6 +1110,34 @@ export function installLiveTest () {
       }
 
       /**
+       * Start a combat of the actors with no initiative rolled, as the active combat, with the combat tracker shown in every page, and the means to click a combatant's controls and read its initiative
+       * @param {Array} actors
+       * @returns {Promise<object>} { combat, initiative, control, card, settled }: initiative(combatant) reads it; control(page, combatant, action) clicks its rollInitiative button or its drawGun toggle in that page's tracker; card(before) waits for the first message not in the set of ids before; settled(page, combatant) waits until every update that page sent has arrived
+       */
+      t.initiativeCombat = async actors => {
+        const combat = await t.combat(actors)
+        await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(c => ({ _id: c.id, initiative: null })))
+        await combat.activate()
+        // The toggle sets the initiative after its card, and sets none where it keeps the place held, so no change can be waited for: a flag the page then sets on the combatant arrives after every update the page sent before it
+        let barrier = 0
+        const settled = async (page, combatant) => {
+          barrier++
+          await t.inPage(page, ([combatId, combatantId, value]) => game.combats.get(combatId).combatants.get(combatantId).setFlag('CoC7', 'liveTestBarrier', value), [combat.id, combatant.id, barrier])
+          await t.waitFor(() => game.combats.get(combat.id).combatants.get(combatant.id).getFlag('CoC7', 'liveTestBarrier') === barrier)
+        }
+        for (const page of ['Keeper', ...t.players]) {
+          await t.click(page, '#sidebar button[data-action="tab"][data-tab="combat"]')
+        }
+        return {
+          combat,
+          initiative: combatant => game.combats.get(combat.id).combatants.get(combatant.id).initiative,
+          control: (page, combatant, action) => t.click(page, '#combat li.combatant[data-combatant-id="' + combatant.id + '"] button' + (action === 'drawGun' ? '[data-control="drawGun"]' : '[data-action="' + action + '"]')),
+          card: before => t.waitFor(() => game.messages.find(m => !before.has(m.id))),
+          settled
+        }
+      }
+
+      /**
        * The enabled effects with Foundry's burning status on an actor
        * @param {Document} actor
        * @returns {Array} each { id, name, img, statuses, burn }
