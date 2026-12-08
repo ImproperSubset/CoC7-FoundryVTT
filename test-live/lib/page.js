@@ -234,7 +234,7 @@ export function installLiveTest () {
         }
       }
       const pages = (keeper ? ['Keeper', ...players] : players)
-      return {
+      const t = {
         players,
         asUser,
         waitFor,
@@ -322,8 +322,68 @@ export function installLiveTest () {
         pickActor: async (page, uuid) => {
           await click(page, '.actor-picker [data-action="actorPicked"][data-document-uuid="' + uuid + '"]')
           await click(page, '.application:has(.actor-picker .picked[data-document-uuid="' + uuid + '"]) button[data-action="pick"]')
+        },
+
+        /**
+         * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, switches Burst on where asked, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
+         * @param {object} options
+         * @param {string} options.page who attacks, 'Keeper' or a player's name
+         * @param {Document} options.attacker
+         * @param {Document} options.weapon
+         * @param {Array} options.targets actors, each with a token on the active scene
+         * @param {int} options.shots
+         * @param {boolean} options.burst switch the card's Burst on first, for each shot
+         * @param {Array} options.attackDice
+         * @param {Array|null} options.damageDice
+         * @param {Array|null} options.keeperDice
+         * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
+         * @returns {Promise<Document>} the attack's card
+         */
+        shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
+          const scene = game.scenes.active
+          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
+          const before = new Set(game.messages.map(m => m.id))
+          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
+          // The weapon's attack is on the sheet's Combat tab
+          await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
+          // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
+          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
+          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatRanged' && m.flags.CoC7.load.itemUuid === weapon.uuid))
+          const load = () => game.messages.get(card.id).flags.CoC7.load
+          const click = selector => t.clickCard(page, card.id, selector)
+          if (burst) {
+            await click('[data-action="toggleValue"][data-set="burst"]')
+            await waitFor(() => load().burst)
+          }
+          if (shots > 1) {
+            await click('[data-action="toggleValue"][data-set="multipleShots"]')
+            await waitFor(() => load().multipleShots)
+            for (let shot = 1; shot <= shots; shot++) {
+              await click('[data-action="range-initiator-shoot"]')
+              await waitFor(() => load().shots.length === shot)
+            }
+          }
+          await t.dice(page, attackDice)
+          await click('[data-action="range-initiator-roll"]')
+          await waitFor(() => load().weaponRolled)
+          if (!holdDice) {
+            await release(page)
+          }
+          if (damageDice) {
+            await t.dice(page, damageDice)
+            await click('[data-action="roll-range-damage"]')
+            await waitFor(() => load().damageRolled)
+            await release(page)
+          }
+          if (keeperDice) {
+            await t.dice('Keeper', keeperDice)
+            await t.clickCard('Keeper', card.id, '[data-action="deal-range-damage"]')
+            await waitFor(() => load().damageDealt)
+          }
+          return game.messages.get(card.id)
         }
       }
+      return t
     },
 
     /**
@@ -496,65 +556,6 @@ export function installLiveTest () {
           const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
           await psychic.createEmbeddedDocuments('Item', [{ name: 'Mind Tax', type: 'talent', system: { adjustments: [{ type: 'costOnSkillCheck', config: { cocid: 'i.skill.psychometry', costs: [{ modify: 'mp', value: '1' }] } }] } }])
           return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
-        },
-
-        /**
-         * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, switches Burst on where asked, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
-         * @param {object} options
-         * @param {string} options.page who attacks, 'Keeper' or a player's name
-         * @param {Document} options.attacker
-         * @param {Document} options.weapon
-         * @param {Array} options.targets actors, each with a token on the active scene
-         * @param {int} options.shots
-         * @param {boolean} options.burst switch the card's Burst on first, for each shot
-         * @param {Array} options.attackDice
-         * @param {Array|null} options.damageDice
-         * @param {Array|null} options.keeperDice
-         * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
-         * @returns {Promise<Document>} the attack's card
-         */
-        shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
-          const scene = game.scenes.active
-          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
-          const before = new Set(game.messages.map(m => m.id))
-          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
-          // The weapon's attack is on the sheet's Combat tab
-          await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
-          // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
-          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
-          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatRanged' && m.flags.CoC7.load.itemUuid === weapon.uuid))
-          const load = () => game.messages.get(card.id).flags.CoC7.load
-          const click = selector => t.clickCard(page, card.id, selector)
-          if (burst) {
-            await click('[data-action="toggleValue"][data-set="burst"]')
-            await waitFor(() => load().burst)
-          }
-          if (shots > 1) {
-            await click('[data-action="toggleValue"][data-set="multipleShots"]')
-            await waitFor(() => load().multipleShots)
-            for (let shot = 1; shot <= shots; shot++) {
-              await click('[data-action="range-initiator-shoot"]')
-              await waitFor(() => load().shots.length === shot)
-            }
-          }
-          await t.dice(page, attackDice)
-          await click('[data-action="range-initiator-roll"]')
-          await waitFor(() => load().weaponRolled)
-          if (!holdDice) {
-            await release(page)
-          }
-          if (damageDice) {
-            await t.dice(page, damageDice)
-            await click('[data-action="roll-range-damage"]')
-            await waitFor(() => load().damageRolled)
-            await release(page)
-          }
-          if (keeperDice) {
-            await t.dice('Keeper', keeperDice)
-            await t.clickCard('Keeper', card.id, '[data-action="deal-range-damage"]')
-            await waitFor(() => load().damageDealt)
-          }
-          return game.messages.get(card.id)
         }
       }
 
