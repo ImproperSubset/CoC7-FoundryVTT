@@ -11,14 +11,9 @@ const results = await runScenarios([
     const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
     const luck = () => game.actors.get(lucky.id).system.attribs.lck.value
     // The player rolls Luck from the sheet: 82 against 50, a failure
-    await t.dice('Test Player 1', [[10, 8], [10, 2]])
-    await t.clickSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', { shiftKey: true })
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.key === 'lck')
-    await t.rolled('Test Player 1')
+    const card = await t.rollFromSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', [[10, 8], [10, 2]])
     // 82 is over 50, so the gain is 1D10: 4
-    await t.dice('Test Player 1', [[10, 4]])
-    const first = await t.inPage('Test Player 1', id => game.CoC7.developLuck(id), card.id)
-    await t.rolled('Test Player 1')
+    const first = await t.developLuck('Test Player 1', card.id, [[10, 4]])
     await t.waitFor(() => luck() !== 50)
     const afterFirst = luck()
     // Again from the Keeper's page, no die to draw: any die drawn throws
@@ -31,10 +26,7 @@ const results = await runScenarios([
     const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
     const luck = () => game.actors.get(lucky.id).system.attribs.lck.value
     // 95 against 50, a failure
-    await t.dice('Test Player 1', [[10, 9], [10, 5]])
-    await t.clickSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', { shiftKey: true })
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.key === 'lck')
-    await t.rolled('Test Player 1')
+    const card = await t.rollFromSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', [[10, 9], [10, 5]])
     // One gain of 1D10: 7
     await t.dice('Test Player 1', [[10, 7]])
     const both = await t.inPage('Test Player 1', id => Promise.all([game.CoC7.developLuck(id), game.CoC7.developLuck(id)]), card.id)

@@ -28,18 +28,14 @@ const results = await runNoKeeperScenarios([
     setup: async t => {
       const { shooter } = await t.range({ names: { shooter: 'Shooter B', target: 'Target B' }, row: 4 })
       const gun = await t.handgun(shooter)
-      const link = await ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + gun.uuid + ',callbackContext:live-alone]' })
+      const link = await t.callbackLink(gun, 'live-alone')
       return { linkId: link.id, shooterId: shooter.id }
     },
     // The player rolls the shooter's Luck from the link: 82 against 50, a failure
     play: async (t, { linkId, shooterId }) => {
-      await t.dice('Test Player 1', [[10, 8], [10, 2]])
-      await t.clickCard('Test Player 1', linkId, 'a.coc7-link', { shiftKey: true })
-      await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === shooterId).uuid)
+      const card = await t.rollLinkFor('Test Player 1', linkId, { id: shooterId }, [[10, 8], [10, 2]])
       await t.waitEvents('Test Player 1', 1, { event: 'check result' })
-      await t.rolled('Test Player 1')
       await new Promise(resolve => setTimeout(resolve, 1000))
-      const card = game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.callbackContext === 'live-alone')
       return { seen: await t.seen(), cardId: card.id }
     }
   }],
@@ -49,19 +45,15 @@ const results = await runNoKeeperScenarios([
       // The NPC's own pistol, which the player does not own
       const [npcGun] = await game.actors.get(target.id).createEmbeddedDocuments('Item', [{ name: 'NPC Pistol', type: 'weapon', system: { range: { normal: { value: 15, damage: '1D10' } }, properties: { rngd: true } } }])
       await t.recordEvents(npcGun)
-      const link = await ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + npcGun.uuid + ',callbackContext:live-npc-alone]' })
+      const link = await t.callbackLink(npcGun, 'live-npc-alone')
       return { linkId: link.id, shooterId: shooter.id }
     },
     // The player rolls its shooter's Luck: 82 against 50, a failure
     play: async (t, { linkId, shooterId }) => {
-      await t.dice('Test Player 1', [[10, 8], [10, 2]])
-      await t.clickCard('Test Player 1', linkId, 'a.coc7-link', { shiftKey: true })
-      await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === shooterId).uuid)
+      const card = await t.rollLinkFor('Test Player 1', linkId, { id: shooterId }, [[10, 8], [10, 2]])
       // The callback has been asked for once it has looked for the Keeper and found none
       await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => globalThis.liveTest.notes.some(n => n.message === 'CoC7.ErrorMissingKeeperUser')))
-      await t.rolled('Test Player 1')
       await new Promise(resolve => setTimeout(resolve, 1000))
-      const card = game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.callbackContext === 'live-npc-alone')
       return { seen: await t.seen(), author: card.author.name }
     }
   }],
@@ -72,10 +64,7 @@ const results = await runNoKeeperScenarios([
     },
     // The player rolls Psychometry: 1D6 2, +4, and the talent's 1: 7, 20 - 7 = 13; then 55
     play: async (t, { psychic, skillUuid }) => {
-      await t.dice('Test Player 1', [[6, 2], [10, 5], [10, 5]])
-      await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skillUuid + '"] .skill-name.rollable', { shiftKey: true })
-      await t.waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.actorUuid === psychic.uuid && m.flags.CoC7.load.costsSpent?.length))
-      await t.rolled('Test Player 1')
+      await t.rollFromSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skillUuid + '"] .skill-name.rollable', [[6, 2], [10, 5], [10, 5]])
       return { mp: game.actors.get(psychic.id).system.attribs.mp.value }
     },
     check: async (t, { psychic }) => ({ mp: game.actors.get(psychic.id).system.attribs.mp.value })
@@ -99,16 +88,9 @@ const results = await runNoKeeperScenarios([
     },
     // The player rolls Luck from the sheet: 82 against 50, a failure; the gain is 1D10: 4; a second call draws no die
     play: async (t, { lucky }) => {
-      await t.dice('Test Player 1', [[10, 8], [10, 2]])
-      await t.clickSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', { shiftKey: true })
-      const card = await t.waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.actorUuid === lucky.uuid && m.flags.CoC7.load.key === 'lck'))
-      await t.rolled('Test Player 1')
-      await t.dice('Test Player 1', [[10, 4]])
-      const first = await t.inPage('Test Player 1', id => game.CoC7.developLuck(id), card.id)
-      await t.rolled('Test Player 1')
-      await t.dice('Test Player 1', [])
-      const second = await t.inPage('Test Player 1', id => game.CoC7.developLuck(id), card.id)
-      await t.rolled('Test Player 1')
+      const card = await t.rollFromSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', [[10, 8], [10, 2]])
+      const first = await t.developLuck('Test Player 1', card.id, [[10, 4]])
+      const second = await t.developLuck('Test Player 1', card.id, [])
       return { first, second, cardId: card.id }
     },
     check: async (t, { lucky }) => ({ luck: game.actors.get(lucky.id).system.attribs.lck.value })

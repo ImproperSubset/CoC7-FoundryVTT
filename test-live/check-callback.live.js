@@ -11,15 +11,9 @@ const results = await runScenarios([
     const { shooter } = await t.range()
     const gun = await t.handgun(shooter)
     // The Keeper posts a Luck check link naming the player's own pistol as its callback, with a context of the script's own
-    await ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + gun.uuid + ',callbackContext:live-own]' })
-    const link = await t.newMessage(m => m.content.includes('callbackContext'))
+    const link = await t.callbackLink(gun, 'live-own')
     // The player rolls it for the shooter: 82 against 50, a failure
-    await t.dice('Test Player 1', [[10, 8], [10, 2]])
-    await t.clickCard('Test Player 1', link.id, 'a.coc7-link', { shiftKey: true })
-    // The player owns the base Live Shooter too, so the system asks which actor rolls
-    await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === shooter.id).uuid)
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.key === 'lck')
-    await t.rolled('Test Player 1')
+    const card = await t.rollLinkFor('Test Player 1', link.id, shooter, [[10, 8], [10, 2]])
     await t.waitEvents('Test Player 1', 1, { event: 'check result' })
     // The player adds a bonus die of tens 1 to its card: 12, a hard success, reported again
     await t.addDie('Test Player 1', card.id, 1, 1)
@@ -32,14 +26,9 @@ const results = await runScenarios([
     // The NPC's own pistol, which the player does not own
     const [npcGun] = await game.actors.get(target.id).createEmbeddedDocuments('Item', [{ name: 'NPC Pistol', type: 'weapon', system: { range: { normal: { value: 15, damage: '1D10' } }, properties: { rngd: true } } }])
     await t.recordEvents(npcGun)
-    await ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + npcGun.uuid + ',callbackContext:live-npc]' })
-    const link = await t.newMessage(m => m.content.includes('callbackContext'))
+    const link = await t.callbackLink(npcGun, 'live-npc')
     // The player rolls its own shooter's Luck: 82 against 50, a failure
-    await t.dice('Test Player 1', [[10, 8], [10, 2]])
-    await t.clickCard('Test Player 1', link.id, 'a.coc7-link', { shiftKey: true })
-    await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === shooter.id).uuid)
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.key === 'lck')
-    await t.rolled('Test Player 1')
+    const card = await t.rollLinkFor('Test Player 1', link.id, shooter, [[10, 8], [10, 2]])
     await t.waitEvents('Keeper', 1, { event: 'check result' })
     await new Promise(resolve => setTimeout(resolve, 1000))
     return { seen: await t.seen(), cardId: card.id, author: card.author.name }

@@ -325,6 +325,70 @@ export function installLiveTest () {
         },
 
         /**
+         * Click a check link in chat for an actor, as a player does: the link, then the actor's token in the picker the system opens, since the test player owns the base actors too; the dice are the caller's to fix and put back
+         * @param {string} page
+         * @param {string} linkId the link's message
+         * @param {object} actor anything with the actor's id, its token on the active scene
+         * @param {object} options
+         * @param {boolean} options.shiftKey roll at once, with no dialog
+         * @returns {Promise}
+         */
+        clickLinkFor: async (page, linkId, actor, { shiftKey = true } = {}) => {
+          await t.clickCard(page, linkId, 'a.coc7-link', { shiftKey })
+          await t.pickActor(page, game.scenes.active.tokens.find(token => token.actorId === actor.id).uuid)
+        },
+
+        /**
+         * Call game.CoC7.developLuck on a Luck card from a page, with the dice given for the gain, and put the page's dice back
+         * @param {string} page
+         * @param {string} cardId
+         * @param {Array} dice
+         * @returns {Promise<boolean>} whether it applied the gain
+         */
+        developLuck: async (page, cardId, dice) => {
+          await t.dice(page, dice)
+          const applied = await inPage(page, id => game.CoC7.developLuck(id), cardId)
+          await release(page)
+          return applied
+        },
+
+        /**
+         * Roll a check at once from a control on an actor's sheet, shift-clicked, with the dice given, and put the page's dice back
+         * @param {string} page
+         * @param {object} actor
+         * @param {string} selector the control within the sheet
+         * @param {Array} dice
+         * @returns {Promise<Document>} the check's card
+         */
+        rollFromSheet: (page, actor, selector, dice) => t.rollCheck(page, dice, () => t.clickSheet(page, actor, selector, { shiftKey: true })),
+
+        /**
+         * Roll a check link at once for an actor, with the dice given, and put the page's dice back
+         * @param {string} page
+         * @param {string} linkId the link's message
+         * @param {object} actor anything with the actor's id, its token on the active scene
+         * @param {Array} dice
+         * @returns {Promise<Document>} the check's card
+         */
+        rollLinkFor: (page, linkId, actor, dice) => t.rollCheck(page, dice, () => t.clickLinkFor(page, linkId, actor)),
+
+        /**
+         * Fix the dice, make the clicks that roll a check, wait for the check's new card, and put the page's dice back
+         * @param {string} page
+         * @param {Array} dice
+         * @param {Function} clicks
+         * @returns {Promise<Document>} the check's card
+         */
+        rollCheck: async (page, dice, clicks) => {
+          const before = new Set(game.messages.map(m => m.id))
+          await t.dice(page, dice)
+          await clicks()
+          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7Check'))
+          await release(page)
+          return card
+        },
+
+        /**
          * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, switches Burst on where asked, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
          * @param {object} options
          * @param {string} options.page who attacks, 'Keeper' or a player's name
@@ -466,6 +530,14 @@ export function installLiveTest () {
         ...base,
 
         /**
+         * Post a Luck check link in chat whose callback is a weapon, with a context of the scenario's own
+         * @param {Document} weapon
+         * @param {string} context plain text with no comma or colon
+         * @returns {Promise<Document>} the link's message
+         */
+        callbackLink: (weapon, context) => ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + weapon.uuid + ',callbackContext:' + context + ']' }),
+
+        /**
          * Make an actor of the scenario's own from a base actor, with a token on the active scene where given; it is deleted when the scenario ends
          * @param {string} baseName
          * @param {object} options
@@ -546,14 +618,18 @@ export function installLiveTest () {
         },
 
         /**
-         * A psychic of the scenario's own: the base Live Shooter with POW 100, so 20 magic points, holding the hh-items pack's Psychometry, whose own effect costs 1D6+4 magic points, and a talent whose Cost on Skill Check costs 1 more on each roll of Psychometry
+         * A psychic of the scenario's own: the base Live Shooter with POW 100, so 20 magic points, holding the hh-items pack's Psychometry, whose own effect costs 1D6+4 magic points, and, unless asked for none, a talent whose Cost on Skill Check costs 1 more on each roll of Psychometry
          * @param {object} options
          * @param {object} options.at square of its token
+         * @param {boolean} options.talent false for no talent
          * @returns {Promise<object>} { psychic, skill, mp }, mp reading its magic points
          */
-        psychic: async ({ at = { x: 2, y: 2 } } = {}) => {
+        psychic: async ({ at = { x: 2, y: 2 }, talent = true } = {}) => {
           const psychic = await t.spawn('Live Shooter', { name: 'Psychic', at, changes: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
           const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
+          if (!talent) {
+            return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
+          }
           await psychic.createEmbeddedDocuments('Item', [{ name: 'Mind Tax', type: 'talent', system: { adjustments: [{ type: 'costOnSkillCheck', config: { cocid: 'i.skill.psychometry', costs: [{ modify: 'mp', value: '1' }] } }] } }])
           return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
         }

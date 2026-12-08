@@ -7,17 +7,8 @@ import { runScenarios, scenarioValue } from './lib/scenarios.js'
 
 const results = await runScenarios([
   ['each roll of the skill spends its cost', async t => {
-    const psychic = await t.spawn('Live Shooter', { name: 'Psychic', at: { x: 2, y: 2 }, changes: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
-    const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
-    const mp = () => game.actors.get(psychic.id).system.attribs.mp.value
-    const roll = async dice => {
-      await t.dice('Test Player 1', dice)
-      t.markMessages()
-      await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
-      const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-      await t.rolled('Test Player 1')
-      return card
-    }
+    const { psychic, skill, mp } = await t.psychic({ talent: false })
+    const roll = dice => t.rollFromSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', dice)
     // 1D6 2, +4: 6, 20 - 6 = 14; then 1D6 1, +4: 5, 14 - 5 = 9
     const first = await roll([[6, 2], [10, 5], [10, 5]])
     const afterFirst = mp()
@@ -38,34 +29,21 @@ const results = await runScenarios([
     await ChatMessage.implementation.create({ content: '@coc7.check[type:skill,name:i.skill.psychometry]' })
     const link = await t.newMessage(m => m.content.includes('i.skill.psychometry'))
     // The pack's Psychometry is found by its CoC ID: 1D6 3, +4: 7, 20 - 7 = 13, then the d100 55
-    await t.dice('Test Player 1', [[6, 3], [10, 5], [10, 5]])
-    await t.clickCard('Test Player 1', link.id, 'a.coc7-link', { shiftKey: true })
-    // The player owns the base Live Shooter too, so the system asks which actor rolls
-    const token = game.scenes.active.tokens.find(tk => tk.actorId === psychic.id)
-    await t.pickActor('Test Player 1', token.uuid)
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-    await t.rolled('Test Player 1')
+    const card = await t.rollLinkFor('Test Player 1', link.id, psychic, [[6, 3], [10, 5], [10, 5]])
     return { mp: game.actors.get(psychic.id).system.attribs.mp.value, spent: card.flags.CoC7.load.costsSpent?.length ?? 0 }
   }],
   ['an effect left applying to the actor sets no cost', async t => {
-    const psychic = await t.spawn('Live Shooter', { name: 'Psychic', at: { x: 2, y: 2 }, changes: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
-    const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
+    const { psychic, skill } = await t.psychic({ talent: false })
     // "Apply to actor" ticked on the skill's effect
     await skill.effects.getName('Drains magic points').update({ transfer: true })
     // Only the d100, 55, is drawn
-    await t.dice('Test Player 1', [[10, 5], [10, 5]])
-    await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-    await t.rolled('Test Player 1')
+    const card = await t.rollFromSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', [[10, 5], [10, 5]])
     return { mp: game.actors.get(psychic.id).system.attribs.mp.value, spent: card.flags.CoC7.load.costsSpent?.length ?? 0 }
   }],
   ['a talent cost is spent with the skill cost on the roll and on its push', async t => {
     const { psychic, skill, mp } = await t.psychic()
     // 1D6 2, +4, and the talent's 1: 7, 20 - 7 = 13; then 55, a failure against 0
-    await t.dice('Test Player 1', [[6, 2], [10, 5], [10, 5]])
-    await t.clickSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-    await t.rolled('Test Player 1')
+    const card = await t.rollFromSheet('Test Player 1', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', [[6, 2], [10, 5], [10, 5]])
     const rolled = mp()
     // The player pushes it: 1D6 1, +4, and the talent's 1: 6, 13 - 6 = 7; then 66
     await t.dice('Test Player 1', [[6, 1], [10, 6], [10, 6]])
@@ -81,10 +59,7 @@ const results = await runScenarios([
       await game.settings.set('CoC7', 'stanbyGMRolls', true)
       const { psychic, skill, mp } = await t.psychic()
       // The Keeper rolls the player's skill, which stands by for its owner, drawing no die
-      await t.dice('Keeper', [])
-      await t.clickSheet('Keeper', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', { shiftKey: true })
-      const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-      await t.rolled('Keeper')
+      const card = await t.rollFromSheet('Keeper', psychic, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable', [])
       const standing = mp()
       // The player rolls it: 1D6 3, +4, and the talent's 1: 8, 20 - 8 = 12; then 55
       await t.dice('Test Player 1', [[6, 3], [10, 5], [10, 5]])
@@ -102,8 +77,7 @@ const results = await runScenarios([
     await ChatMessage.implementation.create({ content: '@coc7.check[type:opposed,rolls:skill#i.skill.psychometry&&' + rival.id + '#skill#Dodge]' })
     const link = await t.newMessage(m => m.content.includes('opposed'))
     // The player clicks it for the psychic, and the Keeper's client makes the card
-    await t.clickCard('Test Player 1', link.id, 'a.coc7-link')
-    await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === psychic.id).uuid)
+    await t.clickLinkFor('Test Player 1', link.id, psychic, { shiftKey: false })
     const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7ChatOpposedMessage')
     // The Keeper starts the rolls, rolling the rival's Dodge, of no cost: 77
     await t.dice('Keeper', [[10, 7], [10, 7]])
@@ -121,8 +95,7 @@ const results = await runScenarios([
     const { psychic, mp } = await t.psychic()
     await ChatMessage.implementation.create({ content: '@coc7.check[type:combined,rolls:skill#i.skill.psychometry&&skill#i.skill.firearms-handgun]' })
     const link = await t.newMessage(m => m.content.includes('combined'))
-    await t.clickCard('Test Player 1', link.id, 'a.coc7-link')
-    await t.pickActor('Test Player 1', game.scenes.active.tokens.find(token => token.actorId === psychic.id).uuid)
+    await t.clickLinkFor('Test Player 1', link.id, psychic, { shiftKey: false })
     const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombinedMessage')
     // One d100 against both: Psychometry's 1D6 5, +4, and the talent's 1: 10, 20 - 10 = 10; Firearms (Handgun) costs nothing; then 55
     await t.dice('Test Player 1', [[6, 5], [10, 5], [10, 5]])
