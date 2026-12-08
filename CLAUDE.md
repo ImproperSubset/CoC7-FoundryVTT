@@ -184,25 +184,32 @@ files and their export script. Everything else is mainline code.
 The live tests run each rule of the fork's features in real Foundry, on the test
 server, through a test player's page beside the Keeper's, with the dice fixed.
 They take each rule from where this file and the `.hh/docs/` files it names
-state it, and a rule added there gets its live test in the round that adds it.
-`npm run test-live` runs them, as `.hh/docs/releases.md` says: before a release
-and in any round that changes a feature they cover, never as a commit check,
-since they need a running server. Each file makes one `fvtt js` call that runs
-all its scenarios, but for the one for a world without Effect Macro, which makes
-more, since a module switched off takes a reload of the page, which ends a call,
-and those for no Keeper connected, which make three for the whole file: a
-Keeper's call runs each scenario's setup, a call with the players and no Keeper,
-which refuses to start where a Gamemaster is connected, runs each one's play,
-and a Keeper's call, made whatever the play call did, reads what a player cannot
-and removes what the scenarios made. `node:test` asserts what each scenario saw.
-A scenario acts as a person does, by a real click on the sheet control or card
-button, through `fvtt js`'s `clickAs`, never forced and never a click made in
-page code, and enters below the control only where the file or
-`test-live/lib/page.js` says why. The pages `fvtt js` opens do not draw the
-canvas, as foundry-dev's `fvtt` arranges for every call, and the tests add no
-stop of their own: canvas animations, such as a token's movement, still run, and
-a scenario whose rule is about something drawn calls `canvas.app.render()`
-itself.
+state it, and a rule added there gets its live test in the round that adds it. A
+scenario that shows a game rule takes the rule and its expected values from the
+rulebook, the Keeper Rulebook first and Pulp Cthulhu for a Pulp rule, and names
+the book and page in a comment beside it; a rule of the fork's own cites its
+diary decision instead, and a rule neither book states, or a book the code
+disagrees with, is a finding for the operator. A live test is kept to the rules
+a player or the Keeper meets in ordinary play: a case reached only through an
+unusual setup, an error path, a display detail, a variant whose plain case is
+tested, or Foundry's own behaviour stays with its unit test. `npm run test-live`
+runs them, as `.hh/docs/releases.md` says: before a release and in any round
+that changes a feature they cover, never as a commit check, since they need a
+running server. Each file makes one `fvtt js` call that runs all its scenarios,
+but for the one for a world without Effect Macro, which makes more, since a
+module switched off takes a reload of the page, which ends a call, and those for
+no Keeper connected, which make three for the whole file: a Keeper's call runs
+each scenario's setup, a call with the players and no Keeper, which refuses to
+start where a Gamemaster is connected, runs each one's play, and a Keeper's
+call, made whatever the play call did, reads what a player cannot and removes
+what the scenarios made. `node:test` asserts what each scenario saw. A scenario
+acts as a person does, by a real click on the sheet control or card button,
+through `fvtt js`'s `clickAs`, never forced and never a click made in page code,
+and enters below the control only where the file or `test-live/lib/page.js` says
+why. The pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt`
+arranges for every call, and the tests add no stop of their own: canvas
+animations, such as a token's movement, still run, and a scenario whose rule is
+about something drawn calls `canvas.app.render()` itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
@@ -213,6 +220,8 @@ itself.
 (diary decision 2026-12-07: targeting left as setTarget in the live tests)
 (diary decision 2026-12-07: the live tests click through clickAs)
 (diary decision 2026-12-07: three fvtt js calls for a no-Keeper file)
+(diary decision 2026-12-07: the live tests' rules taken from the rulebooks)
+(diary decision 2026-12-07: the live tests kept to rules met in ordinary play)
 -->
 
 <!--
