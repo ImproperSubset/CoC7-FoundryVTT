@@ -101,7 +101,7 @@ export default class CoC7ActorImporterDialog extends foundry.applications.api.Ha
         ]
         for (const key in ACTOR_IMPORTER_TYPES) {
           context.importTypeOptions.push({
-            key,
+            value: key,
             label: ACTOR_IMPORTER_TYPES[key].label
           })
         }
