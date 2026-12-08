@@ -1,24 +1,14 @@
 # Plan
 
-- **Live tests of weapon events and costs**: On the live test harness in
-  `test-live/`, a live test for each rule `CLAUDE.md` states that the tests
-  there do not yet cover, its rules for no Keeper connected included, among them
-  a hit's scripts and the `weaponHitCoC7` hook, each fumble case and
-  `weaponFumbleCoC7`, a check link's callback and the client that runs it, a
-  talent's skill cost and the rolls that spend it, a weapon's attack cost, No
-  ammunition, and `developLuck` applied at most once for each card. New base
-  files are made as `.hh/docs/releases.md` says. Checked by `npm run test-live`
-  passing, by its own exit status, and, for each test file, one of its rules
-  broken in a build that is not committed and its test shown to fail.
-
-- **Live tests of the older features**: On the live test harness, after **Live
-  tests of weapon events and costs**, a live test for each rule of the fork's
-  features that have unit tests and no passage in `CLAUDE.md` or the `.hh/docs/`
-  files, its rules for no Keeper connected included: the Keeper's hold on combat
-  cards, prone, maneuvers, the Luck push, initiative, the spell header and the
-  roll refused where the player cannot update the actor. Each rule is read from
-  the feature's unit tests and the diary's decisions on it. Checked as **Live
-  tests of weapon events and costs** is.
+- **Live tests of the older features**: On the live test harness, a live test
+  for each rule of the fork's features that have unit tests and no passage in
+  `CLAUDE.md` or the `.hh/docs/` files, its rules for no Keeper connected
+  included: the Keeper's hold on combat cards, prone, maneuvers, the Luck push,
+  initiative, the spell header and the roll refused where the player cannot
+  update the actor. Each rule is read from the feature's unit tests and the
+  diary's decisions on it. Checked by `npm run test-live` passing, by its own
+  exit status, and, for each test file, one of its rules broken in a build that
+  is not committed and its test shown to fail.
 
   - CC_PLAN_DECISION: the older features tested live after the first tests
     - Operator's words: "We can start with Burn, Flame Pistol and the
