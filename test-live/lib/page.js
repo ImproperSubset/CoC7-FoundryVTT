@@ -780,6 +780,15 @@ export function installLiveTest () {
       }
 
       /**
+       * Give a weapon an effect of its own that adds to its bonus dice, as the Keeper makes one on the weapon's Effects tab, "apply to actor" unticked
+       * @param {Document} weapon
+       * @param {string} name
+       * @param {int} bonusDice -1 for a penalty die
+       * @returns {Promise<Document>}
+       */
+      t.weaponEffect = async (weapon, name, bonusDice) => (await weapon.createEmbeddedDocuments('ActiveEffect', [{ name, transfer: false, disabled: false, changes: [{ key: 'system.bonusDice', mode: 2, type: 'add', value: String(bonusDice) }] }]))[0]
+
+      /**
        * Arm an NPC for melee: Fighting (Brawl) 25 and a cudgel of its own that attacks with it, its sheet locked, as the Keeper locks an NPC's for play, so the sheet offers the cudgel's attack rather than its fields
        * @param {Document|object} actor anything with the actor's id
        * @param {object} options
