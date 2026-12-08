@@ -90,6 +90,34 @@ const results = await runScenarios([
       }
     }
     return sheets
+  }],
+  // Source: Keeper Rulebook v1.9, p. 114, "Automatic Fire": a full-auto volley is the skill divided by 10, rounded down, never fewer than 3 bullets. That the weapon spends no round and is never cut short by its rounds: the fork's, diary decision 2026-12-07 "the pack's Flame Pistol needs no ammunition"
+  ['a No ammunition weapon with rounds loaded spends none on a single shot or a full-auto volley, and a volley with none loaded is not cut short', async t => {
+    const { shooter, target } = await t.range()
+    const gun = await t.handgun(shooter, { ammo: 6, properties: { noAmmo: true, auto: true } })
+    const ammo = () => game.actors.get(shooter.id).items.get(gun.id).system.ammo
+    // A single shot: 35
+    const single = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], attackDice: [[10, 3], [10, 5]] })
+    const afterSingle = ammo()
+    // Full auto, the player switching it on: 35
+    const volley = async () => {
+      const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
+      await t.clickCard('Test Player 1', card.id, '[data-action="toggleValue"][data-set="fullAuto"]')
+      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.fullAuto)
+      // Fires a volley at the target, then rolls
+      await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-shoot"]')
+      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.shots.length === 1)
+      await t.dice('Test Player 1', [[10, 3], [10, 5]])
+      await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
+      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.weaponRolled)
+      await t.rolled('Test Player 1')
+      return game.messages.get(card.id).flags.CoC7.load.shots.map(s => s.bulletsShot)
+    }
+    const loadedVolley = await volley()
+    const afterVolley = ammo()
+    await game.actors.get(shooter.id).items.get(gun.id).update({ 'system.ammo': 0 })
+    const emptyVolley = await volley()
+    return { single: single.flags.CoC7.load.shots.map(s => s.bulletsShot), afterSingle, loadedVolley, afterVolley, emptyVolley, afterEmpty: ammo() }
   }]
 ], { players: ['Test Player 1'] })
 
@@ -121,4 +149,10 @@ test('a No ammunition weapon shows no round count and no reload button on the ac
     assert.deepEqual(unloaded.map(row => ({ reload: row.reload, count: row.count })), unloaded.map(() => ({ reload: 0, count: '' })), key)
   }
   assert.deepEqual(magazine, { loaded: 1, unloaded: 0 })
+})
+
+test('a No ammunition weapon with rounds loaded spends none on a single shot or a full-auto volley, and a volley with none loaded is not cut short', () => {
+  const v = scenarioValue(results['a No ammunition weapon with rounds loaded spends none on a single shot or a full-auto volley, and a volley with none loaded is not cut short'])
+  // Firearms (Handgun) 60: a volley of 6; 6 loaded before and after
+  assert.deepEqual(v, { single: [1], afterSingle: 6, loadedVolley: [6], afterVolley: 6, emptyVolley: [6], afterEmpty: 0 })
 })
