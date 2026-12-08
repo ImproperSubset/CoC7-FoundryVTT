@@ -770,12 +770,13 @@ export function installLiveTest () {
        * @param {string} options.name
        * @param {string} options.damage the weapon's damage, '' for none
        * @param {boolean} options.mnvr whether the weapon is a maneuver
+       * @param {boolean} options.addb whether the weapon adds the actor's damage bonus
        * @returns {Promise<Document>}
        */
-      t.fist = async (actor, { name, damage = '1D6', mnvr = false }) => {
+      t.fist = async (actor, { name, damage = '1D6', mnvr = false, addb = false }) => {
         const document = game.actors.get(actor.id)
         const brawl = document.items.find(i => i.name === 'Fighting (Brawl)') ?? (await document.createEmbeddedDocuments('Item', [{ name: 'Fighting (Brawl)', type: 'skill', system: { base: '25', skillName: 'Brawl', specialization: 'Fighting', properties: { special: true, fighting: true, combat: true } } }]))[0]
-        const [weapon] = await document.createEmbeddedDocuments('Item', [{ name, type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false, mnvr } } }])
+        const [weapon] = await document.createEmbeddedDocuments('Item', [{ name, type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false, mnvr, addb } } }])
         return weapon
       }
 
