@@ -89,6 +89,7 @@ const results = await runNoKeeperScenarios([
     // The player rolls Luck from the sheet: 82 against 50, a failure; the gain is 1D10: 4; a second call draws no die
     play: async (t, { lucky }) => {
       const card = await t.rollFromSheet('Test Player 1', lucky, '.attr-luck .attribute-name.rollable', [[10, 8], [10, 2]])
+      // Entered below the control: developLuck is a helper the operator's modules call, with no control of its own, so the player's page calls it as a module's script would
       const first = await t.developLuck('Test Player 1', card.id, [[10, 4]])
       const second = await t.developLuck('Test Player 1', card.id, [])
       return { first, second, cardId: card.id }

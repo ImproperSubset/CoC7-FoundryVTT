@@ -73,7 +73,10 @@ const results = await runScenarios([
   }],
   ['an opposed roll spends the cost of the skill rolled against', async t => {
     const { psychic, mp } = await t.psychic()
-    const rival = await t.spawn('Live Target', { name: 'Rival', at: { x: 5, y: 2 } })
+    // The rival given 10 magic points, read before the rolls and after
+    const rival = await t.spawn('Live Target', { name: 'Rival', at: { x: 5, y: 2 }, changes: { system: { attribs: { mp: { value: 10 } } } } })
+    const rivalMp = () => game.actors.get(rival.id).system.attribs.mp.value
+    const rivalBefore = rivalMp()
     await ChatMessage.implementation.create({ content: '@coc7.check[type:opposed,rolls:skill#i.skill.psychometry&&' + rival.id + '#skill#Dodge]' })
     const link = await t.newMessage(m => m.content.includes('opposed'))
     // The player clicks it for the psychic, and the Keeper's client makes the card
@@ -89,7 +92,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', card.id, 'button[data-action="rollActor"][data-actor-uuid="' + psychic.uuid + '"]')
     await t.waitFor(() => Object.values(game.messages.get(card.id).flags.CoC7.load.actorRolls).some(roll => roll.costsSpent?.length))
     await t.rolled('Test Player 1')
-    return { psychic: mp(), rival: game.actors.get(rival.id).system.attribs.mp.value === rival.system.attribs.mp.value }
+    return { psychic: mp(), rival: { before: rivalBefore, after: rivalMp() } }
   }],
   ['a combined roll spends the costs of its skills once', async t => {
     const { psychic, mp } = await t.psychic()
@@ -213,7 +216,8 @@ test('a standby card spends nothing until its owner rolls it', () => {
 
 test('an opposed roll spends the cost of the skill rolled against', () => {
   const v = scenarioValue(results['an opposed roll spends the cost of the skill rolled against'])
-  assert.deepEqual(v, { psychic: 11, rival: true })
+  // The rival's Dodge costs nothing: 10 before and after
+  assert.deepEqual(v, { psychic: 11, rival: { before: 10, after: 10 } })
 })
 
 test('a combined roll spends the costs of its skills once', () => {
