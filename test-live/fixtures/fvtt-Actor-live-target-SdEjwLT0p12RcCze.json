@@ -241,7 +241,91 @@
     "appendNumber": false,
     "prependAdjective": false
   },
-  "items": [],
+  "items": [
+    {
+      "name": "Dodge",
+      "type": "skill",
+      "img": "systems/CoC7/assets/game-icons/lorc/dodging.svg",
+      "system": {
+        "description": {
+          "value": "<p>See the Call of Cthulhu - 7th Ed Core Rulebook</p>",
+          "keeper": ""
+        },
+        "base": "1/2*@DEX",
+        "skillName": "Dodge",
+        "specialization": "",
+        "adjustments": {
+          "base": 25,
+          "personal": 0,
+          "occupation": 0,
+          "archetype": 0,
+          "experiencePackage": 0,
+          "experience": 5
+        },
+        "properties": {
+          "noxpgain": false,
+          "special": false,
+          "rarity": false,
+          "push": false,
+          "fighting": false,
+          "firearm": false,
+          "ranged": false,
+          "requiresname": false,
+          "picknameonly": false,
+          "own": false,
+          "keepbasevalue": false
+        },
+        "flags": {
+          "archetype": false,
+          "developement": false,
+          "experiencePackage": false,
+          "occupation": false
+        }
+      },
+      "flags": {
+        "CoC7": {
+          "cocidFlag": {
+            "id": "i.skill.dodge",
+            "lang": "en",
+            "eras": {
+              "standard": true,
+              "modern": true,
+              "modernPulp": true,
+              "pulp": true,
+              "downDarkerTrails": true,
+              "downDarkerTrailsPulp": true,
+              "darkAges": true,
+              "darkAgesPulp": true,
+              "regency": true,
+              "regencyPulp": true,
+              "reignOfTerror": true,
+              "gasLight": true
+            },
+            "priority": 0
+          }
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0,
+        "l3hsLe0YpMNYoMbt": 3
+      },
+      "_id": "5eRbQ8A6k5C8ZWuy",
+      "_stats": {
+        "coreVersion": "14.369",
+        "systemId": "CoC7",
+        "systemVersion": "9.2",
+        "createdTime": 1796686930355,
+        "modifiedTime": 1796686930359,
+        "lastModifiedBy": "l3hsLe0YpMNYoMbt",
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      }
+    }
+  ],
   "effects": [],
   "ownership": {
     "default": 0

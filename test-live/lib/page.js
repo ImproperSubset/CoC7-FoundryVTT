@@ -85,6 +85,42 @@ export function installLiveTest () {
     },
 
     /**
+     * Record in liveTestHooks, in this page, each weaponHitCoC7 and weaponFumbleCoC7 this page calls, as the hook's context gives it; the mark is what a recordEvents script set on its this, so a record with it shows the hook was given the scripts' own object
+     */
+    listenHooks () {
+      this.unlistenHooks()
+      globalThis.liveTestHooks = []
+      this.hookIds = ['weaponHitCoC7', 'weaponFumbleCoC7'].map(hook => [hook, Hooks.on(hook, context => globalThis.liveTestHooks.push({
+        hook,
+        event: context.event,
+        attacker: context.attacker?.name ?? null,
+        target: context.target?.name ?? null,
+        weapon: context.weapon?.id ?? null,
+        damage: context.damage ?? null,
+        isCritical: context.isCritical ?? null,
+        mark: context.liveTestMark ?? null
+      }))])
+    },
+
+    /**
+     * Remove the listeners listenHooks set
+     */
+    unlistenHooks () {
+      for (const [hook, id] of this.hookIds ?? []) {
+        Hooks.off(hook, id)
+      }
+      this.hookIds = []
+    },
+
+    /**
+     * What this page has recorded so far: each weapon script recordEvents gave a weapon, and each weapon hook; a copy, as a player's page's comes as JSON, so a record read in the Keeper's page does not grow after it is read
+     * @returns {object} { events, hooks }
+     */
+    seen () {
+      return foundry.utils.deepClone({ events: globalThis.liveTestEvents ?? [], hooks: globalThis.liveTestHooks ?? [] })
+    },
+
+    /**
      * Call fn until it returns a truthy value, and resolve to that value
      * @param {Function} fn
      * @param {number} seconds
@@ -197,12 +233,31 @@ export function installLiveTest () {
           result.dice.push({ page, ...record })
         }
       }
-      return {
+      const pages = (keeper ? ['Keeper', ...players] : players)
+      const t = {
         players,
         asUser,
         waitFor,
         inPage,
         click,
+
+        /**
+         * What every page recorded of the weapon scripts recordEvents gave and the weapon hooks, keyed by page
+         * @returns {Promise<object>} { page: { events, hooks } }
+         */
+        seen: async () => Object.fromEntries(await Promise.all(pages.map(async page => [page, await inPage(page, () => globalThis.liveTest.seen())]))),
+
+        /**
+         * Wait until a page has recorded at least count weapon script events passing the test
+         * @param {string} page
+         * @param {int} count
+         * @param {object} match fields each record must hold, such as { event: 'hit' }
+         * @returns {Promise<Array>} the records that match
+         */
+        waitEvents: (page, count, match = {}) => inPage(page, ({ count, match }) => globalThis.liveTest.waitFor(() => {
+          const records = globalThis.liveTest.seen().events.filter(e => Object.entries(match).every(([k, v]) => e[k] === v))
+          return (records.length >= count ? records : null)
+        }), { count, match }),
 
         /**
          * Fix the dice of a page, 'Keeper' or a player's name
@@ -250,9 +305,11 @@ export function installLiveTest () {
          * @returns {Promise}
          */
         expandRoll: async (page, messageId) => {
-          const expanded = await inPage(page, id => globalThis.liveTest.waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] [data-action="expandRoll"]')).then(roll => roll.classList.contains('expanded')), messageId)
+          // The card's own roll, not the roll of a cost it spent, shown after the cost's table
+          const roll = '[data-action="expandRoll"]:not(.coc7-table ~ [data-action="expandRoll"])'
+          const expanded = await inPage(page, ([id, roll]) => globalThis.liveTest.waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] ' + roll)).then(element => element.classList.contains('expanded')), [messageId, roll])
           if (!expanded) {
-            await click(page, '.chat-message[data-message-id="' + messageId + '"] [data-action="expandRoll"] >> visible=true')
+            await click(page, '.chat-message[data-message-id="' + messageId + '"] ' + roll + ' >> visible=true')
           }
         },
 
@@ -265,8 +322,132 @@ export function installLiveTest () {
         pickActor: async (page, uuid) => {
           await click(page, '.actor-picker [data-action="actorPicked"][data-document-uuid="' + uuid + '"]')
           await click(page, '.application:has(.actor-picker .picked[data-document-uuid="' + uuid + '"]) button[data-action="pick"]')
+        },
+
+        /**
+         * Click a check link in chat for an actor, as a player does: the link, then the actor's token in the picker the system opens, since the test player owns the base actors too; the dice are the caller's to fix and put back
+         * @param {string} page
+         * @param {string} linkId the link's message
+         * @param {object} actor anything with the actor's id, its token on the active scene
+         * @param {object} options
+         * @param {boolean} options.shiftKey roll at once, with no dialog
+         * @returns {Promise}
+         */
+        clickLinkFor: async (page, linkId, actor, { shiftKey = true } = {}) => {
+          await t.clickCard(page, linkId, 'a.coc7-link', { shiftKey })
+          await t.pickActor(page, game.scenes.active.tokens.find(token => token.actorId === actor.id).uuid)
+        },
+
+        /**
+         * Call game.CoC7.developLuck on a Luck card from a page, with the dice given for the gain, and put the page's dice back
+         * @param {string} page
+         * @param {string} cardId
+         * @param {Array} dice
+         * @returns {Promise<boolean>} whether it applied the gain
+         */
+        developLuck: async (page, cardId, dice) => {
+          await t.dice(page, dice)
+          const applied = await inPage(page, id => game.CoC7.developLuck(id), cardId)
+          await release(page)
+          return applied
+        },
+
+        /**
+         * Roll a check at once from a control on an actor's sheet, shift-clicked, with the dice given, and put the page's dice back
+         * @param {string} page
+         * @param {object} actor
+         * @param {string} selector the control within the sheet
+         * @param {Array} dice
+         * @returns {Promise<Document>} the check's card
+         */
+        rollFromSheet: (page, actor, selector, dice) => t.rollCheck(page, dice, () => t.clickSheet(page, actor, selector, { shiftKey: true })),
+
+        /**
+         * Roll a check link at once for an actor, with the dice given, and put the page's dice back
+         * @param {string} page
+         * @param {string} linkId the link's message
+         * @param {object} actor anything with the actor's id, its token on the active scene
+         * @param {Array} dice
+         * @returns {Promise<Document>} the check's card
+         */
+        rollLinkFor: (page, linkId, actor, dice) => t.rollCheck(page, dice, () => t.clickLinkFor(page, linkId, actor)),
+
+        /**
+         * Fix the dice, make the clicks that roll a check, wait for the check's new card, and put the page's dice back
+         * @param {string} page
+         * @param {Array} dice
+         * @param {Function} clicks
+         * @returns {Promise<Document>} the check's card
+         */
+        rollCheck: async (page, dice, clicks) => {
+          const before = new Set(game.messages.map(m => m.id))
+          await t.dice(page, dice)
+          await clicks()
+          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7Check'))
+          await release(page)
+          return card
+        },
+
+        /**
+         * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, switches Burst on where asked, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
+         * @param {object} options
+         * @param {string} options.page who attacks, 'Keeper' or a player's name
+         * @param {Document} options.attacker
+         * @param {Document} options.weapon
+         * @param {Array} options.targets actors, each with a token on the active scene
+         * @param {int} options.shots
+         * @param {boolean} options.burst switch the card's Burst on first, for each shot
+         * @param {Array} options.attackDice
+         * @param {Array|null} options.damageDice
+         * @param {Array|null} options.keeperDice
+         * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
+         * @returns {Promise<Document>} the attack's card
+         */
+        shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
+          const scene = game.scenes.active
+          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
+          const before = new Set(game.messages.map(m => m.id))
+          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
+          // The weapon's attack is on the sheet's Combat tab
+          await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
+          // The weapon's own name, not the automatic fire link a burst or automatic weapon shows beside it
+          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable:not(.alternative-skill)')
+          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatRanged' && m.flags.CoC7.load.itemUuid === weapon.uuid))
+          const load = () => game.messages.get(card.id).flags.CoC7.load
+          const click = selector => t.clickCard(page, card.id, selector)
+          if (burst) {
+            await click('[data-action="toggleValue"][data-set="burst"]')
+            await waitFor(() => load().burst)
+          }
+          if (shots > 1) {
+            await click('[data-action="toggleValue"][data-set="multipleShots"]')
+            await waitFor(() => load().multipleShots)
+            for (let shot = 1; shot <= shots; shot++) {
+              await click('[data-action="range-initiator-shoot"]')
+              await waitFor(() => load().shots.length === shot)
+            }
+          }
+          await t.dice(page, attackDice)
+          await click('[data-action="range-initiator-roll"]')
+          await waitFor(() => load().weaponRolled)
+          if (!holdDice) {
+            await release(page)
+          }
+          if (damageDice) {
+            await t.dice(page, damageDice)
+            await click('[data-action="roll-range-damage"]')
+            await waitFor(() => load().damageRolled)
+            await release(page)
+          }
+          if (keeperDice) {
+            await t.dice('Keeper', keeperDice)
+            await t.clickCard('Keeper', card.id, '[data-action="deal-range-damage"]')
+            await waitFor(() => load().damageDealt)
+          }
+          return game.messages.get(card.id)
         }
       }
+      return t
     },
 
     /**
@@ -296,7 +477,11 @@ export function installLiveTest () {
               throw new Error('The scenario started with the dice of ' + page + ' replaced')
             }
             await inPage(page, () => globalThis.liveTest.takeNotes())
-            await inPage(page, () => { delete globalThis.liveTestSeen })
+            await inPage(page, () => {
+              delete globalThis.liveTestSeen
+              delete globalThis.liveTestEvents
+              globalThis.liveTest.listenHooks()
+            })
           }
           let timer
           result.value = await Promise.race([
@@ -315,6 +500,7 @@ export function installLiveTest () {
             if (record) {
               result.dice.push({ page, ...record })
             }
+            await inPage(page, () => globalThis.liveTest.unlistenHooks())
             await inPage(page, () => globalThis.liveTest.closeSheets())
             result.notes[page] = await inPage(page, () => globalThis.liveTest.takeNotes())
             result.errors.push(...result.notes[page].filter(n => n.type === 'error').map(n => page + ': ' + n.message))
@@ -342,6 +528,14 @@ export function installLiveTest () {
       const { waitFor, inPage, rolled: release } = base
       const t = {
         ...base,
+
+        /**
+         * Post a Luck check link in chat whose callback is a weapon, with a context of the scenario's own
+         * @param {Document} weapon
+         * @param {string} context plain text with no comma or colon
+         * @returns {Promise<Document>} the link's message
+         */
+        callbackLink: (weapon, context) => ChatMessage.implementation.create({ content: '@coc7.check[type:attribute,name:lck,callbackUuid:' + weapon.uuid + ',callbackContext:' + context + ']' }),
 
         /**
          * Make an actor of the scenario's own from a base actor, with a token on the active scene where given; it is deleted when the scenario ends
@@ -424,56 +618,20 @@ export function installLiveTest () {
         },
 
         /**
-         * A ranged attack as the players and the Keeper make it: the attacker's page targets the targets' tokens, clicks the weapon on the actor's sheet, picks multiple shots and shoots where more than one shot is asked, and rolls the card with its dice; where damageDice is given it rolls damage, and where keeperDice is given the Keeper deals it with those dice fixed in the Keeper's page, left fixed for what the hit rolls there
+         * A psychic of the scenario's own: the base Live Shooter with POW 100, so 20 magic points, holding the hh-items pack's Psychometry, whose own effect costs 1D6+4 magic points, and, unless asked for none, a talent whose Cost on Skill Check costs 1 more on each roll of Psychometry
          * @param {object} options
-         * @param {string} options.page who attacks, 'Keeper' or a player's name
-         * @param {Document} options.attacker
-         * @param {Document} options.weapon
-         * @param {Array} options.targets actors, each with a token on the active scene
-         * @param {int} options.shots
-         * @param {Array} options.attackDice
-         * @param {Array|null} options.damageDice
-         * @param {Array|null} options.keeperDice
-         * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
-         * @returns {Promise<Document>} the attack's card
+         * @param {object} options.at square of its token
+         * @param {boolean} options.talent false for no talent
+         * @returns {Promise<object>} { psychic, skill, mp }, mp reading its magic points
          */
-        shoot: async ({ page, attacker, weapon, targets, shots = 1, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
-          const scene = game.scenes.active
-          const tokenIds = targets.map(actor => scene.tokens.find(token => token.actorId === actor.id).id)
-          const before = new Set(game.messages.map(m => m.id))
-          await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), tokenIds)
-          // The weapon's attack is on the sheet's Combat tab
-          await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
-          await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable')
-          const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatRanged' && m.flags.CoC7.load.itemUuid === weapon.uuid))
-          const load = () => game.messages.get(card.id).flags.CoC7.load
-          const click = selector => t.clickCard(page, card.id, selector)
-          if (shots > 1) {
-            await click('[data-action="toggleValue"][data-set="multipleShots"]')
-            await waitFor(() => load().multipleShots)
-            for (let shot = 1; shot <= shots; shot++) {
-              await click('[data-action="range-initiator-shoot"]')
-              await waitFor(() => load().shots.length === shot)
-            }
+        psychic: async ({ at = { x: 2, y: 2 }, talent = true } = {}) => {
+          const psychic = await t.spawn('Live Shooter', { name: 'Psychic', at, changes: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
+          const skill = await t.giveFromPack(psychic, 'CoC7.hh-items', 'hhPsychometry001')
+          if (!talent) {
+            return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
           }
-          await t.dice(page, attackDice)
-          await click('[data-action="range-initiator-roll"]')
-          await waitFor(() => load().weaponRolled)
-          if (!holdDice) {
-            await release(page)
-          }
-          if (damageDice) {
-            await t.dice(page, damageDice)
-            await click('[data-action="roll-range-damage"]')
-            await waitFor(() => load().damageRolled)
-            await release(page)
-          }
-          if (keeperDice) {
-            await t.dice('Keeper', keeperDice)
-            await t.clickCard('Keeper', card.id, '[data-action="deal-range-damage"]')
-            await waitFor(() => load().damageDealt)
-          }
-          return game.messages.get(card.id)
+          await psychic.createEmbeddedDocuments('Item', [{ name: 'Mind Tax', type: 'talent', system: { adjustments: [{ type: 'costOnSkillCheck', config: { cocid: 'i.skill.psychometry', costs: [{ modify: 'mp', value: '1' }] } }] } }])
+          return { psychic, skill, mp: () => game.actors.get(psychic.id).system.attribs.mp.value }
         }
       }
 
@@ -508,6 +666,151 @@ export function installLiveTest () {
       }])
 
       /**
+       * Give an actor a loaded handgun of its own that attacks with its Firearms (Handgun), up to three shots a round, and records its events
+       * @param {Document} actor
+       * @param {object} system changes to the handgun's system data, such as malfunction or properties
+       * @returns {Promise<Document>}
+       */
+      t.handgun = async (actor, system = {}) => {
+        const skill = game.actors.get(actor.id).items.find(i => i.name === 'Firearms (Handgun)')
+        const data = foundry.utils.mergeObject({ skill: { main: { id: skill.id, name: skill.name } }, range: { normal: { value: 15, damage: '1D10' } }, usesPerRound: { normal: '1', max: '3' }, bullets: 6, ammo: 6, properties: { rngd: true } }, system)
+        const [weapon] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{ name: 'Test Pistol', type: 'weapon', system: data }])
+        await t.recordEvents(weapon)
+        return weapon
+      }
+
+      /**
+       * The ring melee scenarios use: an attacker of the scenario's own, from Live Shooter, holding a club of its own that attacks with Fighting (Brawl), and a target of its own from Live Target in the next square; the club records its events
+       * @param {object} options
+       * @param {string} options.damage the club's damage
+       * @param {string} options.target the base actor the target is made from
+       * @param {object} options.names the attacker's and the target's names
+       * @param {int} options.row the grid row the two stand on
+       * @returns {Promise<object>} { attacker, target, club }
+       */
+      t.ring = async ({ damage = '1D6', target: targetBase = 'Live Target', names = { attacker: 'Brawler', target: 'Victim' }, row = 4 } = {}) => {
+        const attacker = await t.spawn('Live Shooter', { name: names.attacker, at: { x: 2, y: row } })
+        const target = await t.spawn(targetBase, { name: names.target, at: { x: 3, y: row } })
+        const brawl = game.actors.get(attacker.id).items.find(i => i.name === 'Fighting (Brawl)')
+        const [club] = await game.actors.get(attacker.id).createEmbeddedDocuments('Item', [{ name: 'Club', type: 'weapon', system: { skill: { main: { id: brawl.id, name: brawl.name } }, range: { normal: { damage } }, properties: { rngd: false } } }])
+        await t.recordEvents(club)
+        return { attacker, target, club }
+      }
+
+      /**
+       * Give a weapon an Effect Macro script of its own that records every field of each event the weapon's scripts are called with, in liveTestEvents in the page it runs in, with the newest attack or damage card of the weapon as that page has it, and sets a mark on its this for the hook records to show
+       * @param {Document} weapon
+       * @param {object} options
+       * @param {string} options.name the effect's name
+       * @returns {Promise<Array>}
+       */
+      t.recordEvents = (weapon, { name = 'Live test event recorder' } = {}) => weapon.createEmbeddedDocuments('ActiveEffect', [{
+        name,
+        transfer: false,
+        disabled: false,
+        flags: {
+          effectmacro: {
+            never: {
+              script: [
+                'globalThis.liveTestEvents ??= []',
+                'const cards = ["CoC7ChatCombatRanged", "CoC7ChatCombatMelee", "CoC7ChatDamage"]',
+                'const card = (this.weapon ? game.messages.contents.findLast(m => cards.includes(m.flags?.CoC7?.load?.as) && m.flags.CoC7.load.itemUuid === this.weapon.uuid && (this.event !== "fumble" || m.flags.CoC7.load.as !== "CoC7ChatDamage")) : null)',
+                'const load = card?.flags.CoC7.load',
+                'this.liveTestMark = "marked"',
+                'globalThis.liveTestEvents.push({ effect: ' + JSON.stringify(name) + ', event: this.event, attacker: this.attacker?.name ?? null, target: this.target?.name ?? null, weapon: this.weapon?.id ?? null, damage: this.damage ?? null, isCritical: this.isCritical ?? null, actor: this.actor?.name ?? null, callbackContext: this.callbackContext ?? null, check: (this.check ? (this.check.message?.id ?? "no message") : null), isSuccess: this.isSuccess ?? null, successLevel: this.successLevel ?? null, messageId: this.messageId ?? null, card: (load ? { id: card.id, as: load.as, damageDealt: load.damageDealt ?? null, isDamageInflicted: load.isDamageInflicted ?? null, weaponRolled: load.weaponRolled ?? null, fumbleAnnounced: load.fumbleAnnounced ?? null } : null) })'
+              ].join('\n')
+            }
+          }
+        }
+      }])
+
+      /**
+       * Add a die to a card with its own button, in a page, the die's tens fixed: a bonus die keeps the lower tens, a penalty die the higher
+       * @param {string} page
+       * @param {string} messageId
+       * @param {int} quantity 1 for one bonus die, -1 for one penalty die
+       * @param {int} face the die's tens face, 10 for 00
+       */
+      t.addDie = async (page, messageId, quantity, face) => {
+        await t.dice(page, [[10, face]])
+        // A check card's buttons are inside its roll breakdown; a combat card shows them as they are
+        if (await inPage(page, id => document.querySelector('#chat .chat-message[data-message-id="' + id + '"] [data-action="expandRoll"]') !== null, messageId)) {
+          await t.expandRoll(page, messageId)
+        }
+        await t.clickCard(page, messageId, '[data-action="bonus"][data-quantity="' + quantity + '"]')
+        await inPage(page, () => globalThis.liveTest.waitFor(() => globalThis.liveTest.queue.length === 0))
+        await release(page)
+      }
+
+      /**
+       * A melee attack as the players and the Keeper make it: the attacker's page targets the target's token, clicks the weapon on the actor's sheet and rolls the attacker's card with its dice; where response is given the Keeper answers on the target's card, 'none', 'dodge', or 'fightBack' with responseWeapon, with responseDice; where damageDice is given the attacker's page rolls the damage card, unless rollDamage is false, and where deal is set the Keeper deals it
+       * @param {object} options
+       * @param {string} options.page who attacks, 'Keeper' or a player's name
+       * @param {Document} options.attacker
+       * @param {Document} options.weapon
+       * @param {Document} options.target an actor with a token on the active scene
+       * @param {Array} options.attackDice
+       * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
+       * @param {string|null} options.response
+       * @param {Document|null} options.responseWeapon the target's weapon it fights back with
+       * @param {Array} options.responseDice
+       * @param {Array|null} options.damageDice
+       * @param {boolean} options.rollDamage false where the damage card has nothing to roll, as a critical's most damage
+       * @param {boolean} options.deal
+       * @returns {Promise<object>} { card, targetCard, damageCard }, each as it is once the step is done, null where not reached
+       */
+      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
+        const scene = game.scenes.active
+        const tokenId = scene.tokens.find(token => token.actorId === target.id).id
+        const before = new Set(game.messages.map(m => m.id))
+        await inPage(page, tokenIds => globalThis.liveTest.target(tokenIds), [tokenId])
+        await t.clickSheet(page, attacker, 'a[data-group="primary"][data-tab="combat"]')
+        await t.clickSheet(page, attacker, '.item[data-item-uuid="' + weapon.uuid + '"] .weapon-name.rollable')
+        const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.participant === 0 && m.flags.CoC7.load.itemUuid === weapon.uuid))
+        await t.dice(page, attackDice)
+        await t.clickCard(page, card.id, 'button[data-action="attackerRoll"]')
+        await waitFor(() => game.messages.get(card.id).flags.CoC7.load.dicePool.rolledDice[0]?.rolled)
+        if (!holdDice) {
+          await release(page)
+        }
+        const result = { card: game.messages.get(card.id), targetCard: null, damageCard: null }
+        if (!response) {
+          return result
+        }
+        const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
+        if (response === 'fightBack') {
+          // Fight Back offers the target's melee weapons in a list over the button
+          await t.clickCard('Keeper', targetCard.id, 'button[data-action="setFightBack"]')
+          await t.click('Keeper', '#dropdown-' + targetCard.id + ' button[data-action="setItem"][data-item-id="' + responseWeapon.id + '"]')
+          await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.itemUuid === responseWeapon.uuid)
+        } else {
+          await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'dodge' ? 'dodge' : 'setNoResponse') + '"]')
+        }
+        await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + targetCard.id + '"] button[data-action="targetRoll"]'))
+        await t.dice('Keeper', responseDice)
+        await t.clickCard('Keeper', targetCard.id, 'button[data-action="targetRoll"]')
+        await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.responded)
+        await release('Keeper')
+        result.targetCard = game.messages.get(targetCard.id)
+        if (!damageDice) {
+          return result
+        }
+        const damageCard = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7ChatDamage' && m.flags.CoC7.load.itemUuid === weapon.uuid))
+        if (rollDamage) {
+          await t.dice(page, damageDice)
+          await t.clickCard(page, damageCard.id, 'button[data-action="rollDamage"]')
+          await waitFor(() => game.messages.get(damageCard.id).rolls.length)
+          await release(page)
+        }
+        if (deal) {
+          await t.clickCard('Keeper', damageCard.id, 'button[data-action="dealDamage"]')
+          await waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.isDamageInflicted)
+        }
+        result.damageCard = game.messages.get(damageCard.id)
+        return result
+      }
+
+      /**
        * Wait until a page's weapon scripts have been called with a card's result count times, so Burn has handled each report
        * @param {string} page
        * @param {string} messageId
@@ -536,14 +839,9 @@ export function installLiveTest () {
        * The Keeper adds one bonus die to a check card with the card's own button, the die's tens fixed; a bonus die keeps the lower tens, so it can turn a failure into a success, or report the same result again
        * @param {string} messageId
        * @param {int} face the bonus die's tens face, 10 for 00
+       * @returns {Promise}
        */
-      t.keeperBonusDie = async (messageId, face) => {
-        await t.dice('Keeper', [[10, face]])
-        await t.expandRoll('Keeper', messageId)
-        await t.clickCard('Keeper', messageId, '[data-action="bonus"][data-quantity="1"]')
-        await waitFor(() => globalThis.liveTest.queue.length === 0)
-        await release('Keeper')
-      }
+      t.keeperBonusDie = (messageId, face) => t.addDie('Keeper', messageId, 1, face)
 
       /**
        * The Keeper rolls an NPC's Luck for Burn through requestBurnLuck, the dice fixed in the Keeper's page as a failure, and waits until Burn has handled it

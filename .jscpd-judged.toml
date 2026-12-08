@@ -206,3 +206,28 @@ copies = [
   { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:1a8f2aae76604aad42867e1530bd54245c25969d99d70466a7bb25e5e282fdad" },
   { file = "test-live/fixtures/fvtt-Actor-live-target-SdEjwLT0p12RcCze.json", text = "sha256:1a1d4ee71a9ceb911101f630f8a89f197a156ef881f2a06e4f57ded387055389" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "the live tests' base files: each is a whole Foundry export of one actor, which test-live/export-fixtures.js rewrites whole, so they share CoC7's data shape and cannot share parts"
+copies = [
+  { file = "test-live/fixtures/fvtt-Actor-live-armoured-target-kiHUlzSeRuUoGtzI.json", text = "sha256:e0faa2626a95aea9b7cf77e883663f588a25ed1600480d1cd9ab36e633259c47" },
+  { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:f105b28c7fbd8b94c7c61f7ec59beb670ac98ef3b52647b8bc002b0be9f75f7a" },
+  { file = "test-live/fixtures/fvtt-Actor-live-target-SdEjwLT0p12RcCze.json", text = "sha256:1d647f2588713b17dbeb9708d39358cf686ddd8336f8650f945ad73810606a3f" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "the live tests' base files: each is a whole Foundry export of one actor, which test-live/export-fixtures.js rewrites whole, so they share CoC7's data shape and cannot share parts"
+copies = [
+  { file = "test-live/fixtures/fvtt-Actor-live-shooter-VpTo3UhNAiHXAirQ.json", text = "sha256:d820d05ca1626d922cd78ac1f4cbbc1ea6cc87c37d69fc1b85ddbc562bd3514f" },
+  { file = "test-live/fixtures/fvtt-Actor-live-target-SdEjwLT0p12RcCze.json", text = "sha256:ed6cb0e1114d8b8e56874a63336b930bffe487e4e17b2b637a7d667a1b7a580b" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "only the frame of two no-Keeper link scenarios matches, each differing after it; a builder of whole scenarios would hide each scenario's own setup"
+copies = [
+  { file = "test-live/weapon-no-keeper.live.js", text = "sha256:64609df4c91edfe96f445504ec65e20646f2457ff5b055817668ca4f9c3a44c3" },
+  { file = "test-live/weapon-no-keeper.live.js", text = "sha256:81afb93dbd57554c45982c40f580069063e16600aba5dde7b20273846a21baa7" },
+]
