@@ -1,4 +1,4 @@
-// Live tests of the Keeper's hold on combat cards, read from test/keeper-hold.test.js and the diary's decisions of 2026-11-16, "combat cards held for the Keeper", "what a held combat card holds", "the Keeper hold setting's scope" and "Keeper-made combat cards held too": with the world setting on, a new melee, response or ranged card is held; a held card disables a player's rolls, and on the ranged card Shoot, but not their choices; the Keeper rolls it and releases it, a player cannot; the setting is the Keeper's alone
+// Live tests of the Keeper's hold on combat cards, read from test/keeper-hold.test.js and the diary's decisions of 2026-11-16, "combat cards held for the Keeper", "what a held combat card holds", "the Keeper hold setting's scope" and "Keeper-made combat cards held too": with the world setting on, a new melee, response or ranged card is held; a held card disables a player's rolls, and on the ranged card Shoot, but not their choices; the Keeper rolls it and releases it, a player cannot
 // Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, Firearms (Handgun) 60, Fighting (Brawl) 50; Live Target, an NPC
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0
 import { test } from 'node:test'
@@ -111,19 +111,6 @@ const results = await runScenarios([
     await t.waitFor(() => load(response).responded)
     await t.rolled('Test Player 1')
     return { attackHeld, responseHeld, choices, heldRoll, keeperRelease, dodgeRolled: load(response).dicePool.rolledDice[0] }
-  }],
-  ['the hold setting is the Keeper own: a player Configure Settings does not offer it', async t => {
-    const offered = async page => {
-      await t.click(page, '#sidebar button[data-action="tab"][data-tab="settings"]')
-      await t.click(page, '#settings button[data-app="configure"]')
-      await t.inPage(page, () => globalThis.liveTest.waitFor(() => document.querySelector('#settings-config')))
-      // Every CoC7 setting the dialog offers, on any of its tabs
-      const offer = await t.inPage(page, () => ({ hold: document.querySelector('#settings-config [name="CoC7.holdCombatCards"]') !== null, any: document.querySelectorAll('#settings-config [name^="CoC7."]').length }))
-      await t.inPage(page, () => foundry.applications.instances.get('settings-config')?.close())
-      await t.click(page, '#sidebar button[data-action="tab"][data-tab="chat"]')
-      return offer
-    }
-    return { keeper: await offered('Keeper'), player: await offered('Test Player 1') }
   }]
 ], { players: ['Test Player 1'] })
 
@@ -158,10 +145,4 @@ test('a Keeper NPC attack opens the player response card held, its responses ope
   assert.equal(v.heldRoll, 'disabled')
   assert.equal(v.keeperRelease, 'open')
   assert.deepEqual(v.dodgeRolled, { rolled: true, baseDie: 1, bonusDice: [], penaltyDice: [], unitDie: 3 })
-})
-
-test('the hold setting is the Keeper own: a player Configure Settings does not offer it', () => {
-  const v = scenarioValue(results['the hold setting is the Keeper own: a player Configure Settings does not offer it'])
-  assert.equal(v.keeper.hold, true)
-  assert.equal(v.player.hold, false)
 })

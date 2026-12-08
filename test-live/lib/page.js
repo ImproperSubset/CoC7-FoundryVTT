@@ -826,13 +826,14 @@ export function installLiveTest () {
        * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
        * @param {string|null} options.response
        * @param {Document|null} options.responseWeapon the target's weapon it fights back with, or its Fighting skill it maneuvers with
+       * @param {boolean} options.rollResponse false to stop once the response is picked, its card not rolled
        * @param {Array} options.responseDice
        * @param {Array|null} options.damageDice
        * @param {boolean} options.rollDamage false where the damage card has nothing to roll, as a critical's most damage
        * @param {boolean} options.deal
        * @returns {Promise<object>} { card, targetCard, damageCard }, each as it is once the step is done, null where not reached
        */
-      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
+      t.melee = async ({ page, attacker, weapon, target, attackDice, holdDice = false, response = null, responseWeapon = null, rollResponse = true, responseDice = [], damageDice = null, rollDamage = true, deal = false }) => {
         const before = new Set(game.messages.map(m => m.id))
         const card = await t.openAttack({ page, attacker, weapon, targets: [target] })
         await t.dice(page, attackDice)
@@ -846,19 +847,12 @@ export function installLiveTest () {
           return result
         }
         const targetCard = await waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.as === 'CoC7ChatCombatMelee' && m.flags.CoC7.load.attackerMessageId === card.id))
-        if (response === 'fightBack' || response === 'maneuver') {
-          // Fight Back offers the target's melee weapons, and Maneuver its Fighting skills, in a list over the button
-          await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'fightBack' ? 'setFightBack' : 'setManeuvers') + '"]')
-          await t.click('Keeper', '#dropdown-' + targetCard.id + ' button[data-action="setItem"][data-item-id="' + responseWeapon.id + '"]')
-          await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.itemUuid === responseWeapon.uuid)
-        } else {
-          await t.clickCard('Keeper', targetCard.id, 'button[data-action="' + (response === 'dodge' ? 'dodge' : 'setNoResponse') + '"]')
+        await t.respond(targetCard.id, response, responseWeapon)
+        if (!rollResponse) {
+          result.targetCard = game.messages.get(targetCard.id)
+          return result
         }
-        await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + targetCard.id + '"] button[data-action="targetRoll"]'))
-        await t.dice('Keeper', responseDice)
-        await t.clickCard('Keeper', targetCard.id, 'button[data-action="targetRoll"]')
-        await waitFor(() => game.messages.get(targetCard.id).flags.CoC7.load.responded)
-        await release('Keeper')
+        await t.rollResponse(targetCard.id, responseDice)
         result.targetCard = game.messages.get(targetCard.id)
         if (!damageDice) {
           return result
@@ -876,6 +870,135 @@ export function installLiveTest () {
         }
         result.damageCard = game.messages.get(damageCard.id)
         return result
+      }
+
+      /**
+       * Pick a response on a melee target's card as the Keeper does: 'none', 'dodge', 'fightBack' with item the target's weapon, or 'maneuver' with item its Fighting skill
+       * @param {string} messageId the target's card
+       * @param {string} response
+       * @param {Document|null} item
+       * @returns {Promise}
+       */
+      t.respond = async (messageId, response, item = null) => {
+        if (response === 'fightBack' || response === 'maneuver') {
+          // Fight Back offers the target's melee weapons, and Maneuver its Fighting skills, in a list over the button
+          await t.clickCard('Keeper', messageId, 'button[data-action="' + (response === 'fightBack' ? 'setFightBack' : 'setManeuvers') + '"]')
+          await t.click('Keeper', '#dropdown-' + messageId + ' button[data-action="setItem"][data-item-id="' + item.id + '"]')
+          await waitFor(() => game.messages.get(messageId).flags.CoC7.load.itemUuid === item.uuid)
+        } else {
+          const action = (response === 'dodge' ? 'dodge' : 'setNoResponse')
+          await t.clickCard('Keeper', messageId, 'button[data-action="' + action + '"]')
+          await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + messageId + '"] button[data-action="' + action + '"].switched-on'))
+        }
+        await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + messageId + '"] button[data-action="targetRoll"]'))
+      }
+
+      /**
+       * Roll a melee target's card as the Keeper does, with its dice
+       * @param {string} messageId the target's card
+       * @param {Array} dice
+       * @returns {Promise<Document>} the card, rolled
+       */
+      t.rollResponse = async (messageId, dice) => {
+        await t.dice('Keeper', dice)
+        await t.clickCard('Keeper', messageId, 'button[data-action="targetRoll"]')
+        await waitFor(() => game.messages.get(messageId).flags.CoC7.load.responded)
+        await release('Keeper')
+        return game.messages.get(messageId)
+      }
+
+      /**
+       * Show a ranged card's target in the Keeper's page as the Keeper does, by clicking its portrait, where another target's options are shown
+       * @param {string} messageId
+       * @param {int} offset
+       * @returns {Promise}
+       */
+      const showTarget = async (messageId, offset) => {
+        const card = '#chat .chat-message[data-message-id="' + messageId + '"] '
+        if (!document.querySelector(card + '.ranged-targets-option.active[data-offset="' + offset + '"]')) {
+          await t.click('Keeper', card + '.ranged-targets-portraits .switch-target[data-offset="' + offset + '"]')
+          await waitFor(() => document.querySelector(card + '.ranged-targets-option.active[data-offset="' + offset + '"]'))
+        }
+      }
+
+      /**
+       * The Keeper's view of a combat card's dice pool reasons, the buttons the Keeper ticks: for a ranged card each target's, by the target's name, and for a melee card the card's own, as card
+       * @param {string} messageId
+       * @returns {Promise<object>} { name or 'card': { offered: [keys], on: [keys] } }
+       */
+      t.pool = async messageId => {
+        const targets = game.messages.get(messageId).flags.CoC7.load.targets ?? []
+        const pool = {}
+        for (const button of document.querySelectorAll('#chat .chat-message[data-message-id="' + messageId + '"] [data-action="toggleTargetKey"], #chat .chat-message[data-message-id="' + messageId + '"] [data-action="togglePoolKey"]')) {
+          const offset = button.closest('.ranged-targets-option')?.dataset.offset
+          const name = (typeof offset === 'undefined' ? 'card' : targets[offset].name)
+          pool[name] = pool[name] ?? { offered: [], on: [] }
+          pool[name].offered.push(button.dataset.set)
+          if (button.classList.contains('switched-on')) {
+            pool[name].on.push(button.dataset.set)
+          }
+        }
+        return pool
+      }
+
+      /**
+       * Tick or untick a dice pool reason on a combat card as the Keeper does, waiting for the card to show it changed
+       * @param {string} messageId
+       * @param {string} key
+       * @param {string|null} name the ranged card's target, null on a melee card
+       * @returns {Promise}
+       */
+      t.togglePool = async (messageId, key, name = null) => {
+        const offset = (name === null ? null : game.messages.get(messageId).flags.CoC7.load.targets.findIndex(target => target.name === name))
+        const selector = '#chat .chat-message[data-message-id="' + messageId + '"] ' + (offset === null ? '[data-action="togglePoolKey"]' : '.ranged-targets-option[data-offset="' + offset + '"] [data-action="toggleTargetKey"]') + '[data-set="' + key + '"]'
+        if (offset !== null) {
+          await showTarget(messageId, offset)
+        }
+        const wasOn = document.querySelector(selector).classList.contains('switched-on')
+        await t.click('Keeper', selector)
+        await waitFor(() => document.querySelector(selector)?.classList.contains('switched-on') === !wasOn)
+      }
+
+      /**
+       * Pick a range band for a ranged card's target as the Keeper does, which makes it the card's active target
+       * @param {string} messageId
+       * @param {string} band baseRange, longRange, extremeRange or outOfRange
+       * @param {string} name the target's name
+       * @returns {Promise}
+       */
+      t.rangeBand = async (messageId, band, name) => {
+        const offset = game.messages.get(messageId).flags.CoC7.load.targets.findIndex(target => target.name === name)
+        await showTarget(messageId, offset)
+        await t.click('Keeper', '#chat .chat-message[data-message-id="' + messageId + '"] .ranged-targets-option[data-offset="' + offset + '"] [data-action="toggleTargetValue"][data-set="' + band + '"]')
+        await waitFor(() => document.querySelector('#chat .chat-message[data-message-id="' + messageId + '"] .ranged-targets-option.active[data-offset="' + offset + '"] [data-set="' + band + '"].switched-on'))
+      }
+
+      /**
+       * Switch a rule on or off in the Game Rules dialog as the Keeper does: Configure Settings, the system's tab, Configure Variant/Optional Rules, its checkbox, Save Changes. Every setting the dialog saves is set back when the scenario's documents are removed
+       * @param {string} key the rule's setting
+       * @param {boolean} value
+       * @returns {Promise}
+       */
+      t.gameRule = async (key, value) => {
+        // The sheets the scenario opened would cover the sidebar; a person moves them aside, which is not the rule under test
+        await globalThis.liveTest.closeSheets()
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="settings"]')
+        await t.click('Keeper', '#settings button[data-app="configure"]')
+        await waitFor(() => document.querySelector('#settings-config'))
+        await t.click('Keeper', '#settings-config nav [data-tab="system"]')
+        await t.click('Keeper', '#settings-config button[data-key="CoC7.gameRules"]')
+        await waitFor(() => document.querySelector('#rules-settings input[name="' + key + '"]'))
+        for (const name of [...document.querySelectorAll('#rules-settings [name]')].map(input => input.name).filter(name => name !== 'pulpRulesSetTo').concat('pulpRules')) {
+          await t.setting(name, game.settings.get('CoC7', name))
+        }
+        if (document.querySelector('#rules-settings input[name="' + key + '"]').checked !== value) {
+          await t.click('Keeper', '#rules-settings input[name="' + key + '"]')
+        }
+        await t.click('Keeper', '#rules-settings button[type="submit"]')
+        await waitFor(() => game.settings.get('CoC7', key) === value && !document.querySelector('#rules-settings'))
+        await t.click('Keeper', '#settings-config header [data-action="close"]')
+        await waitFor(() => !document.querySelector('#settings-config'))
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
       }
 
       /**
