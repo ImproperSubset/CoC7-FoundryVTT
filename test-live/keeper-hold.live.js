@@ -12,11 +12,12 @@ const results = await runScenarios([
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 2, y: 2 } })
     const target = await t.spawn('Live Target', { name: 'Target', at: { x: 7, y: 2 } })
     const gun = await t.handgun(shooter)
-    const controls = (page, cardId) => t.controls(page, cardId, { roll: '[data-action="range-initiator-roll"]', shoot: '[data-action="range-initiator-shoot"]', multipleShots: '[data-set="multipleShots"]', release: '[data-action="releaseHold"]' })
+    const selectors = { roll: '[data-action="range-initiator-roll"]', shoot: '[data-action="range-initiator-shoot"]', multipleShots: '[data-set="multipleShots"]', release: '[data-action="releaseHold"]' }
+    const controls = (page, cardId) => t.controls(page, cardId, selectors)
     const load = card => game.messages.get(card.id).flags.CoC7.load
     // The player opens the card, held, then picks multiple shots, the shot choice the hold leaves open
     const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
-    const heldOnOpen = { isHeld: load(card).isHeld, player: await controls('Test Player 1', card.id), keeper: await controls('Keeper', card.id) }
+    const heldOnOpen = await t.holdState(card, selectors)
     await t.clickCard('Test Player 1', card.id, '[data-action="toggleValue"][data-set="multipleShots"]')
     await t.waitFor(() => load(card).multipleShots)
     const heldMultiple = await controls('Test Player 1', card.id)
@@ -46,17 +47,18 @@ const results = await runScenarios([
       released,
       playerRolled: load(card).shots[0].dicePool.rolledDice[0],
       keeperRolled: { weaponRolled: load(keeperCard).weaponRolled, isHeld: load(keeperCard).isHeld },
-      offSetting: { isHeld: load(openCard).isHeld, player: await controls('Test Player 1', openCard.id), keeper: await controls('Keeper', openCard.id) }
+      offSetting: await t.holdState(openCard, selectors)
     }
   }],
   // Source: diary decisions 2026-11-16 "combat cards held for the Keeper" and "what a held combat card holds"
   ['a held melee attack card disables the player roll, and the Keeper rolls and releases it', async t => {
     await t.setting('holdCombatCards', true)
     const { attacker, target, club } = await t.ring()
-    const controls = (page, cardId) => t.controls(page, cardId, { roll: 'button[data-action="attackerRoll"]', release: 'button[data-action="releaseHold"]' })
+    const selectors = { roll: 'button[data-action="attackerRoll"]', release: 'button[data-action="releaseHold"]' }
+    const controls = (page, cardId) => t.controls(page, cardId, selectors)
     const load = card => game.messages.get(card.id).flags.CoC7.load
     const card = await t.openAttack({ page: 'Test Player 1', attacker, weapon: club, targets: [target] })
-    const held = { isHeld: load(card).isHeld, player: await controls('Test Player 1', card.id), keeper: await controls('Keeper', card.id) }
+    const held = await t.holdState(card, selectors)
     // The Keeper releases it, and the player rolls: 35
     await t.clickCard('Keeper', card.id, 'button[data-action="releaseHold"]')
     await t.waitFor(() => load(card).isHeld === false)
@@ -80,7 +82,7 @@ const results = await runScenarios([
       released,
       playerRolled: load(card).dicePool.rolledDice[0],
       keeperRolled: { die: load(keeperCard).dicePool.rolledDice[0], isHeld: load(keeperCard).isHeld },
-      offSetting: { isHeld: load(openCard).isHeld, player: await controls('Test Player 1', openCard.id), keeper: await controls('Keeper', openCard.id) }
+      offSetting: await t.holdState(openCard, selectors)
     }
   }],
   // Source: diary decisions 2026-11-16 "what a held combat card holds" and "Keeper-made combat cards held too"

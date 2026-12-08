@@ -740,6 +740,18 @@ export function installLiveTest () {
       }])
 
       /**
+       * Whether a combat card is held, and what the player's page and the Keeper's show of its controls
+       * @param {Document} card
+       * @param {object} selectors { name: selector within the card }, as t.controls takes
+       * @returns {Promise<object>} { isHeld, player, keeper }
+       */
+      t.holdState = async (card, selectors) => ({
+        isHeld: game.messages.get(card.id).flags.CoC7.load.isHeld,
+        player: await t.controls('Test Player 1', card.id, selectors),
+        keeper: await t.controls('Keeper', card.id, selectors)
+      })
+
+      /**
        * The range, its shooter given the magic points asked, and a handgun of the shooter's own whose own effect costs magic points on each attack roll
        * @param {object} options
        * @param {int} options.mp the shooter's magic points
