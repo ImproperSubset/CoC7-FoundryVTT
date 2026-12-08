@@ -38,14 +38,9 @@ const results = await runScenarios([
     const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
     const skill = game.actors.get(lucky.id).items.find(i => i.name === 'Firearms (Handgun)')
     // A Firearms (Handgun) check, 82 against 60, a failure
-    await t.dice('Test Player 1', [[10, 8], [10, 2]])
-    await t.clickSheet('Test Player 1', lucky, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable:not(.combat)', { shiftKey: true })
-    const card = await t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7Check')
-    await t.rolled('Test Player 1')
+    const card = await t.rollFromSheet('Test Player 1', lucky, '.item[data-item-uuid="' + skill.uuid + '"] .skill-name.rollable:not(.combat)', [[10, 8], [10, 2]])
     // No die to draw: any die drawn throws
-    await t.dice('Test Player 1', [])
-    const returned = await t.inPage('Test Player 1', id => game.CoC7.developLuck(id), card.id)
-    await t.rolled('Test Player 1')
+    const returned = await t.developLuck('Test Player 1', card.id, [])
     return { key: card.flags.CoC7.load.key === 'lck', returned, luck: game.actors.get(lucky.id).system.attribs.lck.value }
   }]
 ], { players: ['Test Player 1'] })
