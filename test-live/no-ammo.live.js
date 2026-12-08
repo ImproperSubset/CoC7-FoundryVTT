@@ -54,11 +54,12 @@ const results = await runScenarios([
     const investigator = await t.spawn('Live Shooter', { name: 'Owner', at: { x: 2, y: 2 } })
     const npc = await t.spawn('Live Target', { name: 'Keeper NPC', at: { x: 7, y: 2 } })
     const guns = async actor => {
-      const [loaded, unloaded] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [
+      // Each found by its name, as the documents made come back in no set order
+      const made = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [
         { name: 'Ammo Pistol', type: 'weapon', system: { range: { normal: { value: 15, damage: '1D10' } }, bullets: 6, ammo: 5, properties: { rngd: true } } },
         { name: 'Endless Pistol', type: 'weapon', system: { range: { normal: { value: 15, damage: '1D10' } }, bullets: 6, ammo: 0, properties: { rngd: true, noAmmo: true } } }
       ])
-      return { loaded, unloaded }
+      return { loaded: made.find(item => item.name === 'Ammo Pistol'), unloaded: made.find(item => item.name === 'Endless Pistol') }
     }
     const rows = (element, weapon) => [...element.querySelectorAll('[data-item-uuid="' + weapon.uuid + '"], [data-item-id="' + weapon.id + '"]')].map(row => ({
       reload: row.querySelectorAll('.reload-weapon').length,
