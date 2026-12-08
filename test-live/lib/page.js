@@ -452,19 +452,26 @@ export function installLiveTest () {
          * @param {Array} options.targets actors, each with a token on the active scene
          * @param {int} options.shots
          * @param {boolean} options.burst switch the card's Burst on first, for each shot
+         * @param {boolean} options.fullAuto switch the card's Full auto on first, and fire one volley
          * @param {Array} options.attackDice
          * @param {Array|null} options.damageDice
          * @param {Array|null} options.keeperDice
          * @param {boolean} options.holdDice leave the attack's dice fixed after the roll, for what the roll's own scripts draw in the attacker's page
          * @returns {Promise<Document>} the attack's card
          */
-        shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
+        shoot: async ({ page, attacker, weapon, targets, shots = 1, burst = false, fullAuto = false, attackDice, damageDice = null, keeperDice = null, holdDice = false }) => {
           const card = await t.openAttack({ page, attacker, weapon, targets })
           const load = () => game.messages.get(card.id).flags.CoC7.load
           const click = selector => t.clickCard(page, card.id, selector)
           if (burst) {
             await click('[data-action="toggleValue"][data-set="burst"]')
             await waitFor(() => load().burst)
+          }
+          if (fullAuto) {
+            await click('[data-action="toggleValue"][data-set="fullAuto"]')
+            await waitFor(() => load().fullAuto)
+            await click('[data-action="range-initiator-shoot"]')
+            await waitFor(() => load().shots.length === 1)
           }
           if (shots > 1) {
             await click('[data-action="toggleValue"][data-set="multipleShots"]')

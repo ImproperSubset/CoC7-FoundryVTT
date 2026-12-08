@@ -99,20 +99,8 @@ const results = await runScenarios([
     // A single shot: 35
     const single = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], attackDice: [[10, 3], [10, 5]] })
     const afterSingle = ammo()
-    // Full auto, the player switching it on: 35
-    const volley = async () => {
-      const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
-      await t.clickCard('Test Player 1', card.id, '[data-action="toggleValue"][data-set="fullAuto"]')
-      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.fullAuto)
-      // Fires a volley at the target, then rolls
-      await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-shoot"]')
-      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.shots.length === 1)
-      await t.dice('Test Player 1', [[10, 3], [10, 5]])
-      await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
-      await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.weaponRolled)
-      await t.rolled('Test Player 1')
-      return game.messages.get(card.id).flags.CoC7.load.shots.map(s => s.bulletsShot)
-    }
+    // Full auto, the player switching it on and firing a volley: 35
+    const volley = async () => (await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], fullAuto: true, attackDice: [[10, 3], [10, 5]] })).flags.CoC7.load.shots.map(s => s.bulletsShot)
     const loadedVolley = await volley()
     const afterVolley = ammo()
     await game.actors.get(shooter.id).items.get(gun.id).update({ 'system.ammo': 0 })

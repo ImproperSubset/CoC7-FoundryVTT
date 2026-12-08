@@ -38,15 +38,7 @@ const results = await runScenarios([
     const burst = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], burst: true, attackDice: [[10, 3], [10, 5]] })
     const afterBurst = mp()
     // A full-auto volley, which the player switches on and fires: 35
-    const card = await t.openAttack({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target] })
-    await t.clickCard('Test Player 1', card.id, '[data-action="toggleValue"][data-set="fullAuto"]')
-    await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.fullAuto)
-    await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-shoot"]')
-    await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.shots.length === 1)
-    await t.dice('Test Player 1', [[10, 3], [10, 5]])
-    await t.clickCard('Test Player 1', card.id, '[data-action="range-initiator-roll"]')
-    await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.weaponRolled)
-    await t.rolled('Test Player 1')
+    const card = await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: gun, targets: [target], fullAuto: true, attackDice: [[10, 3], [10, 5]] })
     const bullets = message => game.messages.get(message.id).flags.CoC7.load.shots.map(s => s.bulletsShot)
     return { burst: bullets(burst), afterBurst, volley: bullets(card), afterVolley: mp() }
   }],
