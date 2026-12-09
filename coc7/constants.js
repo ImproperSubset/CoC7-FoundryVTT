@@ -394,6 +394,9 @@ export const TALENT_ADJUSTMENT_TYPES = {
   luckButton: {
     label: 'CoC7.Talent.Type.LuckButton'
   },
+  noAutomation: {
+    label: 'CoC7.Talent.Type.NoAutomation'
+  },
   showOnCombatAttacker: {
     label: 'CoC7.Talent.Type.ShowOnCombatAttacker'
   },

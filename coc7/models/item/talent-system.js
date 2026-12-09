@@ -56,7 +56,7 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
    * @returns {Array}
    */
   readableAdjustments () {
-    return this.adjustments.filter(r => ['costOnSkillCheck', 'disableCombatPool', 'luckButton', 'showOnInvestigatorCheck', 'showOnSkillCheck', 'takingDamage', 'takingSanityLoss'].includes(r.type)).map(r => {
+    return this.adjustments.filter(r => ['costOnSkillCheck', 'disableCombatPool', 'luckButton', 'noAutomation', 'showOnInvestigatorCheck', 'showOnSkillCheck', 'takingDamage', 'takingSanityLoss'].includes(r.type)).map(r => {
       switch (r.type) {
         case 'costOnSkillCheck':
           {
@@ -78,6 +78,8 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
           break
         case 'luckButton':
           return r.config.prompt
+        case 'noAutomation':
+          return game.i18n.localize('CoC7.Talent.Type.NoAutomation')
         case 'showOnInvestigatorCheck':
           if (typeof CONFIG.Actor.dataModels.character.defineSchema().characteristics.getField(r.config.field) !== 'undefined') {
             return game.i18n.localize('CoC7.Talent.Type.ShowOnInvestigatorCheck') + ': ' + game.i18n.localize(CONFIG.Actor.dataModels.character.defineSchema().characteristics.getField(r.config.field).hint)
@@ -140,6 +142,7 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
       case 'luckButton':
         output.config = { luckValue: '', prompt: '' }
         break
+      case 'noAutomation':
       case 'showOnCombatAttacker':
       case 'showOnCombatDefender':
       case 'showOnFailure':
@@ -185,8 +188,13 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
             output.loss += Math.floor(adjustment.config.reductionValue * maxLoss / 100, 10)
             break
           case 'ratio':
-            output.luck += luck
-            output.loss += (adjustment.config.reductionValue > 0 ? Math.floor(luck / adjustment.config.reductionValue * adjustment.config.reductionValue) : 0)
+            {
+              // luckValue Luck (1 when left blank) buys reductionValue points of loss, only whole steps are spent
+              const luckValue = parseInt(adjustment.config.luckValue, 10) || 1
+              const steps = (luckValue > 0 ? Math.floor(luck / luckValue) : 0)
+              output.luck += steps * luckValue
+              output.loss += steps * (parseInt(adjustment.config.reductionValue, 10) || 0)
+            }
             break
         }
       }

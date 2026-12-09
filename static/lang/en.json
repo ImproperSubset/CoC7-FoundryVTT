@@ -917,6 +917,7 @@
   "CoC7.Talent.Type.CostOnSkillCheck": "Cost on Skill Check",
   "CoC7.Talent.Type.DisableCombatPool": "Disable Combat Pool Modifiers",
   "CoC7.Talent.Type.LuckButton": "Luck Button",
+  "CoC7.Talent.Type.NoAutomation": "Needs No Automation",
   "CoC7.Talent.Type.ShowOnCombatAttacker": "Show on Combat If Attacker",
   "CoC7.Talent.Type.ShowOnCombatDefender": "Show on Combat If Defender",
   "CoC7.Talent.Type.ShowOnFailure": "Show on Failure",
