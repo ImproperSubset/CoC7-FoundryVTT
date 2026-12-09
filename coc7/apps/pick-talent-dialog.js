@@ -90,7 +90,8 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
     context.loss = 0
     // Each enabled talent's own Luck and reduction, uncapped, and how much of the loss it takes in the dialog's order
     const talents = []
-    for (const option of this.coc7Config.options) {
+    const reductions = this.reductions()
+    for (const [index, option] of this.coc7Config.options.entries()) {
       if (typeof option.talent !== 'undefined') {
         context.talents.push({
           html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(option.talent.link, { async: true }),
@@ -107,7 +108,7 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
         })
       }
       if (option.enabled) {
-        const offsets = (option.talent?.system ?? option).getLuckAndReduction(this.coc7Config.adjustmentType, Math.max(0, this.coc7Config.lossMax - context.loss), option.luck)
+        const offsets = reductions[index]
         if (typeof option.talent !== 'undefined') {
           talents.push({ id: option.talent.id, luck: offsets.luck, loss: offsets.loss, used: Math.min(offsets.loss, Math.max(0, this.coc7Config.lossMax - context.loss)) })
         }
@@ -122,6 +123,22 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
     this.coc7Config.output.talents = talents
 
     return context
+  }
+
+  /**
+   * Each option's Luck and reduction at its Luck, uncapped, in the dialog's order, each enabled one given the loss left by those before it; a disabled option has none
+   * @returns {Array} for each option, { luck, loss } or null
+   */
+  reductions () {
+    let loss = 0
+    return this.coc7Config.options.map(option => {
+      if (!option.enabled) {
+        return null
+      }
+      const offsets = (option.talent?.system ?? option).getLuckAndReduction(this.coc7Config.adjustmentType, Math.max(0, this.coc7Config.lossMax - loss), option.luck)
+      loss += offsets.loss
+      return offsets
+    })
   }
 
   /**
@@ -204,6 +221,10 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
   modifyLuck (index, by) {
     const option = this.coc7Config.options[index]
     if (index && by && typeof option?.luck === 'number') {
+      // No step up once the options' reductions cover the loss, which would spend Luck the loss cannot use (diary decision 2026-12-09: the Pick Talent dialog stops stepping once the loss is covered)
+      if (by > 0 && this.reductions().reduce((c, offsets) => c + (offsets?.loss ?? 0), 0) >= this.coc7Config.lossMax) {
+        return
+      }
       const adjustment = option.talent?.system.adjustments.find(row => row.type === this.coc7Config.adjustmentType)
       const step = (adjustment?.config.type === 'ratio' ? CoC7ModelsItemTalentSystem.ratioLuckValue(adjustment.config) : 1)
       option.luck = Math.max(0, Number(option.luck) + by * step)

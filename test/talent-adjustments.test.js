@@ -50,10 +50,11 @@ test('a Ratio with a blank Luck value and 2 points a step turns 4 Luck into 8 po
 /**
  * The Pick Talent dialog for damage, offering the given options, with its render counted
  * @param {Array} options
+ * @param {int|undefined} lossMax the loss the dialog offers to reduce
  * @returns {CoC7PickTalentDialog}
  */
-function pickTalentDialog (options) {
-  const dialog = new CoC7PickTalentDialog({}, {}, { options, adjustmentType: 'takingDamage' })
+function pickTalentDialog (options, lossMax) {
+  const dialog = new CoC7PickTalentDialog({}, {}, { options, adjustmentType: 'takingDamage', lossMax })
   dialog.renders = 0
   dialog.render = () => { dialog.renders++ }
   return dialog
@@ -80,6 +81,30 @@ test('the dialog steps a Ratio talent with a blank Luck value by 1, and never be
   dialog.modifyLuck('0', -1)
   assert.equal(option.luck, 0)
 })
+
+// A step that buys reduction the loss cannot use spends Luck for nothing, so the dialog stops once the loss is covered
+for (const [luckValue, reductionValue, others, clicks, luck] of [
+  // 1 Luck a point against a loss of 3: three steps cover it
+  ['1', '1', [], 5, 3],
+  // 2 Luck a point: the third step, at 6 Luck, covers 3
+  ['2', '1', [], 5, 6],
+  // 1 Luck for 2 points: the second step, at 2 Luck, buys 4, the last step's spare point bought whole
+  ['1', '2', [], 5, 2],
+  // A Fixed talent ahead of it already takes 2 of the 3: one step covers the rest
+  ['1', '1', [{ talent: { system: talentSystem([{ type: 'takingDamage', config: { type: 'fixed', luckValue: '0', reductionValue: '2' } }]) }, enabled: true, luck: 0 }], 5, 1]
+]) {
+  test('against a loss of 3, a Ratio of ' + luckValue + ' Luck for ' + reductionValue + (others.length ? ' behind a talent taking 2' : '') + ' steps no further than ' + luck + ' Luck', () => {
+    const option = { talent: { system: ratioTalent(luckValue, reductionValue) }, enabled: true, luck: 0 }
+    const options = others.concat(option)
+    const dialog = pickTalentDialog(options, 3)
+    for (let click = 0; click < clicks; click++) {
+      dialog.modifyLuck(String(options.length - 1), 1)
+    }
+    assert.equal(option.luck, luck)
+    dialog.modifyLuck(String(options.length - 1), -1)
+    assert.equal(option.luck, luck - parseInt(luckValue, 10))
+  })
+}
 
 test('the dialog steps an option not from a talent by 1', () => {
   const option = { enabled: true, luck: 0, ratio: true, html: () => '', getLuckAndReduction: () => ({ luck: 0, loss: 0 }) }
