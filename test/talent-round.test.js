@@ -32,18 +32,6 @@ function talent ({ id = 'toughGuy', name = 'Tough Guy', type = 'takingDamage', c
 }
 
 /**
- * Set a value at a dotted path, making each object on the way
- * @param {object} object
- * @param {string} key
- * @param {any} value
- */
-function setPath (object, key, value) {
-  const keys = key.split('.')
-  const last = keys.pop()
-  keys.reduce((c, k) => (c[k] ??= {}), object)[last] = value
-}
-
-/**
  * An investigator with 15 hit points, 60 Sanity and 50 Luck, holding the given talents
  * @param {Array} talents
  * @returns {CoC7ModelsActorDocumentClass}
@@ -73,7 +61,7 @@ function investigator (talents = [talent()]) {
       value: async function (changes) {
         this.updates.push(changes)
         for (const key in changes) {
-          setPath(data, key, changes[key])
+          foundry.utils.setProperty(data, key, changes[key])
         }
         return this
       }
@@ -311,7 +299,7 @@ test('the dialog gives each enabled talent\'s Luck, its uncapped reduction and t
   })
 })
 
-test('the damage card\'s Inflict adds a line for the part a talent\'s round budget took', async (t) => {
+test('the damage card\'s Inflict adds a line for the part a talent\'s round budget took, then one for the wound and the conditions it applied', async (t) => {
   documents['Actor.attacker'] = { isToken: false, img: '', name: 'Attacker', uuid: 'Actor.attacker', system: { attribs: { db: { value: '0' } } } }
   documents['Actor.target'] = {
     isToken: false,
@@ -320,6 +308,8 @@ test('the damage card\'s Inflict adds a line for the part a talent\'s round budg
     uuid: 'Actor.target',
     async dealDamage (amount, options) {
       options.report.budget = [{ name: 'Tough Guy', loss: 2 }]
+      options.report.wound = 'majorWound'
+      options.report.conditions = ['criticalWounds', 'prone']
       return amount - 2
     }
   }
@@ -330,9 +320,10 @@ test('the damage card\'s Inflict adds a line for the part a talent\'s round budg
   }
   const saved = []
   t.mock.method(CoC7ChatDamage.prototype, 'updateMessage', async function () {
-    saved.push((await this.getTemplateData()).roundBudgetLines)
+    const data = await this.getTemplateData()
+    saved.push([data.roundBudgetLines, data.woundLines])
   })
   await CoC7ChatDamage._onClickEvent({ currentTarget: { dataset: { action: 'dealDamage' } } }, message)
-  // Saved first as inflicted, then again with the line once the damage is dealt
-  assert.deepEqual(saved, [[], ['CoC7.Talent.RoundBudgetUsed']])
+  // Saved first as inflicted, then again with the lines once the damage is dealt
+  assert.deepEqual(saved, [[[], []], [['CoC7.Talent.RoundBudgetUsed'], ['CoC7.Wound.Major. CoC7.Wound.ConditionsApplied']]])
 })

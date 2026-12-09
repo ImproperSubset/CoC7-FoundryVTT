@@ -1,7 +1,21 @@
-import { FOLDER_ID, DICE_POOL_REASONS, TALENT_ADJUSTMENT_TYPES } from '../../constants.js'
+import { FOLDER_ID, DICE_POOL_REASONS, STATUS_EFFECTS, TALENT_ADJUSTMENT_TYPES } from '../../constants.js'
 import CoC7ActorCosts from '../../apps/actor-costs.js'
 import CoC7ModelsItemGlobalSystem from './global-system.js'
 import CoC7Utilities from '../../apps/utilities.js'
+
+const WOUND_LABELS = {
+  regular: 'CoC7.Wound.Regular',
+  majorWound: 'CoC7.Wound.Major',
+  death: 'CoC7.Wound.Death'
+}
+
+const CONDITION_LABELS = {
+  [STATUS_EFFECTS.criticalWounds]: 'CoC7.CriticalWounds',
+  [STATUS_EFFECTS.prone]: 'CoC7.Prone',
+  [STATUS_EFFECTS.unconscious]: 'CoC7.Unconscious',
+  [STATUS_EFFECTS.dying]: 'CoC7.Dying',
+  [STATUS_EFFECTS.dead]: 'CoC7.Dead'
+}
 
 export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSystem {
   /**
@@ -208,6 +222,22 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
    */
   static roundBudgetLines (report) {
     return (report?.budget ?? []).map(row => game.i18n.format('CoC7.Talent.RoundBudgetUsed', { name: row.name, loss: row.loss }))
+  }
+
+  /**
+   * A card's line for the kind of wound dealDamage dealt and the conditions it applied, beside its talent lines; none where it dealt nothing or, under the Pulp rule, applied nothing (diary decision 2026-12-09: the damage card's wound line)
+   * @param {object} report filled by dealDamage
+   * @returns {Array}
+   */
+  static woundLines (report) {
+    const parts = []
+    if (typeof report?.wound !== 'undefined') {
+      parts.push(game.i18n.localize(WOUND_LABELS[report.wound]))
+    }
+    if (report?.conditions?.length) {
+      parts.push(game.i18n.format('CoC7.Wound.ConditionsApplied', { conditions: report.conditions.map(conditionName => game.i18n.localize(CONDITION_LABELS[conditionName])).join(', ') }))
+    }
+    return (parts.length ? [parts.join('. ')] : [])
   }
 
   /**

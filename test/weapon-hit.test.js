@@ -267,7 +267,7 @@ test('a ranged card deals each hit\'s damage, saves itself as dealt, then runs t
   assertRangedHitsAnnounced(actors)
 })
 
-test('a ranged card\'s hits are losses the target takes, and a hit a talent\'s round budget reduced says how much in its result', async (t) => {
+test('a ranged card\'s hits are losses the target takes, and a hit a talent\'s round budget reduced says how much in its result, then the wound each hit dealt', async (t) => {
   reset()
   const actors = combatants()
   // The first hit's 6 finds 2 left in Tough Guy's budget for the round
@@ -275,6 +275,8 @@ test('a ranged card\'s hits are losses the target takes, and a hit a talent\'s r
     this.dealt.push({ amount, options })
     if (options.report) {
       options.report.budget = (amount === 6 ? [{ name: 'Tough Guy', loss: 2 }] : [])
+      options.report.wound = 'regular'
+      options.report.conditions = []
     }
     return Math.max(0, amount - 2)
   }
@@ -285,7 +287,8 @@ test('a ranged card\'s hits are losses the target takes, and a hit a talent\'s r
     results.push((await card.getChatData()).flags.CoC7.load.damage.map(hit => hit.resultString))
   })
   assert.deepEqual(actors.target.dealt.map(d => d.options.taken), [true, true, true])
-  assert.deepEqual(results.at(-1), ['CoC7.rangeCombatDamageArmor. CoC7.Talent.RoundBudgetUsed', 'CoC7.rangeCombatDamageArmor'])
+  // Each hit's wound after its talent line: the 6 alone in the first result, the 9 and the 4 in the second
+  assert.deepEqual(results.at(-1), ['CoC7.rangeCombatDamageArmor. CoC7.Talent.RoundBudgetUsed. CoC7.Wound.Regular', 'CoC7.rangeCombatDamageArmor. CoC7.Wound.Regular. CoC7.Wound.Regular'])
 })
 
 test('a script that throws stops neither the other effects\' scripts nor the hook', async (t) => {

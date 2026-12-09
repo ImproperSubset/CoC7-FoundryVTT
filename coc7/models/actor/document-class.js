@@ -3843,6 +3843,15 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
+   * Does the actor hold the condition, as its field or as a status effect: a status effect created just before is in the actor's statuses at once, while its hook's update of the field may still be under way
+   * @param {string} conditionName
+   * @returns {boolean}
+   */
+  holdsCondition (conditionName) {
+    return this.hasConditionStatus(conditionName) || (this.statuses?.has(conditionName) ?? false)
+  }
+
+  /**
    * Get condition value or empty string
    * @deprecated Temporary forward
    * @param {string} conditionName
@@ -3999,7 +4008,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       // Only run this if status icons are not enabled or called from setting a status icon
       if (conditionNames.includes(STATUS_EFFECTS.criticalWounds)) {
         await this.conditionsSet([STATUS_EFFECTS.prone])
-        if (!this.hasConditionStatus(STATUS_EFFECTS.unconscious) && !this.hasConditionStatus(STATUS_EFFECTS.dead)) {
+        if (![STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dead].some(conditionName => this.holdsCondition(conditionName))) {
           await CoC7ConCheck.create(this)
         }
       }
@@ -4561,7 +4570,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {string|null|int} options.armor
    * @param {boolean} options.ignoreArmor
    * @param {boolean} options.taken damage the actor takes, such as a hit, which per combat round talents reduce; not a cost or an edit of the value
-   * @param {object|null} options.report given budget, each per combat round talent's part of this damage
+   * @param {object|null} options.report given budget, each per combat round talent's part of this damage; conditions, those the damage applies that the actor did not hold; and, under the Keeper Rulebook's rules, wound: regular, majorWound or death
    * @returns {int}
    */
   async dealDamage (amount, { armor = null, ignoreArmor = false, taken = false, report = null } = {}) {
@@ -4616,35 +4625,61 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         }
       }
       if (damageTotal <= 0) return 0
+      const held = Object.values(STATUS_EFFECTS).filter(conditionName => this.holdsCondition(conditionName))
+      const applied = []
       const hpNew = await this.#modifyHp(-damageTotal)
+      // Keeper Rulebook p. 120, Zero Hit Points: further damage is generally ignored; a dead target takes no condition and its card no wound line (diary decision 2026-12-09: a dead target's further damage applies nothing)
+      if (held.includes(STATUS_EFFECTS.dead)) {
+        return damageTotal
+      }
       const hpMax = (this.system.attribs.hp.max ?? 0)
-      if (damageTotal >= hpMax) {
+      const isMajorWound = damageTotal >= Math.ceil(hpMax / 2)
+      const isPulp = game.settings.get(FOLDER_ID, 'pulpRuleIgnoreMajorWounds')
+      // Pulp has no Major Wound, so under its rule no kind of wound is reported, only the conditions applied
+      let wound
+      // Keeper Rulebook p. 119: more than the maximum hit points is death, and p. 120: an uninjured character taking a wound equal to their maximum hit points takes a Major Wound; Pulp Cthulhu p. 66, Ignore Major Wounds: equal to or greater than the maximum kills (diary decision 2026-12-09: damage equal to maximum hit points a Major Wound)
+      if (isPulp ? damageTotal >= hpMax : damageTotal > hpMax) {
+        if (!isPulp) {
+          wound = 'death'
+        }
+        applied.push(STATUS_EFFECTS.dead)
         await this.conditionsSet([STATUS_EFFECTS.dead])
-      } else if (game.settings.get(FOLDER_ID, 'pulpRuleIgnoreMajorWounds')) {
+      } else if (isPulp) {
         if (hpNew === 0) {
-          if (damageTotal >= Math.ceil(hpMax / 2)) {
+          if (isMajorWound) {
+            applied.push(STATUS_EFFECTS.dying)
             this.conditionsSet([STATUS_EFFECTS.dying])
           } else {
+            applied.push(STATUS_EFFECTS.unconscious)
             this.conditionsSet([STATUS_EFFECTS.unconscious])
           }
-        } else if (damageTotal >= Math.ceil(hpMax / 2)) {
+        } else if (isMajorWound) {
           await CoC7ConCheck.create(this)
         }
       } else {
-        let hasMajorWound = false
-        if (damageTotal >= Math.ceil(hpMax / 2)) {
-          await this.conditionsSet([STATUS_EFFECTS.criticalWounds])
-          hasMajorWound = true
-        } else {
-          hasMajorWound = this.hasConditionStatus(STATUS_EFFECTS.criticalWounds)
+        wound = (isMajorWound ? 'majorWound' : 'regular')
+        if (isMajorWound) {
+          applied.push(STATUS_EFFECTS.criticalWounds, STATUS_EFFECTS.prone)
         }
         if (hpNew === 0) {
-          if (hasMajorWound) {
+          // Keeper Rulebook p. 120, Dying: the character immediately falls unconscious, so Unconscious is set before the Major Wound, whose CON roll to stay conscious is then not asked
+          if (isMajorWound || this.holdsCondition(STATUS_EFFECTS.criticalWounds)) {
+            applied.push(STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying)
             await this.conditionsSet([STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying])
           } else {
+            applied.push(STATUS_EFFECTS.unconscious)
             await this.conditionsSet([STATUS_EFFECTS.unconscious])
           }
         }
+        if (isMajorWound) {
+          await this.conditionsSet([STATUS_EFFECTS.criticalWounds])
+        }
+      }
+      if (report !== null) {
+        if (typeof wound !== 'undefined') {
+          report.wound = wound
+        }
+        report.conditions = applied.filter(conditionName => !held.includes(conditionName))
       }
       return damageTotal
     }

@@ -1256,6 +1256,44 @@ export function installLiveTest () {
        */
       t.luckCards = () => t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7Check' && m.flags.CoC7.load.key === 'lck').sort((a, b) => a.timestamp - b.timestamp)
 
+      /**
+       * Hit an investigator of 15 maximum hit points, the Keeper Rulebook's Harvey, CON 75 and SIZ 75, under the Keeper Rulebook's wound rules with status icons on, as the world's settings are at their defaults: Test Player 1's Live Shooter hits it in melee with a weapon of the damage given, unanswered, and the Keeper clicks Inflict pain on the damage card; then waits until the target holds the conditions expected, both as status effects and as their fields, which the status effects' hooks set after them, and, where a CON roll is expected, for its card. Where none is expected, the Major Wound's hook has decided on the roll once its Prone is set, and a flag the Keeper's page then sets on the target arrives after any card that page made before it, so the cards are counted once the flag is back; the CON card's template is loaded before the hit, so the hook makes its card with no fetch between the decision and the card
+       * @param {object} options
+       * @param {string} options.name the target's name, its own in the scenario
+       * @param {int} options.hp the target's hit points before the hit
+       * @param {string} options.damage the weapon's damage formula
+       * @param {Array} options.damageDice
+       * @param {Array} options.conditions the conditions the target is to hold once the hit is dealt
+       * @param {boolean} options.conRoll whether a CON roll's card is to follow
+       * @returns {Promise<object>} { line, hp, statuses, conditions, conCards }: the damage card's wound line as the Keeper's page shows it; the target's hit points, its status effects and its condition fields set; the CON roll cards made for it
+       */
+      t.woundHit = async ({ name, hp, damage, damageDice, conditions, conRoll }) => {
+        const attacker = await t.spawn('Live Shooter', { name: name + "'s Attacker", at: { x: 2, y: 2 } })
+        // Keeper Rulebook v1.9, p. 33: hit points are CON plus SIZ divided by ten, rounding down; 75 + 75 gives Harvey's 15
+        const target = await t.spawn('Live Shooter', { name, at: { x: 3, y: 2 }, changes: { system: { characteristics: { con: { value: 75 }, siz: { value: 75 } }, attribs: { hp: { value: hp } } } } })
+        const weapon = await t.fist(attacker, { name: 'Club', damage })
+        await foundry.applications.handlebars.getTemplate('systems/CoC7/templates/chat/con-check.hbs')
+        // 30, a success against Fighting (Brawl) 50; the target does not respond
+        const { damageCard } = await t.melee({ page: 'Test Player 1', attacker, weapon, target, attackDice: [[10, 3], [10, 10]], response: 'none', damageDice, deal: true })
+        const actor = () => game.actors.get(target.id)
+        const held = () => Object.keys(actor().system.conditions).filter(key => actor().system.conditions[key].value === true).sort()
+        const expected = [...conditions].sort()
+        await t.waitFor(() => JSON.stringify([...actor().statuses].sort()) === JSON.stringify(expected) && JSON.stringify(held()) === JSON.stringify(expected))
+        const conCards = () => t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7ConCheck' && m.flags.CoC7.load.actorUuid === target.uuid)
+        if (conRoll) {
+          await t.waitFor(() => conCards().length)
+        } else {
+          const barrier = foundry.utils.randomID()
+          await actor().setFlag('CoC7', 'liveTestBarrier', barrier)
+          await t.waitFor(() => actor().getFlag('CoC7', 'liveTestBarrier') === barrier)
+        }
+        // The card is saved a second time with its lines once the damage is dealt
+        await t.waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.woundLines?.length)
+        await t.drawn('Keeper', damageCard.id)
+        const line = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + damageCard.id + '"] div.coc7-chat-gap:not(.coc7-faux-button)')].map(div => div.textContent.trim()).at(-1)
+        return { line, hp: actor().system.attribs.hp.value, statuses: [...actor().statuses].sort(), conditions: held(), conCards: conCards().length }
+      }
+
       return t
     },
 
