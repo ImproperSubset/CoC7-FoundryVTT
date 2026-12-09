@@ -148,6 +148,26 @@ it against the loss's reason.
 (diary decision 2026-12-09: a Sanity loss counted as taken)
 -->
 
+The talent adjustment "Disable Combat Pool Modifiers" has an option of the
+fork's own, a list of skill CoC IDs separated by commas, `config.cocids`, for a
+talent the rules limit to some weapons, as Rapid Fire's "no penalty die for
+multiple handgun shots". A row with a list disables its modifier only for a
+weapon whose main skill on the attacker has a CoC ID one of its entries matches,
+as "Cost on Skill Check" matches its CoC ID, `*` included, and a weapon whose
+skill has no CoC ID matches no list; a row with an empty or missing list counts
+for every weapon, as upstream's. The list is read on the ranged attack card
+alone, wherever it gathers the attacker's talents, since every modifier an
+attacker meets is a ranged one, and the card lists a talent as the attacker's
+only where one of its rows applies to the weapon or its effects name the weapon
+or its skill. The talent sheet offers the list only for those modifiers and "One
+penalty die for multiple shots", a defender's rows taking none, and the talent's
+summary names the listed skills, by the actor's skill names where it has them
+and otherwise by CoC ID, where the Keeper sees a list that matches nothing.
+
+<!--
+(diary decision 2026-12-09: Disable Combat Pool Modifiers limited by skill)
+-->
+
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
 with the fork's release beside upstream's packs, holds the fork's example items.
 Its Flame Pistol uses each of the weapon features above and is described in

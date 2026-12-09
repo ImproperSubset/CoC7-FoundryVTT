@@ -111,6 +111,18 @@ test('a talent that disables a Prone reason keeps it off the ranged card', async
   assert.equal(targets[0].proneTarget, false)
 })
 
+// A talent listing skills disables a modifier only for a weapon of a listed skill (diary decision 2026-12-09: Disable Combat Pool Modifiers limited by skill)
+for (const [skillCoCID, poolKeys] of [
+  ['i.skill.firearms-handgun', []],
+  ['i.skill.firearms-rifle-shotgun', ['proneShooter']]
+]) {
+  test('a talent disabling the prone shooter bonus for handguns ' + (poolKeys.length ? 'leaves it on' : 'keeps it off') + ' a ' + skillCoCID + ' ranged card', async (t) => {
+    settings.pulpRuleProne = true
+    const targets = await rangedTargets({ shooter: { prone: true, disable: ['proneShooter'], cocids: 'i.skill.firearms-handgun', skillCoCID }, targets: [{}], yards: 10 }, t)
+    assert.deepEqual(targets[0].poolKeys, poolKeys)
+  })
+}
+
 /**
  * A saved target of a ranged card
  * @param {Array} poolKeys

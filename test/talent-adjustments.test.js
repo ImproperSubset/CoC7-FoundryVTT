@@ -126,3 +126,40 @@ for (const sheet of ['investigator-v2', 'investigator-v3']) {
     assert.doesNotMatch(template({ talent: { system: { adjustments: [{ type: 'noAutomation', config: {} }] }, effects: { size: 0 } } }), /CoC7\.TalentNoAutomation/)
   })
 }
+
+// A Disable Combat Pool Modifiers row lists the skills it is limited to, as Rapid Fire's "no penalty die for multiple handgun shots" (diary decision 2026-12-09: Disable Combat Pool Modifiers limited by skill)
+for (const [cocids, cocid, applies] of [
+  ['i.skill.firearms-handgun', 'i.skill.firearms-handgun', true],
+  ['i.skill.firearms-handgun', 'i.skill.firearms-rifle-shotgun', false],
+  ['i.skill.firearms-rifle-shotgun, i.skill.firearms-handgun', 'i.skill.firearms-handgun', true],
+  ['i.skill.firearms-*', 'i.skill.firearms-rifle-shotgun', true],
+  ['i.skill.firearms-*', 'i.skill.dodge', false],
+  ['', 'i.skill.firearms-rifle-shotgun', true],
+  [undefined, 'i.skill.firearms-rifle-shotgun', true],
+  [undefined, undefined, true],
+  ['i.skill.firearms-handgun', undefined, false]
+]) {
+  test('a combat pool row listing ' + JSON.stringify(cocids) + (applies ? ' counts' : ' does not count') + ' for a weapon whose skill is ' + JSON.stringify(cocid), () => {
+    const config = (typeof cocids === 'undefined' ? { disable: 'codedMultipleShots' } : { disable: 'codedMultipleShots', cocids })
+    assert.equal(CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(config, cocid), applies)
+  })
+}
+
+test('a talent\'s summary lists the multiple shots row, with the skills it is limited to by name, or by CoC ID where the actor has none', () => {
+  const system = talentSystem([
+    { type: 'disableCombatPool', config: { disable: 'codedMultipleShots', cocids: 'i.skill.firearms-handgun, i.skill.firearms-smg' } },
+    { type: 'disableCombatPool', config: { disable: 'sizeSmall' } }
+  ])
+  system.actor = { items: [{ type: 'skill', name: 'Firearms (Handgun)', flags: { CoC7: { cocidFlag: { id: 'i.skill.firearms-handgun' } } } }] }
+  assert.deepEqual(system.readableAdjustments(), [
+    'CoC7.Talent.Type.DisableCombatPool: CoC7.rangeCombatCard.DisableMultipleShots (Firearms (Handgun), i.skill.firearms-smg)',
+    'CoC7.Talent.Type.DisableCombatPool: CoC7.combatCard.SmallTarget'
+  ])
+})
+
+test('the talent sheet offers the skill list only for a modifier its owner meets as the attacker', () => {
+  const source = fs.readFileSync(new URL('../static/templates/items/talent-tab-adjustments.hbs', import.meta.url), 'utf8')
+  assert.match(source, /\{\{#if \(contains row\.config\.disable \.\.\/_combatPoolAttackerKeys\)\}\}[^]*?name="system\.adjustments\.\{\{index\}\}\.config\.cocids"/)
+  const en = JSON.parse(fs.readFileSync(new URL('../static/lang/en.json', import.meta.url), 'utf8'))
+  assert.equal(typeof en['CoC7.Talent.CombatPoolSkills'], 'string')
+})

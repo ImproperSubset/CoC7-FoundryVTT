@@ -75,6 +75,22 @@ export default class CoC7ChatCombatRanged {
   }
 
   /**
+   * The CoC ID of the attacker's skill a weapon's main skill names, which a talent's Disable Combat Pool Modifiers skill list is matched against
+   * @param {Document|undefined} attacker
+   * @param {Document|undefined} item
+   * @returns {string|undefined}
+   */
+  static weaponSkillCoCID (attacker, item) {
+    if (item?.type === 'weapon') {
+      const skill = attacker?.items?.get(item.system.skill.main.id)
+      if (skill?.type === 'skill' && typeof skill.flags?.[FOLDER_ID]?.cocidFlag?.id === 'string') {
+        return skill.flags[FOLDER_ID].cocidFlag.id
+      }
+    }
+    return undefined
+  }
+
+  /**
    * Get minimum weapon volley size
    * @returns {integer}
    */
@@ -142,8 +158,10 @@ export default class CoC7ChatCombatRanged {
         }
         const dicePoolReasons = CoC7Utilities.dicePoolReasons({ forRanged: true })
         const attackerKeys = Object.keys(dicePoolReasons).filter(k => dicePoolReasons[k].ifAttacker)
-        const attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || (row.type === 'disableCombatPool' && attackerKeys.includes(row.config.disable))))) ?? []
-        const attackerPoolDisabled = attackerTalents.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => row.type === 'disableCombatPool')).reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(row => row.type === 'disableCombatPool' && attackerKeys.includes(row.config.disable)).map(doc => doc.config.disable)); return c }, [])
+        const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item)
+        const attackerRow = row => row.type === 'disableCombatPool' && attackerKeys.includes(row.config.disable) && CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(row.config, skillCoCID)
+        const attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || attackerRow(row)))) ?? []
+        const attackerPoolDisabled = attackerTalents.reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(attackerRow).map(row => row.config.disable)); return c }, [])
         if (typeof dicePoolReasons.proneShooter !== 'undefined' && attacker.hasConditionStatus('prone') && !attackerPoolDisabled.includes('proneShooter')) {
           targetSource.poolKeys.push('proneShooter')
         }
@@ -1095,19 +1113,16 @@ export default class CoC7ChatCombatRanged {
     }
     const dicePoolReasons = CoC7Utilities.dicePoolReasons({ forRanged: true })
     const attackerKeys = Object.keys(dicePoolReasons).filter(k => dicePoolReasons[k].ifAttacker)
-    let attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || (row.type === 'disableCombatPool' && (row.config.disable === 'codedMultipleShots' || attackerKeys.includes(row.config.disable)))))) ?? []
+    const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item)
+    const attackerRow = row => row.type === 'disableCombatPool' && (row.config.disable === 'codedMultipleShots' || attackerKeys.includes(row.config.disable)) && CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(row.config, skillCoCID)
+    let attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || attackerRow(row)))) ?? []
     if (typeof item?.flags?.CoC7?.cocidFlag?.id === 'string') {
       attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(item.flags.CoC7.cocidFlag.id))) ?? [])
     }
-    if (item?.type === 'weapon') {
-      const skill = attacker.items.get(item.system.skill.main.id)
-      if (skill?.type === 'skill') {
-        if (typeof skill?.flags?.CoC7?.cocidFlag?.id === 'string') {
-          attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(skill.flags.CoC7.cocidFlag.id))) ?? [])
-        }
-      }
+    if (typeof skillCoCID === 'string') {
+      attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(skillCoCID))) ?? [])
     }
-    const attackerPoolDisabled = attackerTalents.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => row.type === 'disableCombatPool')).reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(row => row.type === 'disableCombatPool' && (row.config.disable === 'codedMultipleShots' || attackerKeys.includes(row.config.disable))).map(doc => doc.config.disable)); return c }, [])
+    const attackerPoolDisabled = attackerTalents.reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(attackerRow).map(row => row.config.disable)); return c }, [])
     data.attackerTalent = await Promise.all(attackerTalents.map(async (doc) => await foundry.applications.ux.TextEditor.implementation.enrichHTML(doc.link, { async: true }) ))
     for (const value in dicePoolReasons) {
       const type = (dicePoolReasons[value].forBonus ? 'poolBonus' : (dicePoolReasons[value].forPenalty ? 'poolPenalty' : ''))
