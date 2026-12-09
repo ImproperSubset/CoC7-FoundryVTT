@@ -1,5 +1,25 @@
 # Plan
 
+- **Pulp talent survey**: read-only, and starting with what the fork can already
+  do. The operator's words: "I think it makes sense to start off by checking to
+  see if we have the tooling to implement the existing investigator talents in
+  the system module." List the talents on the investigators in the Pulp world,
+  and in the CoC world where it has any, read from copies of the world databases
+  on the games server, never in place. For each talent with no settings, which
+  the character sheet marks as having no automation, check its rule against the
+  fork's existing tooling: the talent's own Active Effects, with the keys
+  `coc7/apps/active-effect.js` understands; the talent adjustments in
+  `TALENT_ADJUSTMENT_TYPES`; and the Pulp rules in the world's game-rules
+  settings. Say which settings would implement it, or, where none would, which
+  group it falls in: a talent script called at an event, as weapons' effects
+  are; a new general adjustment that several talents share; a new number on the
+  character that the roll code reads; no in-play effect; or the Keeper's
+  judgment. Each rule is taken from the Pulp Cthulhu rulebook, or from the
+  talent's own text where the book is not to hand. It ends with a report to the
+  operator: the counts by group, the settings for each talent the existing
+  tooling covers, and a design for the general capabilities the rest need, for
+  the operator to approve. Nothing is built in it.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
