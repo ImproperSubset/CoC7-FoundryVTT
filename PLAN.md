@@ -1,5 +1,53 @@
 # Plan
 
+## Waiting
+
+- **The fork's examples in the private compendium module**: Trigger: the
+  operator's private compendium module, the private repository that gathers the
+  operator's own compendium data from other repositories and builds it into one
+  Foundry module, is installed on both the CoC and Pulp instances, holding the
+  Flame Pistol and Psychometry from `compendiums/en-hh-items.yaml`. The fork
+  then:
+
+  - drops the `hh-items` pack from `static/system.json`, so its release ships
+    upstream's packs alone;
+  - keeps `compendiums/en-hh-items.yaml` as the examples' source and the tests'
+    items, from which the private module's copies come. The unit tests already
+    read it. The live tests stop giving items from the shipped pack: the runner
+    reads the items from the file and hands them to the page, and `giveFromPack`
+    in `test-live/lib/page.js`, with its callers there and in `burn.live.js` and
+    `burn-no-keeper.live.js`, creates each item from that data;
+  - names the private module nowhere and does nothing when it is present: the
+    importer's item lookup already searches module compendiums by name, so
+    configured talents and other items in it are used with no change to the
+    fork;
+  - rewrites `CLAUDE.md`'s paragraph on `hh-items` and
+    `.hh/docs/flame-pistol.md` to say the examples are built from the fork's
+    file and reach the worlds through the private module; the copies already in
+    the worlds stay as they are.
+
+  Checked by: `npm test` and the live tests passing, and the release archive
+  holding no `hh-items` pack.
+
+  - CC_PLAN_DECISION: the fork's examples shipped in a private compendium module
+    - Operator's words: "I think it makes sense to start a private module
+      repository whose purpose is to accumulate our internal compendiums for our
+      use. I think it would just be an end point for other repos that would
+      actually produce it."; "We should probably also move the stuff in hh-items
+      into the new repo and stop shipping that in our system module clone."
+    - Options considered: the pack kept in the fork's release; the file moved
+      whole into the private repository; the pack dropped from the release, with
+      the fork keeping the file as the examples' source and the tests' items.
+    - Chosen: the last, because the fork's tests and docs need the items, their
+      text is the fork's own, and the private repository is meant to gather data
+      that other repositories produce.
+    - Rejected: the pack kept, because the private module installs the examples,
+      so the earlier reason against a module, one more thing to release and
+      install, no longer holds; the file moved whole, because the fork's unit
+      and live tests read it.
+    - Changes: diary/2026-12-06.md, an hh-items pack shipped with the fork's
+      release: the pack leaves the release; the file and its build stay.
+
 ## Later
 
 - **Review the existing docs**: read the project's existing docs against the
@@ -26,12 +74,3 @@
   `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
   upstream's and stay as they are, since changing them makes upstream's releases
   harder to merge.
-
-- **A private repository for the operator's own data**: the operator's words:
-  "We should maybe consider having an ancillary repo for example that can have
-  data just for my use."; "It would be private." The `hh-items` pack ships in
-  the public fork's release, which each instance gets with the system's update
-  (diary decision 2026-12-06: an hh-items pack shipped with the fork's release);
-  a private repository would need its own release, installed with the operator's
-  login. Question: what goes there rather than in `hh-items`, and in what form,
-  such as a module holding a compendium.
