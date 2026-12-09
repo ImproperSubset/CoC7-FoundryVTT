@@ -85,25 +85,30 @@ git switch hh-main
 git merge <release>
 ```
 
-A conflict is resolved keeping both upstream's change and the fork's. A conflict
-in `coc7/hooks/init.js` means the system changed the `game.CoC7` object; re-add
-the fork's imports and entries. Upstream does not track `package-lock.json`, so
-the merge leaves it as it was: after the merge, run `npm install` to bring it in
-line with upstream's `package.json`, and commit it with the merge (diary
-decision 2026-11-16: releases built from the tracked lock file). The merge is
-checked by the fork's own tests, `npm test`, and by `npm run eslint` and a
-build. A merge that applies without a conflict can still break the fork's code:
-where upstream renames a field or reshapes data that the fork's own code still
-reads, the fork's lines merge untouched and fail only when run. So the check
-also reads the fork's changes, `git diff <release> hh-main` after the merge,
-against upstream's since the upstream release `hh-main` carried before the
-merge, `git diff <carried> <release>`, where `<carried>` is the CoC7 release in
-`hh-main`'s last `.hh.<build>` tag. Upstream's release just before `<release>`
-is not the start, since the fork may skip upstream releases and the renames can
-lie in one it skipped. The read looks for a name or shape upstream changed that
-the fork's lines still use, and adapts them in the merge (diary decision
-2026-11-30: a clean merge checked against upstream's changes). It then ships as
-`<release>.hh.1`.
+A conflict is resolved keeping both upstream's change and the fork's, but for
+the fork's fix of a talent adjustment's Ratio: the `ratio` case of
+`getLuckAndReduction` in `coc7/models/item/talent-system.js` and the Pick Talent
+dialog's Luck step, `modifyLuck`, give way to upstream's own fix of the same
+code where the release carries one, since the fork carries its fix only until
+upstream's (diary decision 2026-12-09: the talent Luck ratio fixed in the fork).
+A conflict in `coc7/hooks/init.js` means the system changed the `game.CoC7`
+object; re-add the fork's imports and entries. Upstream does not track
+`package-lock.json`, so the merge leaves it as it was: after the merge, run
+`npm install` to bring it in line with upstream's `package.json`, and commit it
+with the merge (diary decision 2026-11-16: releases built from the tracked lock
+file). The merge is checked by the fork's own tests, `npm test`, and by
+`npm run eslint` and a build. A merge that applies without a conflict can still
+break the fork's code: where upstream renames a field or reshapes data that the
+fork's own code still reads, the fork's lines merge untouched and fail only when
+run. So the check also reads the fork's changes, `git diff <release> hh-main`
+after the merge, against upstream's since the upstream release `hh-main` carried
+before the merge, `git diff <carried> <release>`, where `<carried>` is the CoC7
+release in `hh-main`'s last `.hh.<build>` tag. Upstream's release just before
+`<release>` is not the start, since the fork may skip upstream releases and the
+renames can lie in one it skipped. The read looks for a name or shape upstream
+changed that the fork's lines still use, and adapts them in the merge (diary
+decision 2026-11-30: a clean merge checked against upstream's changes). It then
+ships as `<release>.hh.1`.
 
 Commits taken from upstream between its releases are cherry-picked onto
 `hh-main` and ship as the next `.hh.<build>` release; the next release's merge

@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 
 export default class CoC7PickTalentDialog extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2) {
   /**
@@ -170,13 +171,7 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
       switch (event.currentTarget.dataset.action) {
         case 'modify-luck':
           {
-            const index = event.currentTarget.closest('.talent-order').dataset.index
-            const by = parseInt(event.currentTarget.dataset.by, 10)
-            if (index && by && typeof this.coc7Config.options[index]?.luck === 'number') {
-              let value = Math.max(0, Number(this.coc7Config.options[index].luck) + by)
-              this.coc7Config.options[index].luck = value
-              this.render()
-            }
+            this.modifyLuck(event.currentTarget.closest('.talent-order').dataset.index, parseInt(event.currentTarget.dataset.by, 10))
           }
           break
       }
@@ -193,6 +188,21 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
         drop: this._onDragDrop.bind(this)
       }
     }).bind(this.element)
+  }
+
+  /**
+   * Step an option's Luck up or down: a talent's Ratio by its Luck value, so each step buys its reduction, any other option by 1 (diary decision 2026-12-09: the Pick Talent dialog steps a Ratio by its Luck value)
+   * @param {string} index
+   * @param {int} by +1 or -1
+   */
+  modifyLuck (index, by) {
+    const option = this.coc7Config.options[index]
+    if (index && by && typeof option?.luck === 'number') {
+      const adjustment = option.talent?.system.adjustments.find(row => row.type === this.coc7Config.adjustmentType)
+      const step = (adjustment?.config.type === 'ratio' ? CoC7ModelsItemTalentSystem.ratioLuckValue(adjustment.config) : 1)
+      option.luck = Math.max(0, Number(option.luck) + by * step)
+      this.render()
+    }
   }
 
   /**

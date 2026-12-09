@@ -27,41 +27,6 @@
     - Rejected: the per-hit dialog, for that reason; a second invocation in one
       round, because the rule describes one use.
 
-- **The talent Luck ratio fixed**: upstream's "Ratio" type for the talent
-  adjustments "taking damage" and "taking Sanity loss" ignores its values:
-  `getLuckAndReduction` in `coc7/models/item/talent-system.js` adds
-  `floor(luck / r * r)`, the Luck spent, to the reduction, so every Ratio gives
-  one point for one Luck. Fixed so the adjustment's Luck value buys its
-  reduction value, in whole steps, with only the whole steps' Luck spent, and a
-  blank Luck value counting as 1, so a talent set up with a reduction value
-  alone keeps working. That is the meaning the adjustment's own summary, "Spend
-  {luck} luck to reduce {name} by {loss}", and upstream's comment "is a
-  luck:loss ratio" give. The operator reports it upstream with a sample diff;
-  where upstream's fix lands first, the fork's merge of that release takes it.
-  Checked by unit tests of 1:1, Resilient's, of 2:1 with Luck that is not a
-  whole step, and of a blank Luck value.
-
-  - CC_PLAN_DECISION: the talent Luck ratio fixed in the fork
-    - Operator's words: "We should also fix the G5 bug."
-    - Options considered: leaving upstream's code, since Resilient's 1:1 works;
-      fixing it in the fork and reporting it upstream.
-    - Chosen: the fix in the fork, on the operator's word, with the report
-      upstream, so the fork carries the change only until upstream's release.
-    - Rejected: leaving it, the advisor's earlier recommendation, because a
-      setting that does nothing misleads whoever sets up a talent.
-
-- **A talent adjustment for no automation**: a new talent adjustment type,
-  "Needs no automation", with no settings, for a talent with no in-play rule, so
-  the sheet's no-automation mark, which any adjustment already removes, goes.
-  Checked by a unit test that a talent with only this adjustment shows no mark.
-
-  - CC_PLAN_DECISION: no automation as an adjustment type
-    - Options considered: a checkbox field on the talent; an adjustment type.
-    - Chosen: the adjustment type, because it adds no saved field upstream
-      lacks, as the skill cost's adjustment did, and needs no change to the
-      sheet's mark.
-    - Rejected: the checkbox, for the new field.
-
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the

@@ -108,6 +108,16 @@ add one.
 skill it finds)
 -->
 
+The talent adjustment "Needs No Automation", `noAutomation`, is the fork's own:
+it has no settings and does nothing in play, and marks a talent whose rule the
+system has nothing to automate, so the sheets' no-automation mark, which any
+adjustment removes, does not show. It is an adjustment type rather than a field
+on the talent, so a talent's saved data holds no field upstream lacks.
+
+<!--
+(diary decision 2026-12-09: no automation as an adjustment type)
+-->
+
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
 with the fork's release beside upstream's packs, holds the fork's example items.
 Its Flame Pistol uses each of the weapon features above and is described in
