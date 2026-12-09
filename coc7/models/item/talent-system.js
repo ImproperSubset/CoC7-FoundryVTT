@@ -165,6 +165,15 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
   }
 
   /**
+   * The Luck a Ratio adjustment's step costs, 1 when left blank
+   * @param {object} config the adjustment's config
+   * @returns {int}
+   */
+  static ratioLuckValue (config) {
+    return parseInt(config.luckValue, 10) || 1
+  }
+
+  /**
    * Get Luck And Reduction for Type
    * @param {string} type
    * @param {int} maxLoss
@@ -190,7 +199,7 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
           case 'ratio':
             {
               // luckValue Luck (1 when left blank) buys reductionValue points of loss, only whole steps are spent
-              const luckValue = parseInt(adjustment.config.luckValue, 10) || 1
+              const luckValue = CoC7ModelsItemTalentSystem.ratioLuckValue(adjustment.config)
               const steps = (luckValue > 0 ? Math.floor(luck / luckValue) : 0)
               output.luck += steps * luckValue
               output.loss += steps * (parseInt(adjustment.config.reductionValue, 10) || 0)

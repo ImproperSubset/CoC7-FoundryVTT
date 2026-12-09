@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import Handlebars from 'handlebars'
 import { TALENT_ADJUSTMENT_TYPES } from '../coc7/constants.js'
 import CoC7ModelsItemTalentSystem from '../coc7/models/item/talent-system.js'
+import CoC7PickTalentDialog from '../coc7/apps/pick-talent-dialog.js'
 
 /**
  * A talent's system data holding the given adjustments
@@ -40,6 +41,51 @@ test('a Ratio of 1 Luck for 2 points turns 3 Luck into 6 points', () => {
 
 test('a Ratio with a blank Luck value counts it as 1: 4 Luck for 1 point each gives 4 points', () => {
   assert.deepEqual(ratioTalent('', '1').getLuckAndReduction('takingDamage', 20, 4), { luck: 4, loss: 4 })
+})
+
+test('a Ratio with a blank Luck value and 2 points a step turns 4 Luck into 8 points', () => {
+  assert.deepEqual(ratioTalent('', '2').getLuckAndReduction('takingDamage', 20, 4), { luck: 4, loss: 8 })
+})
+
+/**
+ * The Pick Talent dialog for damage, offering the given options, with its render counted
+ * @param {Array} options
+ * @returns {CoC7PickTalentDialog}
+ */
+function pickTalentDialog (options) {
+  const dialog = new CoC7PickTalentDialog({}, {}, { options, adjustmentType: 'takingDamage' })
+  dialog.renders = 0
+  dialog.render = () => { dialog.renders++ }
+  return dialog
+}
+
+test('the dialog steps a Ratio talent\'s Luck by its Luck value, so each click buys one step', () => {
+  const option = { talent: { system: ratioTalent('2', '1') }, enabled: true, luck: 0 }
+  const dialog = pickTalentDialog([option])
+  dialog.modifyLuck('0', 1)
+  assert.equal(option.luck, 2)
+  dialog.modifyLuck('0', 1)
+  assert.equal(option.luck, 4)
+  dialog.modifyLuck('0', -1)
+  assert.equal(option.luck, 2)
+  assert.equal(dialog.renders, 3)
+})
+
+test('the dialog steps a Ratio talent with a blank Luck value by 1, and never below 0', () => {
+  const option = { talent: { system: ratioTalent('', '2') }, enabled: true, luck: 0 }
+  const dialog = pickTalentDialog([option])
+  dialog.modifyLuck('0', 1)
+  assert.equal(option.luck, 1)
+  dialog.modifyLuck('0', -1)
+  dialog.modifyLuck('0', -1)
+  assert.equal(option.luck, 0)
+})
+
+test('the dialog steps an option not from a talent by 1', () => {
+  const option = { enabled: true, luck: 0, ratio: true, html: () => '', getLuckAndReduction: () => ({ luck: 0, loss: 0 }) }
+  const dialog = pickTalentDialog([{ talent: { system: ratioTalent('3', '1') }, enabled: false, luck: 0 }, option])
+  dialog.modifyLuck('1', 1)
+  assert.equal(option.luck, 1)
 })
 
 test('a Ratio of Sanity loss reads its own adjustment, not one for damage', () => {
