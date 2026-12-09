@@ -47,11 +47,12 @@ export function createdCard () {
  * @param {Array} options.disable dice pool keys a talent disables, one talent each
  * @param {string} options.cocids the skill CoC IDs each disabling talent lists, none when undefined
  * @param {Array} options.show talent adjustments that show a talent on combat cards
- * @param {string} options.skillCoCID the CoC ID of the skill a weapon's main skill id finds, no skill when undefined
+ * @param {string} options.skillCoCID the CoC ID of the skill the id 'skill' finds, a weapon's main skill, no skill when undefined
+ * @param {string} options.altSkillCoCID the CoC ID of the skill the id 'altSkill' finds, a weapon's alternative skill, no skill when undefined
  * @param {boolean} options.token
  * @returns {object}
  */
-export function actor ({ prone = false, disable = [], cocids, show = [], skillCoCID, token = false } = {}) {
+export function actor ({ prone = false, disable = [], cocids, show = [], skillCoCID, altSkillCoCID, token = false } = {}) {
   const items = disable.map(key => ({
     type: 'talent',
     link: key,
@@ -73,14 +74,15 @@ export function actor ({ prone = false, disable = [], cocids, show = [], skillCo
       }]
     }
   })))
-  const skill = (typeof skillCoCID === 'undefined'
+  const skill = cocid => (typeof cocid === 'undefined'
     ? undefined
     : {
       type: 'skill',
       system: {},
-      flags: { CoC7: { cocidFlag: { id: skillCoCID } } }
+      flags: { CoC7: { cocidFlag: { id: cocid } } }
     })
-  items.get = id => (id === 'skill' ? skill : undefined)
+  const skills = { skill: skill(skillCoCID), altSkill: skill(altSkillCoCID) }
+  items.get = id => skills[id]
   return {
     type: 'character',
     name: 'Actor',

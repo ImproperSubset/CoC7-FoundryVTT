@@ -12,10 +12,11 @@ import CoC7Utilities from '../coc7/apps/utilities.js'
  * @param {object} options.shooter actor options for the attacker
  * @param {Array} options.targets actor options for each target
  * @param {number|undefined} options.yards distance between the tokens, undefined for no tokens
+ * @param {boolean} options.fullAuto a weapon firing full auto with the alternative skill, id 'altSkill', in place of a single shot
  * @param {object} t test context
  * @returns {Array}
  */
-async function rangedTargets ({ shooter = {}, targets = [{}], yards }, t) {
+async function rangedTargets ({ shooter = {}, targets = [{}], yards, fullAuto = false }, t) {
   t.mock.method(CoC7ChatCombatRanged.prototype, 'getTemplateData', async () => ({}))
   if (typeof yards !== 'undefined') {
     t.mock.method(CoC7Utilities, 'distanceBetweenTokens', () => ({ roundedDistance: yards, yards }))
@@ -23,6 +24,11 @@ async function rangedTargets ({ shooter = {}, targets = [{}], yards }, t) {
   const token = typeof yards !== 'undefined'
   documents['Actor.attacker'] = actor({ ...shooter, token })
   documents['Item.weapon'] = weapon(true)
+  if (fullAuto) {
+    documents['Item.weapon'].system.singleShot = false
+    documents['Item.weapon'].system.properties.auto = true
+    documents['Item.weapon'].system.skill.alternativ = { id: 'altSkill' }
+  }
   const targetUuids = targets.map((options, offset) => {
     documents['Actor.target' + offset] = actor({ ...options, token })
     return 'Actor.target' + offset
@@ -119,6 +125,18 @@ for (const [skillCoCID, poolKeys] of [
   test('a talent disabling the prone shooter bonus for handguns ' + (poolKeys.length ? 'leaves it on' : 'keeps it off') + ' a ' + skillCoCID + ' ranged card', async (t) => {
     settings.pulpRuleProne = true
     const targets = await rangedTargets({ shooter: { prone: true, disable: ['proneShooter'], cocids: 'i.skill.firearms-handgun', skillCoCID }, targets: [{}], yards: 10 }, t)
+    assert.deepEqual(targets[0].poolKeys, poolKeys)
+  })
+}
+
+// Full auto rolls the weapon's alternative skill, so a talent's skill list is matched against it
+for (const [cocids, poolKeys] of [
+  ['i.skill.firearms-handgun', ['proneShooter']],
+  ['i.skill.firearms-smg', []]
+]) {
+  test('a talent disabling the prone shooter bonus for ' + cocids + ' ' + (poolKeys.length ? 'leaves it on' : 'keeps it off') + ' a full auto card from a weapon of Handgun with SMG for full auto', async (t) => {
+    settings.pulpRuleProne = true
+    const targets = await rangedTargets({ shooter: { prone: true, disable: ['proneShooter'], cocids, skillCoCID: 'i.skill.firearms-handgun', altSkillCoCID: 'i.skill.firearms-smg' }, targets: [{}], yards: 10, fullAuto: true }, t)
     assert.deepEqual(targets[0].poolKeys, poolKeys)
   })
 }

@@ -75,14 +75,15 @@ export default class CoC7ChatCombatRanged {
   }
 
   /**
-   * The CoC ID of the attacker's skill a weapon's main skill names, which a talent's Disable Combat Pool Modifiers skill list is matched against
+   * The CoC ID of the attacker's skill a shot rolls, which a talent's Disable Combat Pool Modifiers skill list is matched against: the weapon's main skill, or for a burst or full auto its alternative skill where it names one, as skillAlternative chooses
    * @param {Document|undefined} attacker
    * @param {Document|undefined} item
+   * @param {boolean} alternative the shot is a burst or full auto
    * @returns {string|undefined}
    */
-  static weaponSkillCoCID (attacker, item) {
+  static weaponSkillCoCID (attacker, item, alternative) {
     if (item?.type === 'weapon') {
-      const skill = attacker?.items?.get(item.system.skill.main.id)
+      const skill = attacker?.items?.get((alternative && item.system.skill.alternativ?.id) ? item.system.skill.alternativ.id : item.system.skill.main.id)
       if (skill?.type === 'skill' && typeof skill.flags?.[FOLDER_ID]?.cocidFlag?.id === 'string') {
         return skill.flags[FOLDER_ID].cocidFlag.id
       }
@@ -158,7 +159,7 @@ export default class CoC7ChatCombatRanged {
         }
         const dicePoolReasons = CoC7Utilities.dicePoolReasons({ forRanged: true })
         const attackerKeys = Object.keys(dicePoolReasons).filter(k => dicePoolReasons[k].ifAttacker)
-        const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item)
+        const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item, check.#fullAuto)
         const attackerRow = row => row.type === 'disableCombatPool' && attackerKeys.includes(row.config.disable) && CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(row.config, skillCoCID)
         const attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || attackerRow(row)))) ?? []
         const attackerPoolDisabled = attackerTalents.reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(attackerRow).map(row => row.config.disable)); return c }, [])
@@ -1113,14 +1114,15 @@ export default class CoC7ChatCombatRanged {
     }
     const dicePoolReasons = CoC7Utilities.dicePoolReasons({ forRanged: true })
     const attackerKeys = Object.keys(dicePoolReasons).filter(k => dicePoolReasons[k].ifAttacker)
-    const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item)
+    const skillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item, this.#burst || this.#fullAuto)
     const attackerRow = row => row.type === 'disableCombatPool' && (row.config.disable === 'codedMultipleShots' || attackerKeys.includes(row.config.disable)) && CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(row.config, skillCoCID)
     let attackerTalents = attacker?.items?.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => (row.type === 'showOnCombatAttacker' || attackerRow(row)))) ?? []
     if (typeof item?.flags?.CoC7?.cocidFlag?.id === 'string') {
       attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(item.flags.CoC7.cocidFlag.id))) ?? [])
     }
-    if (typeof skillCoCID === 'string') {
-      attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(skillCoCID))) ?? [])
+    const mainSkillCoCID = CoC7ChatCombatRanged.weaponSkillCoCID(attacker, item, false)
+    if (typeof mainSkillCoCID === 'string') {
+      attackerTalents = attackerTalents.concat(attacker?.items?.filter(doc => doc.type === 'talent' && doc.effects.find(doc => doc.disabled === false && doc.appliesToKey(mainSkillCoCID))) ?? [])
     }
     const attackerPoolDisabled = attackerTalents.reduce((c, doc) => { c = c.concat(doc.system.adjustments.filter(attackerRow).map(row => row.config.disable)); return c }, [])
     data.attackerTalent = await Promise.all(attackerTalents.map(async (doc) => await foundry.applications.ux.TextEditor.implementation.enrichHTML(doc.link, { async: true }) ))
