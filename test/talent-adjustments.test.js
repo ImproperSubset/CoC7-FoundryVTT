@@ -50,10 +50,11 @@ test('a Ratio with a blank Luck value and 2 points a step turns 4 Luck into 8 po
 /**
  * The Pick Talent dialog for damage, offering the given options, with its render counted
  * @param {Array} options
+ * @param {int|undefined} lossMax the loss the dialog offers to reduce
  * @returns {CoC7PickTalentDialog}
  */
-function pickTalentDialog (options) {
-  const dialog = new CoC7PickTalentDialog({}, {}, { options, adjustmentType: 'takingDamage' })
+function pickTalentDialog (options, lossMax) {
+  const dialog = new CoC7PickTalentDialog({}, {}, { options, adjustmentType: 'takingDamage', lossMax })
   dialog.renders = 0
   dialog.render = () => { dialog.renders++ }
   return dialog
@@ -80,6 +81,30 @@ test('the dialog steps a Ratio talent with a blank Luck value by 1, and never be
   dialog.modifyLuck('0', -1)
   assert.equal(option.luck, 0)
 })
+
+// A step that buys reduction the loss cannot use spends Luck for nothing, so the dialog stops once the loss is covered
+for (const [luckValue, reductionValue, others, clicks, luck] of [
+  // 1 Luck a point against a loss of 3: three steps cover it
+  ['1', '1', [], 5, 3],
+  // 2 Luck a point: the third step, at 6 Luck, covers 3
+  ['2', '1', [], 5, 6],
+  // 1 Luck for 2 points: the second step, at 2 Luck, buys 4, the last step's spare point bought whole
+  ['1', '2', [], 5, 2],
+  // A Fixed talent ahead of it already takes 2 of the 3: one step covers the rest
+  ['1', '1', [{ talent: { system: talentSystem([{ type: 'takingDamage', config: { type: 'fixed', luckValue: '0', reductionValue: '2' } }]) }, enabled: true, luck: 0 }], 5, 1]
+]) {
+  test('against a loss of 3, a Ratio of ' + luckValue + ' Luck for ' + reductionValue + (others.length ? ' behind a talent taking 2' : '') + ' steps no further than ' + luck + ' Luck', () => {
+    const option = { talent: { system: ratioTalent(luckValue, reductionValue) }, enabled: true, luck: 0 }
+    const options = others.concat(option)
+    const dialog = pickTalentDialog(options, 3)
+    for (let click = 0; click < clicks; click++) {
+      dialog.modifyLuck(String(options.length - 1), 1)
+    }
+    assert.equal(option.luck, luck)
+    dialog.modifyLuck(String(options.length - 1), -1)
+    assert.equal(option.luck, luck - parseInt(luckValue, 10))
+  })
+}
 
 test('the dialog steps an option not from a talent by 1', () => {
   const option = { enabled: true, luck: 0, ratio: true, html: () => '', getLuckAndReduction: () => ({ luck: 0, loss: 0 }) }
@@ -126,3 +151,40 @@ for (const sheet of ['investigator-v2', 'investigator-v3']) {
     assert.doesNotMatch(template({ talent: { system: { adjustments: [{ type: 'noAutomation', config: {} }] }, effects: { size: 0 } } }), /CoC7\.TalentNoAutomation/)
   })
 }
+
+// A Disable Combat Pool Modifiers row lists the skills it is limited to, as Rapid Fire's "no penalty die for multiple handgun shots" (diary decision 2026-12-09: Disable Combat Pool Modifiers limited by skill)
+for (const [cocids, cocid, applies] of [
+  ['i.skill.firearms-handgun', 'i.skill.firearms-handgun', true],
+  ['i.skill.firearms-handgun', 'i.skill.firearms-rifle-shotgun', false],
+  ['i.skill.firearms-rifle-shotgun, i.skill.firearms-handgun', 'i.skill.firearms-handgun', true],
+  ['i.skill.firearms-*', 'i.skill.firearms-rifle-shotgun', true],
+  ['i.skill.firearms-*', 'i.skill.dodge', false],
+  ['', 'i.skill.firearms-rifle-shotgun', true],
+  [undefined, 'i.skill.firearms-rifle-shotgun', true],
+  [undefined, undefined, true],
+  ['i.skill.firearms-handgun', undefined, false]
+]) {
+  test('a combat pool row listing ' + JSON.stringify(cocids) + (applies ? ' counts' : ' does not count') + ' for a weapon whose skill is ' + JSON.stringify(cocid), () => {
+    const config = (typeof cocids === 'undefined' ? { disable: 'codedMultipleShots' } : { disable: 'codedMultipleShots', cocids })
+    assert.equal(CoC7ModelsItemTalentSystem.combatPoolAppliesToSkill(config, cocid), applies)
+  })
+}
+
+test('a talent\'s summary lists the multiple shots row, with the skills it is limited to by name, or by CoC ID where the actor has none', () => {
+  const system = talentSystem([
+    { type: 'disableCombatPool', config: { disable: 'codedMultipleShots', cocids: 'i.skill.firearms-handgun, i.skill.firearms-smg' } },
+    { type: 'disableCombatPool', config: { disable: 'sizeSmall' } }
+  ])
+  system.actor = { items: [{ type: 'skill', name: 'Firearms (Handgun)', flags: { CoC7: { cocidFlag: { id: 'i.skill.firearms-handgun' } } } }] }
+  assert.deepEqual(system.readableAdjustments(), [
+    'CoC7.Talent.Type.DisableCombatPool: CoC7.rangeCombatCard.DisableMultipleShots (Firearms (Handgun), i.skill.firearms-smg)',
+    'CoC7.Talent.Type.DisableCombatPool: CoC7.combatCard.SmallTarget'
+  ])
+})
+
+test('the talent sheet offers the skill list only for a modifier its owner meets as the attacker', () => {
+  const source = fs.readFileSync(new URL('../static/templates/items/talent-tab-adjustments.hbs', import.meta.url), 'utf8')
+  assert.match(source, /\{\{#if \(contains row\.config\.disable \.\.\/_combatPoolAttackerKeys\)\}\}[^]*?name="system\.adjustments\.\{\{index\}\}\.config\.cocids"/)
+  const en = JSON.parse(fs.readFileSync(new URL('../static/lang/en.json', import.meta.url), 'utf8'))
+  assert.equal(typeof en['CoC7.Talent.CombatPoolSkills'], 'string')
+})

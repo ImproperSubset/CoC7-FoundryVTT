@@ -1,32 +1,5 @@
 # Plan
 
-- **Disable Combat Pool Modifiers limited by skill**: the talent adjustment
-  "Disable Combat Pool Modifiers" applies to every weapon, since the attack
-  cards read only which modifier a row disables. A talent limited to some
-  weapons, such as Rapid Fire's "no penalty die for multiple handgun shots",
-  then disables it for a rifle too. The adjustment gains an optional list of
-  skill CoC IDs, such as `i.skill.firearms-handgun`: a row with a list counts
-  only where the attacking weapon's skill carries one of them, and a row with no
-  list counts for every weapon, as now, so the talents already set up are
-  unchanged. The list is offered for the modifiers the talent's owner meets as
-  the attacker, "One penalty die for multiple shots" among them, and both attack
-  cards, melee and ranged, apply it, a talent whose rows do not apply not being
-  listed on the card. Checked by unit tests of a listed skill, an unlisted one
-  and an empty list on each card, run on the old code, and a live test of Rapid
-  Fire, whose players meet it in ordinary play: multiple handgun shots with no
-  penalty die, multiple rifle shots with one.
-
-  - CC_PLAN_DECISION: Disable Combat Pool Modifiers limited by skill
-    - Operator's words: "Should we consider adding a skill id list to Disable
-      Combat Pool Modifiers?"; "yes, add it to the plan. Then do it."
-    - Options considered: leaving the adjustment for every weapon, the Keeper
-      remembering the limit; a list of skill CoC IDs on the adjustment.
-    - Chosen: the list, because the limit is then the talent's own setup, as the
-      operator wants talents configured rather than coded, and an empty list
-      keeps today's rows and upstream's behaviour.
-    - Rejected: leaving it, because a wrong modifier would be given silently,
-      caught only by the Keeper's memory.
-
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the

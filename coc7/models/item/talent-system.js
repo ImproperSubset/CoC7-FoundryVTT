@@ -72,8 +72,16 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
           }
           break
         case 'disableCombatPool':
-          if (typeof DICE_POOL_REASONS[r.config.disable]?.label === 'string') {
-            return game.i18n.localize('CoC7.Talent.Type.DisableCombatPool') + ': ' + game.i18n.localize(DICE_POOL_REASONS[r.config.disable].label)
+          {
+            const label = (r.config.disable === 'codedMultipleShots' ? 'CoC7.rangeCombatCard.DisableMultipleShots' : DICE_POOL_REASONS[r.config.disable]?.label)
+            if (typeof label === 'string') {
+              const actor = this.parent?.actor ?? this.actor
+              const skills = CoC7ModelsItemTalentSystem.combatPoolCoCIDs(r.config).map(pattern => {
+                const names = (actor?.items ?? []).filter(doc => doc.type === 'skill' && CoC7ActorCosts.matchesCoCID(pattern, doc.flags?.[FOLDER_ID]?.cocidFlag?.id)).map(doc => doc.name)
+                return (names.length ? names.join(', ') : pattern)
+              })
+              return game.i18n.localize('CoC7.Talent.Type.DisableCombatPool') + ': ' + game.i18n.localize(label) + (skills.length ? ' (' + skills.join(', ') + ')' : '')
+            }
           }
           break
         case 'luckButton':
@@ -136,7 +144,7 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
       case 'disableCombatPool':
         {
           const disable = Object.entries(DICE_POOL_REASONS).find(e => e[1].ifAttacker || e[1].ifDefender)[0]
-          output.config = { disable }
+          output.config = { disable, cocids: '' }
         }
         break
       case 'luckButton':
@@ -162,6 +170,26 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
         break
     }
     return output
+  }
+
+  /**
+   * The skill CoC IDs a Disable Combat Pool Modifiers adjustment is limited to, none when it counts for every weapon
+   * @param {object} config the adjustment's config
+   * @returns {Array}
+   */
+  static combatPoolCoCIDs (config) {
+    return (typeof config.cocids === 'string' ? config.cocids.split(',').map(t => t.trim()).filter(t => t) : [])
+  }
+
+  /**
+   * Does a Disable Combat Pool Modifiers adjustment count for an attack whose weapon skill has this CoC ID
+   * @param {object} config the adjustment's config
+   * @param {string|undefined} cocid the CoC ID of the attacking weapon's skill
+   * @returns {boolean}
+   */
+  static combatPoolAppliesToSkill (config, cocid) {
+    const cocids = CoC7ModelsItemTalentSystem.combatPoolCoCIDs(config)
+    return cocids.length === 0 || cocids.some(pattern => CoC7ActorCosts.matchesCoCID(pattern, cocid))
   }
 
   /**

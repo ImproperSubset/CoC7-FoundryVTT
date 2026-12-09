@@ -19,6 +19,10 @@
                 {{#if (eq row.type 'disableCombatPool')}}
                   <label>{{localize 'CoC7.Disable'}}</label>
                   <div><select name="system.adjustments.{{index}}.config.disable">{{selectOptions ../_combatPoolKeys selected=row.config.disable}}</select></div>
+                  {{#if (contains row.config.disable ../_combatPoolAttackerKeys)}}
+                    <label data-tooltip="{{localize 'CoC7.Talent.CombatPoolSkillsHint'}}">{{localize 'CoC7.Talent.CombatPoolSkills'}}</label>
+                    <div><input type="text" name="system.adjustments.{{index}}.config.cocids" value="{{row.config.cocids}}" placeholder="{{localize 'CoC7.Talent.CombatPoolSkillsAll'}}"></div>
+                  {{/if}}
                 {{else if (eq row.type 'luckButton')}}
                   <label>{{localize 'CoC7.TalentLuckValue'}}</label>
                   <div class="shorter-number"><input type="text" name="system.adjustments.{{index}}.config.luckValue" value="{{row.config.luckValue}}"></div>

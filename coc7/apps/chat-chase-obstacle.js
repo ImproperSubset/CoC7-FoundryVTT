@@ -1193,7 +1193,8 @@ export default class CoC7ChatChaseObstacle {
         ['flags.' + FOLDER_ID + '.load.totalActionCost']: dataSet.data.totalActionCost ?? 0,
         ['flags.' + FOLDER_ID + '.load.totalCautiousApproach']: dataSet.data.totalCautiousApproach ?? 0,
         ['flags.' + FOLDER_ID + '.load.totalObstacleDamage']: dataSet.data.totalObstacleDamage ?? 0,
-        ['flags.' + FOLDER_ID + '.load.closed']: dataSet.data.totalPlayerDamageTaken ?? 0,
+        // The old card's damage taken, which validateCard deals; load.closed is cardResolved, above (diary decision 2026-12-09: the chase obstacle's old cards migrated with their damage)
+        ['flags.' + FOLDER_ID + '.load.totalPlayerDamageTaken']: dataSet.data.totalPlayerDamageTaken ?? 0,
         ['flags.' + FOLDER_ID + '.load.tryToBreak']: dataSet.data.states?.tryToBreak ?? false,
         ['flags.' + FOLDER_ID + '.load.tryToNegotiate']: dataSet.data.states?.tryToNegotiate ?? false,
         ['flags.' + FOLDER_ID + '.load.weaponKey']: dataSet.data.weaponChoice ?? '',
