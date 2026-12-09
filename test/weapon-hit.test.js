@@ -190,7 +190,7 @@ test('a damage card hit runs the on-hit script of each enabled effect with one, 
   const actors = combatants()
   await inflictPain(t, damageMessage({ total: 7, targetArmor: '2', isCritical: true }))
   // 7 rolled less 2 armor, dealt with armor already taken off
-  assert.deepEqual(actors.target.dealt, [{ amount: 5, options: { ignoreArmor: true } }])
+  assert.deepEqual(actors.target.dealt, [{ amount: 5, options: { ignoreArmor: true, taken: true, report: {} } }])
   assert.deepEqual(calls.callMacro, [{ effect: 'On hit', type: 'never', context: hitContext(actors, 5, true) }])
   assert.deepEqual(calls.callAll, [['weaponHitCoC7', hitContext(actors, 5, true)]])
 })
@@ -224,8 +224,9 @@ test('a damage card for an attack that is not a weapon runs no script and announ
 /**
  * Click a ranged card's Deal damage for two hits on the target, the second critical, noting in calls.callMacro when the card is saved
  * @param {object} t test context
+ * @param {Function} onSave called with the card each time it is saved
  */
-async function dealRangedDamage (t) {
+async function dealRangedDamage (t, onSave = () => calls.callMacro.push('card saved')) {
   const part = total => ({ icon: '', method: '', formula: '1D6+3', total, rolls: [] })
   const hit = (isCritical, parts) => ({ isCritical, dealt: false, actorName: 'Target', targetUuid: 'Actor.target', resultString: '', blastRangeDamage: [], parts })
   const message = savedRangedMessage({
@@ -234,8 +235,8 @@ async function dealRangedDamage (t) {
     damage: [hit(false, [part(6)]), hit(true, [part(9), part(4)])]
   })
   message.rolls = []
-  t.mock.method(CoC7ChatCombatRanged.prototype, 'updateMessage', async () => {
-    calls.callMacro.push('card saved')
+  t.mock.method(CoC7ChatCombatRanged.prototype, 'updateMessage', async function () {
+    await onSave(this)
   })
   await CoC7ChatCombatRanged._onClickEvent({ currentTarget: { dataset: { action: 'deal-range-damage' } } }, message)
 }
@@ -264,6 +265,27 @@ test('a ranged card deals each hit\'s damage, saves itself as dealt, then runs t
     { effect: 'On hit', type: 'never', context: hitContext(actors, 9, true) }
   ])
   assertRangedHitsAnnounced(actors)
+})
+
+test('a ranged card\'s hits are losses the target takes, and a hit a talent\'s round budget reduced says how much in its result', async (t) => {
+  reset()
+  const actors = combatants()
+  // The first hit's 6 finds 2 left in Tough Guy's budget for the round
+  actors.target.dealDamage = async function (amount, options = {}) {
+    this.dealt.push({ amount, options })
+    if (options.report) {
+      options.report.budget = (amount === 6 ? [{ name: 'Tough Guy', loss: 2 }] : [])
+    }
+    return Math.max(0, amount - 2)
+  }
+  // getChatData's render context reads the whole weapon and actor, which the saved flags do not need
+  t.mock.method(CoC7ChatCombatRanged.prototype, 'getTemplateData', async () => ({}))
+  const results = []
+  await dealRangedDamage(t, async card => {
+    results.push((await card.getChatData()).flags.CoC7.load.damage.map(hit => hit.resultString))
+  })
+  assert.deepEqual(actors.target.dealt.map(d => d.options.taken), [true, true, true])
+  assert.deepEqual(results.at(-1), ['CoC7.rangeCombatDamageArmor. CoC7.Talent.RoundBudgetUsed', 'CoC7.rangeCombatDamageArmor'])
 })
 
 test('a script that throws stops neither the other effects\' scripts nor the hook', async (t) => {

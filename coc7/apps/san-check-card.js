@@ -1,5 +1,6 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, STATUS_EFFECTS } from '../constants.js'
 import CoC7DicePool from './dice-pool.js'
+import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 import deprecated from '../deprecated.js'
@@ -32,6 +33,7 @@ export default class CoC7SanCheckCard {
   #permanentlyInsane
   #preHardenedSanLoss
   #rolledSanLoss
+  #roundBudgetLines
   #sanLossApplied
   #sanLossFinal
   #sanLossRolled
@@ -85,6 +87,7 @@ export default class CoC7SanCheckCard {
     this.#permanentlyInsane = false
     this.#preHardenedSanLoss = 0
     this.#rolledSanLoss = 0
+    this.#roundBudgetLines = []
     this.#sanLossApplied = false
     this.#sanLossFinal = 0
     this.#sanLossRolled = false
@@ -402,9 +405,13 @@ export default class CoC7SanCheckCard {
    */
   async applySanLoss () {
     const actor = (await this.actor)
-    await actor.loseSan(this.#sanReason, this.#sanLossFinal)
+    const report = {}
+    await actor.loseSan(this.#sanReason, this.#sanLossFinal, { report })
+    this.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
+    // The loss the actor took, once a talent reduced it; the rolled loss where loseSan took none, as for an immunity
+    const sanLossTaken = report.taken ?? this.#sanLossFinal
 
-    if (this.#sanLossFinal > 0) {
+    if (sanLossTaken > 0) {
       this.#actorLostSan = true
     }
     this.#sanLossApplied = true
@@ -419,7 +426,7 @@ export default class CoC7SanCheckCard {
       return
     }
 
-    if (this.#sanLossFinal < 5) {
+    if (sanLossTaken < 5) {
       this.#intRolled = true
       if (actor.hasIndefInsane) {
         this.#hasInsanity = true
@@ -645,6 +652,7 @@ export default class CoC7SanCheckCard {
       permanentlyInsane: this.#permanentlyInsane,
       preHardenedSanLoss: this.#preHardenedSanLoss,
       rolledSanLoss: this.#rolledSanLoss,
+      roundBudgetLines: this.#roundBudgetLines,
       sanCheckFailed: this.#diceSanPool.isRolled && !this.#diceSanPool.isSuccess,
       sanCheckPassed: this.#skipSanRoll || (this.#diceSanPool.isRolled && this.#diceSanPool.isSuccess),
       sanLossApplied: this.#sanLossApplied,
@@ -705,6 +713,7 @@ export default class CoC7SanCheckCard {
             permanentlyInsane: this.#permanentlyInsane,
             preHardenedSanLoss: this.#preHardenedSanLoss,
             rolledSanLoss: this.#rolledSanLoss,
+            roundBudgetLines: this.#roundBudgetLines,
             sanLossApplied: this.#sanLossApplied,
             sanLossFinal: this.#sanLossFinal,
             sanLossRolled: this.#sanLossRolled,
@@ -806,6 +815,7 @@ export default class CoC7SanCheckCard {
       check.#permanentlyInsane = load.permanentlyInsane
       check.#preHardenedSanLoss = load.preHardenedSanLoss
       check.#rolledSanLoss = load.rolledSanLoss
+      check.#roundBudgetLines = load.roundBudgetLines ?? []
       check.#sanLossApplied = load.sanLossApplied
       check.#sanLossFinal = load.sanLossFinal
       check.#sanLossRolled = load.sanLossRolled

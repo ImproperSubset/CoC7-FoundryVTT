@@ -91,6 +91,9 @@
     {{#if targetUuid}}
       {{#if isDamageInflicted}}
         <div class="coc7-faux-button coc7-chat-gap">{{localize 'CoC7.DamageInflicted'}}: {{inflictDamageText}}</div>
+        {{#each roundBudgetLines as |line|}}
+          <div class="coc7-chat-gap">{{line}}</div>
+        {{/each}}
       {{else}}
         <div class="keeper-only-block coc7-card-buttons flexrow">
           <button data-action="dealDamage">{{localize 'CoC7.InflictPain'}} ({{inflictDamageText}})</button>

@@ -1,6 +1,7 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, DICE_POOL_REASONS, TARGET_ALLOWED } from '../constants.js'
 import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
+import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
@@ -487,17 +488,20 @@ export default class CoC7ChatCombatRanged {
       } else {
         let totalTaken = 0
         let totalAbsorbed = 0
+        const lines = []
         for (const part of this.#damage[offset].parts) {
-          const dealtAmount = await actor.dealDamage(part.total)
+          const report = {}
+          const dealtAmount = await actor.dealDamage(part.total, { taken: true, report })
           totalTaken += dealtAmount
           totalAbsorbed += part.total - dealtAmount
+          lines.push(...CoC7ModelsItemTalentSystem.roundBudgetLines(report))
         }
         this.#damage[offset].dealt = true
-        this.#damage[offset].resultString = game.i18n.format('CoC7.rangeCombatDamageArmor', {
+        this.#damage[offset].resultString = [game.i18n.format('CoC7.rangeCombatDamageArmor', {
           name: this.#damage[offset].actorName,
           total: totalTaken,
           armor: totalAbsorbed
-        })
+        })].concat(lines).join('. ')
         hits.push({ target: actor, damage: totalTaken, isCritical: this.#damage[offset].isCritical })
       }
     }

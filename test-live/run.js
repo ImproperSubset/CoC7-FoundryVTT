@@ -11,7 +11,7 @@ const configFile = path.join(root, 'fvtt.config.json')
 const SERVER = 'test'
 const WORLD = 'coc7-test'
 // The files in the order they run; the world without Effect Macro last, since it switches the module off
-const FILES = ['burn.live.js', 'burn-no-keeper.live.js', 'flame-pistol.live.js', 'skill-cost.live.js', 'develop-luck.live.js', 'weapon-fumble.live.js', 'weapon-hit.live.js', 'check-callback.live.js', 'no-ammo.live.js', 'attack-cost.live.js', 'weapon-no-keeper.live.js', 'keeper-hold.live.js', 'keeper-hold-no-keeper.live.js', 'prone.live.js', 'range-bands.live.js', 'maneuver.live.js', 'opposed-card.live.js', 'luck-push.live.js', 'initiative.live.js', 'spell-header.live.js', 'weapon-dice.live.js', 'damage-card.live.js', 'fork-api.live.js', 'no-effect-macro.live.js']
+const FILES = ['burn.live.js', 'burn-no-keeper.live.js', 'flame-pistol.live.js', 'skill-cost.live.js', 'develop-luck.live.js', 'weapon-fumble.live.js', 'weapon-hit.live.js', 'check-callback.live.js', 'no-ammo.live.js', 'attack-cost.live.js', 'weapon-no-keeper.live.js', 'keeper-hold.live.js', 'keeper-hold-no-keeper.live.js', 'prone.live.js', 'range-bands.live.js', 'maneuver.live.js', 'opposed-card.live.js', 'luck-push.live.js', 'initiative.live.js', 'spell-header.live.js', 'weapon-dice.live.js', 'damage-card.live.js', 'talent-round.live.js', 'fork-api.live.js', 'no-effect-macro.live.js']
 // Who owns each base actor, by the player's name, since a user's id differs between the dev and test worlds
 const OWNERS = { 'Live Shooter': 'Test Player 1' }
 // World settings the reset leaves alone: the system's record of the migrations it has run
@@ -63,8 +63,10 @@ async function build () {
   process.once('SIGTERM', onSignal)
   try {
     await writeFile(configFile, JSON.stringify({ ...config, currentSelection: SERVER }, null, 2) + '\n')
-    // The packs are rebuilt each run, so the hh-items pack under test is the branch's
+    // The packs are rebuilt each run, so the hh-items pack under test is the branch's; the manuals and roll requests too, since the build refuses to start without them and a new worktree has none
     run('npm', ['run', 'compendiums-build'])
+    run('npm', ['run', 'manuals-build'])
+    run('npm', ['run', 'roll-requests-build'])
     run('npm', ['run', 'build'])
   } finally {
     await putBack()

@@ -1856,14 +1856,18 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * Reduce Sanity and increase Sanity lost to reason
    * @param {string} sanReason
    * @param {integer} sanLoss
+   * @param {object} options
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
    * @returns {integer}
    */
-  async loseSan (sanReason, sanLoss) {
+  async loseSan (sanReason, sanLoss, { report = null } = {}) {
     const sanityLossEvent = this.getReasonSanLoss(sanReason)
     if (!sanityLossEvent.immunity) {
-      await this.setSan(parseInt(this.system.attribs.san.value ?? 0, 10) - parseInt(sanLoss, 10))
-      if (sanLoss > 0) {
-        await this.setReasonSanLoss(sanReason, sanLoss)
+      const outcome = report ?? {}
+      await this.setSan(parseInt(this.system.attribs.san.value ?? 0, 10) - parseInt(sanLoss, 10), { taken: true, report: outcome })
+      // The reason keeps the loss the actor took, not the loss before a talent reduced it
+      if (outcome.taken > 0) {
+        await this.setReasonSanLoss(sanReason, outcome.taken)
       }
       return sanLoss
     }
@@ -2296,16 +2300,30 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   /**
    * Set Sanity Value
    * @param {integer} value
+   * @param {object} options
+   * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; not a cost or an edit of the value
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
    * @returns {integer}
    */
-  async setSan (value) {
+  async setSan (value, { taken = false, report = null } = {}) {
+    if (report !== null) {
+      report.budget = []
+    }
     const sanMax = (this.system.attribs.san.max ?? 0)
     const changes = {
       'system.attribs.san.value': Math.min(sanMax, Math.max(0, value))
     }
     let difference = changes['system.attribs.san.value'] - (this.system.attribs.san.value ?? 0)
     if (difference < 0) {
-      const options = this.items.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => row.type === 'takingSanityLoss')).map(doc => { return { talent: doc, enabled: false, luck: 0 } })
+      const combat = (taken ? this.talentRoundCombat() : undefined)
+      let invoked = []
+      if (combat) {
+        const budget = await this.#takeTalentRoundBudgets('takingSanityLoss', -difference, combat, report)
+        changes['system.attribs.san.value'] = changes['system.attribs.san.value'] - difference - budget.loss
+        difference = -budget.loss
+        invoked = budget.invoked
+      }
+      const options = this.items.filter(doc => doc.type === 'talent' && !invoked.includes(doc.id) && doc.system.adjustments.find(row => row.type === 'takingSanityLoss')).map(doc => { return { talent: doc, enabled: false, luck: 0 } })
       if (game.settings.get(FOLDER_ID, 'pulpRuleLuckHalfSanityLoss')) {
         options.unshift({
           enabled: false,
@@ -2324,13 +2342,16 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           }
         })
       }
-      if (options.length) {
+      if (options.length && difference < 0) {
         const pickedOptions = await CoC7PickTalentDialog.create({ options, adjustmentType: 'takingSanityLoss', actorUuid: this.uuid, lossName: game.i18n.localize('CoC7.SANLoss'), lossMax: Math.abs(difference) })
         console.log(pickedOptions)
         if (pickedOptions.spentLuck > 0) {
           if (await this.spendLuck(pickedOptions.spentLuck) !== false) {
             difference += pickedOptions.reductionValue
             changes['system.attribs.san.value'] = changes['system.attribs.san.value'] + pickedOptions.reductionValue
+            if (combat) {
+              await this.#keepTalentRoundBudgets('takingSanityLoss', combat, pickedOptions.talents)
+            }
           } else {
             ui.notifications.warn('CoC7.NotEnoughLuck', { localize: true })
           }
@@ -2343,6 +2364,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       if (changes['system.attribs.san.dailyLoss'] >= (this.system.attribs.san.dailyLimit ?? 0)) {
         await this.conditionsSet([STATUS_EFFECTS.indefInsane])
       }
+    }
+    if (report !== null) {
+      report.taken = Math.max(0, -difference)
     }
     this.update(changes)
     return changes['system.attribs.san.value']
@@ -4474,14 +4498,76 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
+   * The started combat that counts for a talent's per combat round reduction: the combat viewed, where it holds this actor, otherwise the first that does
+   * @returns {Document|undefined}
+   */
+  talentRoundCombat () {
+    const combats = game.combats.filter(combat => combat.started && combat.combatants.some(combatant => combatant.actor?.uuid === this.uuid))
+    return combats.find(combat => combat === game.combat) ?? combats[0]
+  }
+
+  /**
+   * Reduce a loss taken in combat by what this round's per combat round talents have left, with no dialog and no Luck; a talent stamped with another combat or round is not invoked this round (diary decision 2026-12-09: Tough Guy's budget once per combat round)
+   * @param {string} adjustmentType takingDamage or takingSanityLoss
+   * @param {int} loss
+   * @param {Document} combat
+   * @param {object|null} report its budget gets each talent's part of this loss
+   * @returns {Promise<object>} the loss left, and the ids of the talents invoked this round
+   */
+  async #takeTalentRoundBudgets (adjustmentType, loss, combat, report) {
+    const invoked = []
+    const updates = {}
+    for (const talent of this.items.filter(doc => doc.type === 'talent' && doc.system.isPerRound(adjustmentType))) {
+      const stamp = this.getFlag(FOLDER_ID, 'talentRound.' + adjustmentType + '.' + talent.id)
+      if (stamp?.combatId !== combat.id || stamp.round !== combat.round) {
+        continue
+      }
+      invoked.push(talent.id)
+      const taken = Math.min(stamp.left, loss)
+      if (taken > 0) {
+        loss -= taken
+        updates['flags.' + FOLDER_ID + '.talentRound.' + adjustmentType + '.' + talent.id + '.left'] = stamp.left - taken
+        report?.budget.push({ name: talent.name, loss: taken })
+      }
+    }
+    if (Object.keys(updates).length) {
+      await this.update(updates)
+    }
+    return { loss, invoked }
+  }
+
+  /**
+   * Keep what each per combat round talent the dialog invoked did not use of its reduction, as its budget for the round
+   * @param {string} adjustmentType takingDamage or takingSanityLoss
+   * @param {Document} combat
+   * @param {Array} talents the dialog's id, loss and used of each talent enabled
+   */
+  async #keepTalentRoundBudgets (adjustmentType, combat, talents = []) {
+    const updates = {}
+    for (const picked of talents) {
+      if (this.items.get(picked.id)?.system.isPerRound(adjustmentType)) {
+        updates['flags.' + FOLDER_ID + '.talentRound.' + adjustmentType + '.' + picked.id] = { combatId: combat.id, round: combat.round, left: Math.max(0, picked.loss - picked.used) }
+      }
+    }
+    if (Object.keys(updates).length) {
+      await this.update(updates)
+    }
+  }
+
+  /**
    * Deal damage to Actor that has attrib.hp and attrib.armor
    * @param {int} amount
    * @param {object} options
    * @param {string|null|int} options.armor
    * @param {boolean} options.ignoreArmor
+   * @param {boolean} options.taken damage the actor takes, such as a hit, which per combat round talents reduce; not a cost or an edit of the value
+   * @param {object|null} options.report given budget, each per combat round talent's part of this damage
    * @returns {int}
    */
-  async dealDamage (amount, { armor = null, ignoreArmor = false } = {}) {
+  async dealDamage (amount, { armor = null, ignoreArmor = false, taken = false, report = null } = {}) {
+    if (report !== null) {
+      report.budget = []
+    }
     if (this.system.schema.getField('attribs')?.getField('hp') && this.system.schema.getField('attribs')?.getField('armor')) {
       const damageValue = parseInt(amount, 10)
       if (isNaN(damageValue)) {
@@ -4509,12 +4595,21 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       }
       let damageTotal = damageValue - armorValue
       if (damageTotal <= 0) return 0
-      const options = this.items.filter(doc => doc.type === 'talent' && doc.system.adjustments.find(row => row.type === 'takingDamage')).map(doc => { return { talent: doc, enabled: false, luck: 0 } })
+      const combat = (taken ? this.talentRoundCombat() : undefined)
+      let invoked = []
+      if (combat) {
+        ({ loss: damageTotal, invoked } = await this.#takeTalentRoundBudgets('takingDamage', damageTotal, combat, report))
+        if (damageTotal <= 0) return 0
+      }
+      const options = this.items.filter(doc => doc.type === 'talent' && !invoked.includes(doc.id) && doc.system.adjustments.find(row => row.type === 'takingDamage')).map(doc => { return { talent: doc, enabled: false, luck: 0 } })
       if (options.length) {
         const pickedOptions = await CoC7PickTalentDialog.create({ options, adjustmentType: 'takingDamage', actorUuid: this.uuid, lossName: game.i18n.localize('CoC7.Damage'), lossMax: damageTotal })
         if (pickedOptions.spentLuck > 0) {
           if (await this.spendLuck(pickedOptions.spentLuck) !== false) {
             damageTotal -= pickedOptions.reductionValue
+            if (combat) {
+              await this.#keepTalentRoundBudgets('takingDamage', combat, pickedOptions.talents)
+            }
           } else {
             ui.notifications.warn('CoC7.NotEnoughLuck', { localize: true })
           }

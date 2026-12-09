@@ -236,7 +236,7 @@ export default class CoC7Burn {
       }
       const damage = state.amount * (2 ** state.burns)
       await effect.setFlag(FOLDER_ID, 'burn', { ...state, burns: state.burns + 1, combatId: combat.id, round })
-      await actor.dealDamage(damage, { ignoreArmor: true })
+      await actor.dealDamage(damage, { ignoreArmor: true, taken: true })
     }
   }
 }

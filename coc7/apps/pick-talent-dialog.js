@@ -88,6 +88,8 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
     context.lossName = this.coc7Config.lossName
     context.luck = 0
     context.loss = 0
+    // Each enabled talent's own Luck and reduction, uncapped, and how much of the loss it takes in the dialog's order
+    const talents = []
     for (const option of this.coc7Config.options) {
       if (typeof option.talent !== 'undefined') {
         context.talents.push({
@@ -106,6 +108,9 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
       }
       if (option.enabled) {
         const offsets = (option.talent?.system ?? option).getLuckAndReduction(this.coc7Config.adjustmentType, Math.max(0, this.coc7Config.lossMax - context.loss), option.luck)
+        if (typeof option.talent !== 'undefined') {
+          talents.push({ id: option.talent.id, luck: offsets.luck, loss: offsets.loss, used: Math.min(offsets.loss, Math.max(0, this.coc7Config.lossMax - context.loss)) })
+        }
         context.luck += offsets.luck
         context.loss += offsets.loss
       }
@@ -114,6 +119,7 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
 
     this.coc7Config.output.spentLuck = context.luck
     this.coc7Config.output.reductionValue = context.loss
+    this.coc7Config.output.talents = talents
 
     return context
   }
@@ -266,7 +272,8 @@ export default class CoC7PickTalentDialog extends foundry.applications.api.Handl
         resolved: false,
         output: {
           spentLuck: 0,
-          reductionValue: 0
+          reductionValue: 0,
+          talents: []
         },
         resolve
       }).render({ force: true })

@@ -524,9 +524,9 @@ test('at each of its turn starts a burning actor takes the first burn, then doub
   }
   // 4, then 4 doubled, then doubled again
   assert.deepEqual(target.dealt, [
-    { amount: 4, options: { ignoreArmor: true } },
-    { amount: 8, options: { ignoreArmor: true } },
-    { amount: 16, options: { ignoreArmor: true } }
+    { amount: 4, options: { ignoreArmor: true, taken: true } },
+    { amount: 8, options: { ignoreArmor: true, taken: true } },
+    { amount: 16, options: { ignoreArmor: true, taken: true } }
   ])
 })
 

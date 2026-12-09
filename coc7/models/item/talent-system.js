@@ -108,9 +108,9 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
           }
           break
         case 'takingDamage':
-          return game.i18n.localize('CoC7.Talent.Type.TakingDamage') + ': ' + game.i18n.format('CoC7.LuckReduceLossRatio', { luck: r.config.luckValue, name: game.i18n.localize('CoC7.Damage'), loss: r.config.reductionValue })
+          return game.i18n.localize('CoC7.Talent.Type.TakingDamage') + ': ' + game.i18n.format('CoC7.LuckReduceLossRatio', { luck: r.config.luckValue, name: game.i18n.localize('CoC7.Damage'), loss: r.config.reductionValue }) + (r.config.perRound ? ', ' + game.i18n.localize('CoC7.Talent.PerCombatRound') : '')
         case 'takingSanityLoss':
-          return game.i18n.localize('CoC7.Talent.Type.TakingSanityLoss') + ': ' + game.i18n.format('CoC7.LuckReduceLossRatio', { luck: r.config.luckValue, name: game.i18n.localize('CoC7.SANLoss'), loss: r.config.reductionValue })
+          return game.i18n.localize('CoC7.Talent.Type.TakingSanityLoss') + ': ' + game.i18n.format('CoC7.LuckReduceLossRatio', { luck: r.config.luckValue, name: game.i18n.localize('CoC7.SANLoss'), loss: r.config.reductionValue }) + (r.config.perRound ? ', ' + game.i18n.localize('CoC7.Talent.PerCombatRound') : '')
       }
       return false
     }).filter(t => t)
@@ -155,10 +155,10 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
         output.config = { cocid: '' }
         break
       case 'takingDamage':
-        output.config = { type: 'fixed', luckValue: '', reductionValue: '' }
+        output.config = { type: 'fixed', luckValue: '', reductionValue: '', perRound: false }
         break
       case 'takingSanityLoss':
-        output.config = { type: 'fixed', luckValue: '', reductionValue: '' }
+        output.config = { type: 'fixed', luckValue: '', reductionValue: '', perRound: false }
         break
     }
     return output
@@ -171,6 +171,24 @@ export default class CoC7ModelsItemTalentSystem extends CoC7ModelsItemGlobalSyst
    */
   static ratioLuckValue (config) {
     return parseInt(config.luckValue, 10) || 1
+  }
+
+  /**
+   * A card's line for each per combat round talent whose budget took part of a loss
+   * @param {object} report filled by dealDamage, setSan or loseSan
+   * @returns {Array}
+   */
+  static roundBudgetLines (report) {
+    return (report?.budget ?? []).map(row => game.i18n.format('CoC7.Talent.RoundBudgetUsed', { name: row.name, loss: row.loss }))
+  }
+
+  /**
+   * Is the reduction of this adjustment type kept for the combat round once invoked
+   * @param {string} type takingDamage or takingSanityLoss
+   * @returns {boolean}
+   */
+  isPerRound (type) {
+    return !!this.adjustments.find(r => r.type === type && r.config.perRound)
   }
 
   /**

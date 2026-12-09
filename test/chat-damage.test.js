@@ -83,7 +83,7 @@ test('Inflict pain on a roll below zero with armor ignored deals 0 and the card 
     updated = this
   })
   await CoC7ChatDamage._onClickEvent({ currentTarget: { dataset: { action: 'dealDamage' } } }, card)
-  assert.deepEqual(documents['Actor.target'].dealt, [{ amount: 0, options: { ignoreArmor: true } }])
+  assert.deepEqual(documents['Actor.target'].dealt, [{ amount: 0, options: { ignoreArmor: true, taken: true, report: {} } }])
   const data = await updated.getTemplateData()
   assert.equal(data.isDamageInflicted, true)
   assert.equal(data.inflictDamageText, 0)

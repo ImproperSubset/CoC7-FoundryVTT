@@ -1,5 +1,6 @@
 import { FOLDER_ID } from '../constants.js'
 import CoC7ActorPickerDialog from './actor-picker-dialog.js'
+import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 import CoC7RollAsModifierDialog from './roll-as-modifier-dialog.js'
 import CoC7Utilities from './utilities.js'
 
@@ -21,6 +22,8 @@ export default class CoC7ChatMessage {
             const type = message.flags[FOLDER_ID]?.load?.type
             const key = message.flags[FOLDER_ID]?.load?.value
             let total = message.rolls.reduce((c, r) => c + r.total, 0) * (modifier === CoC7RollAsModifierDialog.MODIFIERS.HEAL_MODIFY ? 1 : -1)
+            // A loss of hit points or Sanity the actor takes, which per combat round talents reduce
+            const report = {}
             if (activeEffect === CoC7RollAsModifierDialog.ACTIVE_EFFECT_METHODS.NONE) {
               switch (type) {
                 case CoC7RollAsModifierDialog.TYPES.ATTRIBUTE:
@@ -35,7 +38,7 @@ export default class CoC7ChatMessage {
                       case 'hp':
                         {
                           if (total < 0) {
-                            total = -(await actor.dealDamage(-total))
+                            total = -(await actor.dealDamage(-total, { taken: true, report }))
                           } else {
                             const oldValue = parseInt(actor.system.attribs[key].value, 10)
                             const newValue = await actor.setHp(Math.max(0, oldValue + total))
@@ -46,7 +49,7 @@ export default class CoC7ChatMessage {
                       case 'san':
                         {
                           const oldValue = parseInt(actor.system.attribs[key].value, 10)
-                          const newValue = await actor.setSan(Math.max(0, oldValue + total))
+                          const newValue = await actor.setSan(Math.max(0, oldValue + total), { taken: total < 0, report })
                           total = newValue - oldValue
                         }
                         break
@@ -101,7 +104,7 @@ export default class CoC7ChatMessage {
               }
               ChatMessage.create({
                 speaker: { alias: actor.name },
-                content: game.i18n.format(total <= 0 ? 'CoC7.RollAsModifier.Modifier.DamagedName' : 'CoC7.RollAsModifier.Modifier.HealedName', { name: game.i18n.localize(message.flags[FOLDER_ID].load.name), value: Math.abs(total) })
+                content: [game.i18n.format(total <= 0 ? 'CoC7.RollAsModifier.Modifier.DamagedName' : 'CoC7.RollAsModifier.Modifier.HealedName', { name: game.i18n.localize(message.flags[FOLDER_ID].load.name), value: Math.abs(total) })].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report)).join('<br>')
               })
               return
             }
