@@ -21,6 +21,7 @@ export default class CoC7ChatDamage {
   #rollDamage
   #roundBudgetLines
   #targetArmor
+  #woundLines
 
   /**
    * Constructor
@@ -36,6 +37,7 @@ export default class CoC7ChatDamage {
     this.#rollDamage = false
     this.#roundBudgetLines = []
     this.#targetArmor = '0'
+    this.#woundLines = []
   }
 
   /**
@@ -307,6 +309,7 @@ export default class CoC7ChatDamage {
       check.#roundBudgetLines = load.roundBudgetLines ?? []
       check.target = load.targetUuid
       check.#targetArmor = load.targetArmor
+      check.#woundLines = load.woundLines ?? []
       return check
     }
     ui.notifications.warn('CoC7.Errors.UnableToLoadMessage', { localize: true })
@@ -527,7 +530,8 @@ export default class CoC7ChatDamage {
       targetUuid: CoC7Utilities.getActorUuid(target),
       weaponAddFullDB: item?.system?.properties?.addb ?? false,
       weaponAddHalfDB: item?.system?.properties?.ahdb ?? false,
-      weaponDamage: item?.system?.range?.[this.#damageRange]?.damage
+      weaponDamage: item?.system?.range?.[this.#damageRange]?.damage,
+      woundLines: this.#woundLines
     }
     if (data.hasWeaponSpecial) {
       data.enrichedWeaponDescriptionSpecial = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
@@ -573,7 +577,8 @@ export default class CoC7ChatDamage {
             rollDamage: this.#rollDamage,
             roundBudgetLines: this.#roundBudgetLines,
             targetArmor: this.#targetArmor,
-            targetUuid: data.targetUuid
+            targetUuid: data.targetUuid,
+            woundLines: this.#woundLines
           }
         }
       },
@@ -644,7 +649,7 @@ export default class CoC7ChatDamage {
                 const damageTaken = await actor.dealDamage(damage, { taken: true, report })
                 ChatMessage.create({
                   speaker: { alias: actor.name },
-                  content: [game.i18n.localize('CoC7.DamageInflicted') + ': ' + damageTaken].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report)).join('<br>')
+                  content: [game.i18n.localize('CoC7.DamageInflicted') + ': ' + damageTaken].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report), CoC7ModelsItemTalentSystem.woundLines(report)).join('<br>')
                 })
               } else {
                 ui.notifications.warn('CoC7.Errors.UnparsableActor', { localize: true })
@@ -669,9 +674,10 @@ export default class CoC7ChatDamage {
               check.#isDamageInflicted = true
               await check.updateMessage()
               const dealt = await damageTaken
-              // The card was saved before the damage was dealt, so a per combat round talent's part is added once known
+              // The card was saved before the damage was dealt, so a per combat round talent's part and the wound are added once known
               check.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
-              if (check.#roundBudgetLines.length) {
+              check.#woundLines = CoC7ModelsItemTalentSystem.woundLines(report)
+              if (check.#roundBudgetLines.length || check.#woundLines.length) {
                 await check.updateMessage()
               }
               await check.#weaponHit(dealt)

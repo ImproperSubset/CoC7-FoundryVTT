@@ -513,7 +513,7 @@ export default class CoC7ChatCombatRanged {
           const dealtAmount = await actor.dealDamage(part.total, { taken: true, report })
           totalTaken += dealtAmount
           totalAbsorbed += part.total - dealtAmount
-          lines.push(...CoC7ModelsItemTalentSystem.roundBudgetLines(report))
+          lines.push(...CoC7ModelsItemTalentSystem.roundBudgetLines(report), ...CoC7ModelsItemTalentSystem.woundLines(report))
         }
         this.#damage[offset].dealt = true
         this.#damage[offset].resultString = [game.i18n.format('CoC7.rangeCombatDamageArmor', {

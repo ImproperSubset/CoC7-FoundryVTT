@@ -148,6 +148,26 @@ it against the loss's reason.
 (diary decision 2026-12-09: a Sanity loss counted as taken)
 -->
 
+Damage dealt follows the Keeper Rulebook's wound rules, pp. 119-120: under its
+own rules damage equal to the target's maximum hit points is a Major Wound, and
+only more than the maximum kills, though upstream kills at equal; under Pulp's
+"Ignore Major Wounds", equal or more kills, as Pulp Cthulhu p. 66 says. Where a
+Major Wound takes the target to zero, Unconscious is set before the Major Wound,
+so no CON roll to stay conscious is asked of a target already unconscious. The
+damage card after Inflict pain, each target's result on the ranged card, and the
+messages of the damage card's apply-a-value action and of a rolled value applied
+to hit points carry a line, after any talent budget line, naming the kind of
+wound, regular damage, Major Wound or death, and the conditions the hit applied
+that the target did not already hold: Major Wound and Prone, Unconscious, Dying,
+or Dead. Under the Pulp rule the line names the conditions alone, and gets none
+where the hit applied none. A cost paid in hit points follows the same rules and
+shows no line.
+
+<!--
+(diary decision 2026-12-09: damage equal to maximum hit points a Major Wound)
+(diary decision 2026-12-09: the damage card's wound line)
+-->
+
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the
 fork's own, a list of skill CoC IDs separated by commas, `config.cocids`, for a
 talent the rules limit to some weapons, as Rapid Fire's "no penalty die for
@@ -250,8 +270,9 @@ The tests are `test/**/*.js`: `node:test` files run by `npm test`, and the
 helpers they share; and `test-live/`, the live tests, their helpers, their base
 files and their export script. Everything else is mainline code.
 
-The live tests run the rules of the fork's features that a player or the Keeper
-meets in ordinary play, in real Foundry, on the test server, through a test
+The live tests run the rules that a player or the Keeper meets in ordinary play,
+of the fork's features and of upstream's the operator has asked to have tested,
+as the wound rules are, in real Foundry, on the test server, through a test
 player's page beside the Keeper's, with the dice fixed; a case reached only
 through an unusual setup, an error path, a display detail, a variant whose plain
 case is tested, or Foundry's own behaviour stays with its unit test. A scenario
@@ -291,6 +312,7 @@ about something drawn calls `canvas.app.render()` itself.
 (diary decision 2026-12-07: three fvtt js calls for a no-Keeper file)
 (diary decision 2026-12-07: the live tests' rules taken from the rulebooks)
 (diary decision 2026-12-07: the live tests kept to rules met in ordinary play)
+(diary decision 2026-12-09: upstream's rules the operator asks for tested live)
 -->
 
 <!--

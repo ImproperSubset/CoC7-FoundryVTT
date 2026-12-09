@@ -104,7 +104,7 @@ export default class CoC7ChatMessage {
               }
               ChatMessage.create({
                 speaker: { alias: actor.name },
-                content: [game.i18n.format(total <= 0 ? 'CoC7.RollAsModifier.Modifier.DamagedName' : 'CoC7.RollAsModifier.Modifier.HealedName', { name: game.i18n.localize(message.flags[FOLDER_ID].load.name), value: Math.abs(total) })].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report)).join('<br>')
+                content: [game.i18n.format(total <= 0 ? 'CoC7.RollAsModifier.Modifier.DamagedName' : 'CoC7.RollAsModifier.Modifier.HealedName', { name: game.i18n.localize(message.flags[FOLDER_ID].load.name), value: Math.abs(total) })].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report), CoC7ModelsItemTalentSystem.woundLines(report)).join('<br>')
               })
               return
             }

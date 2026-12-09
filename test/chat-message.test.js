@@ -24,6 +24,8 @@ async function applyLoss (t, key) {
       calls.push(['dealDamage', amount, options.taken])
       if (options.report) {
         options.report.budget = [{ name: 'Tough Guy', loss: 2 }]
+        options.report.wound = 'majorWound'
+        options.report.conditions = ['criticalWounds', 'prone']
       }
       return amount - 2
     },
@@ -47,10 +49,10 @@ async function applyLoss (t, key) {
   return { calls, posted }
 }
 
-test('a rolled value applied as damage to hit points is a loss the actor takes, and the message says what a talent\'s round budget took', async (t) => {
+test('a rolled value applied as damage to hit points is a loss the actor takes, and the message says what a talent\'s round budget took, then the wound and the conditions it applied', async (t) => {
   const { calls, posted } = await applyLoss(t, 'hp')
   assert.deepEqual(calls, [['dealDamage', 4, true]])
-  assert.deepEqual(posted, ['CoC7.RollAsModifier.Modifier.DamagedName<br>CoC7.Talent.RoundBudgetUsed'])
+  assert.deepEqual(posted, ['CoC7.RollAsModifier.Modifier.DamagedName<br>CoC7.Talent.RoundBudgetUsed<br>CoC7.Wound.Major. CoC7.Wound.ConditionsApplied'])
 })
 
 test('a rolled value applied as damage to Sanity is a loss the actor takes, and the message says what a talent\'s round budget took', async (t) => {
