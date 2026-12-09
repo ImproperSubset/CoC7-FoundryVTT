@@ -137,11 +137,15 @@ investigator's when its caller passes `taken: true` to `dealDamage` or `setSan`,
 as the damage and ranged cards, a rolled value applied to hit points or Sanity,
 Burn, a chase obstacle and `loseSan` do; a cost paid and an edit of the value on
 the sheet or the token bar pass none, and keep the dialog as it was, leaving the
-budget alone. A loss before the talent was invoked is never reduced.
+budget alone. A loss before the talent was invoked is never reduced. A Sanity
+loss is counted as the actor took it, after any talent reduced it: the Sanity
+check card asks the INT roll for temporary insanity on it, and `loseSan` records
+it against the loss's reason.
 
 <!--
 (diary decision 2026-12-09: Tough Guy's budget once per combat round)
 (diary decision 2026-12-09: the per combat round budget's design)
+(diary decision 2026-12-09: a Sanity loss counted as taken)
 -->
 
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped

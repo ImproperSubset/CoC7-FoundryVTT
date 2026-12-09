@@ -1093,7 +1093,7 @@ export default class CoC7ChatChaseObstacle {
       check.#totalActionCost = load.totalActionCost
       check.#totalCautiousApproach = load.totalCautiousApproach
       check.#totalObstacleDamage = load.totalObstacleDamage
-      // Saved by getChatData, and read by validateCard to deal the obstacle's damage
+      // Saved by getChatData, and read by validateCard to deal the obstacle's damage (diary decision 2026-12-09: the chase obstacle's damage loaded back)
       check.#totalPlayerDamageTaken = load.totalPlayerDamageTaken ?? 0
       check.#tryToBreak = load.tryToBreak
       check.#tryToNegotiate = load.tryToNegotiate
