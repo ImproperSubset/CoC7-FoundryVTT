@@ -81,8 +81,13 @@ function investigator (talents = [talent()]) {
     getFlag: { value: (scope, key) => key.split('.').reduce((c, k) => c?.[k], data.flags[scope]) },
     conditionsSet: { value: async () => {} },
     hasConditionStatus: { value: () => false },
+    reasons: { value: [] },
     getReasonSanLoss: { value: () => ({ immunity: false }) },
-    setReasonSanLoss: { value: async () => {} }
+    setReasonSanLoss: {
+      value: async function (reason, loss) {
+        this.reasons.push([reason, loss])
+      }
+    }
   })
   return actor
 }
@@ -128,7 +133,7 @@ const invokeToughGuy = config => ({ spentLuck: 10, reductionValue: Math.min(5, c
 const decline = () => ({ spentLuck: 0, reductionValue: 0 })
 
 /**
- * Put the actor in the given combats and hit it for 3, the player invoking Tough Guy; the next dialog is answered by taking the loss
+ * Put the actor in the given combats and hit it for 3, the player invoking Tough Guy, whose 5 shrug off all 3; the next dialog is answered by taking the loss
  * @param {object} t the test context
  * @param {object} actor
  * @param {Array} combats
@@ -137,7 +142,7 @@ const decline = () => ({ spentLuck: 0, reductionValue: 0 })
 async function invokedOnThree (t, actor, combats) {
   inCombats(combats)
   const calls = dialog(t, [invokeToughGuy, decline])
-  await actor.dealDamage(3, { ignoreArmor: true, taken: true })
+  assert.equal(await actor.dealDamage(3, { ignoreArmor: true, taken: true }), 0)
   return calls
 }
 
@@ -260,6 +265,22 @@ test('Sanity loss in combat takes a per combat round talent\'s budget the same w
   assert.deepEqual(report.budget, [{ name: 'Steady', loss: 2 }])
   assert.equal(actor.system.attribs.san.dailyLoss, 2)
   assert.equal(calls.length, 1)
+})
+
+test('the loss a reason keeps is the loss the actor took, once the round\'s budget reduced it', async (t) => {
+  const steady = talent({ id: 'steady', name: 'Steady', type: 'takingSanityLoss' })
+  const actor = investigator([steady])
+  inCombats([combat('combat1', 1, actor)])
+  dialog(t, [config => ({ spentLuck: 10, reductionValue: Math.min(5, config.lossMax), talents: [{ id: 'steady', luck: 10, loss: 5, used: Math.min(5, config.lossMax) }] })])
+  // 3 lost, all taken by Steady, 2 left: the Ghoul has cost no Sanity yet
+  const first = {}
+  await actor.loseSan('Ghoul', 3, { report: first })
+  assert.equal(first.taken, 0)
+  // 4 lost, 2 of it from Steady's 2 left: the actor and the Ghoul's record lose 2
+  const second = {}
+  await actor.loseSan('Ghoul', 4, { report: second })
+  assert.equal(second.taken, 2)
+  assert.deepEqual(actor.reasons, [['Ghoul', 2]])
 })
 
 test('a Sanity value set from the sheet keeps today\'s dialog, the budget unused', async (t) => {

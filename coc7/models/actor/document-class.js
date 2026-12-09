@@ -1857,15 +1857,17 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {string} sanReason
    * @param {integer} sanLoss
    * @param {object} options
-   * @param {object|null} options.report given budget, each per combat round talent's part of this loss
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
    * @returns {integer}
    */
   async loseSan (sanReason, sanLoss, { report = null } = {}) {
     const sanityLossEvent = this.getReasonSanLoss(sanReason)
     if (!sanityLossEvent.immunity) {
-      await this.setSan(parseInt(this.system.attribs.san.value ?? 0, 10) - parseInt(sanLoss, 10), { taken: true, report })
-      if (sanLoss > 0) {
-        await this.setReasonSanLoss(sanReason, sanLoss)
+      const outcome = report ?? {}
+      await this.setSan(parseInt(this.system.attribs.san.value ?? 0, 10) - parseInt(sanLoss, 10), { taken: true, report: outcome })
+      // The reason keeps the loss the actor took, not the loss before a talent reduced it
+      if (outcome.taken > 0) {
+        await this.setReasonSanLoss(sanReason, outcome.taken)
       }
       return sanLoss
     }
@@ -2300,7 +2302,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {integer} value
    * @param {object} options
    * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; not a cost or an edit of the value
-   * @param {object|null} options.report given budget, each per combat round talent's part of this loss
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
    * @returns {integer}
    */
   async setSan (value, { taken = false, report = null } = {}) {
@@ -2362,6 +2364,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       if (changes['system.attribs.san.dailyLoss'] >= (this.system.attribs.san.dailyLimit ?? 0)) {
         await this.conditionsSet([STATUS_EFFECTS.indefInsane])
       }
+    }
+    if (report !== null) {
+      report.taken = Math.max(0, -difference)
     }
     this.update(changes)
     return changes['system.attribs.san.value']

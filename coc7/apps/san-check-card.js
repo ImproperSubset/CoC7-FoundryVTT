@@ -408,8 +408,10 @@ export default class CoC7SanCheckCard {
     const report = {}
     await actor.loseSan(this.#sanReason, this.#sanLossFinal, { report })
     this.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
+    // The loss the actor took, once a talent reduced it; the rolled loss where loseSan took none, as for an immunity
+    const sanLossTaken = report.taken ?? this.#sanLossFinal
 
-    if (this.#sanLossFinal > 0) {
+    if (sanLossTaken > 0) {
       this.#actorLostSan = true
     }
     this.#sanLossApplied = true
@@ -424,7 +426,7 @@ export default class CoC7SanCheckCard {
       return
     }
 
-    if (this.#sanLossFinal < 5) {
+    if (sanLossTaken < 5) {
       this.#intRolled = true
       if (actor.hasIndefInsane) {
         this.#hasInsanity = true
