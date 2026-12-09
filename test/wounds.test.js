@@ -1,4 +1,4 @@
-import { documents, setPath, settings } from './foundry-stubs.js'
+import { documents, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ActorPickerDialog from '../coc7/apps/actor-picker-dialog.js'
@@ -44,7 +44,7 @@ function investigator ({ hp = 15, held = [] } = {}) {
     update: {
       value: async function (changes) {
         for (const key in changes) {
-          setPath(data, key, changes[key])
+          foundry.utils.setProperty(data, key, changes[key])
         }
         return this
       }
@@ -153,6 +153,27 @@ test('damage more than the maximum hit points, 16 of 15, is death: Dead alone', 
   const { report } = await hit(t, actor, 16)
   assert.deepEqual(held(actor), ['dead'])
   assert.deepEqual(report, { budget: [], wound: 'death', conditions: ['dead'] })
+})
+
+test('a second Major Wound on one card, its Major Wound and Prone on the target as status effects whose fields the hook has not yet set, lists neither again', async (t) => {
+  // Keeper Rulebook p. 120: Harvey's 15 hit points, a second hit of 8 after a first of 8 the ranged card dealt just before (diary decision 2026-12-09: held conditions read as status effects too)
+  const actor = investigator({ hp: 7 })
+  Object.defineProperty(actor, 'statuses', { value: new Set(['criticalWounds', 'prone']) })
+  const { report } = await hit(t, actor, 8)
+  assert.equal(actor.system.attribs.hp.value, 0)
+  assert.deepEqual(report, { budget: [], wound: 'majorWound', conditions: ['unconscious', 'dying'] })
+})
+
+test('a target already Dead hit again takes the damage, and no condition and no wound line', async (t) => {
+  // Keeper Rulebook p. 120, Zero Hit Points: further damage is generally ignored (diary decision 2026-12-09: a dead target's further damage applies nothing)
+  const actor = investigator({ hp: 0, held: ['dead'] })
+  const { dealt, report, conRolls } = await hit(t, actor, 5)
+  assert.equal(dealt, 5)
+  assert.equal(actor.system.attribs.hp.value, 0)
+  assert.deepEqual(held(actor), ['dead'])
+  assert.equal(conRolls, 0)
+  assert.deepEqual(report, { budget: [] })
+  assert.deepEqual(CoC7ModelsItemTalentSystem.woundLines(report), [])
 })
 
 test('under Pulp\'s Ignore Major Wounds, damage equal to the maximum hit points kills, with no wound kind', async (t) => {

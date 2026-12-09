@@ -151,21 +151,23 @@ it against the loss's reason.
 Damage dealt follows the Keeper Rulebook's wound rules, pp. 119-120: under its
 own rules damage equal to the target's maximum hit points is a Major Wound, and
 only more than the maximum kills, though upstream kills at equal; under Pulp's
-"Ignore Major Wounds", equal or more kills, as Pulp Cthulhu p. 66 says. Where a
-Major Wound takes the target to zero, Unconscious is set before the Major Wound,
-so no CON roll to stay conscious is asked of a target already unconscious. The
-damage card after Inflict pain, each target's result on the ranged card, and the
-messages of the damage card's apply-a-value action and of a rolled value applied
-to hit points carry a line, after any talent budget line, naming the kind of
-wound, regular damage, Major Wound or death, and the conditions the hit applied
-that the target did not already hold: Major Wound and Prone, Unconscious, Dying,
-or Dead. Under the Pulp rule the line names the conditions alone, and gets none
+"Ignore Major Wounds", equal or more kills, as Pulp Cthulhu p. 66 says. A target
+a Major Wound takes to zero is asked no CON roll to stay conscious, and a target
+already Dead takes no condition and no line from further damage. The damage card
+after Inflict pain, each target's result on the ranged card, and the messages of
+the damage card's apply-a-value action and of a rolled value applied to hit
+points carry a line, after any talent budget line, naming the kind of wound,
+regular damage, Major Wound or death, and the conditions the hit applied that
+the target did not already hold: Major Wound and Prone, Unconscious, Dying, or
+Dead. Under the Pulp rule the line names the conditions alone, and gets none
 where the hit applied none. A cost paid in hit points follows the same rules and
 shows no line.
 
 <!--
 (diary decision 2026-12-09: damage equal to maximum hit points a Major Wound)
 (diary decision 2026-12-09: the damage card's wound line)
+(diary decision 2026-12-09: held conditions read as status effects too)
+(diary decision 2026-12-09: a dead target's further damage applies nothing)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the
@@ -272,34 +274,34 @@ files and their export script. Everything else is mainline code.
 
 The live tests run the rules that a player or the Keeper meets in ordinary play,
 of the fork's features and of upstream's the operator has asked to have tested,
-as the wound rules are, in real Foundry, on the test server, through a test
-player's page beside the Keeper's, with the dice fixed; a case reached only
-through an unusual setup, an error path, a display detail, a variant whose plain
-case is tested, or Foundry's own behaviour stays with its unit test. A scenario
-that shows a game rule takes the rule and its expected values from the rulebook,
-the Keeper Rulebook first and Pulp Cthulhu for a Pulp rule, and names the book
-and page in a comment beside it; a rule of the fork's own takes them from where
-this file, the `.hh/docs/` files it names or the diary state it, and cites its
-diary decision; a rule neither book states, or a book the code disagrees with,
-is a finding for the operator. Such a rule added to this file or those docs gets
-its live test in the round that adds it. `npm run test-live` runs them, as
-`.hh/docs/releases.md` says: before a release and in any round that changes a
-feature they cover, never as a commit check, since they need a running server.
-Each file makes one `fvtt js` call that runs all its scenarios, but for the one
-for a world without Effect Macro, which makes more, since a module switched off
-takes a reload of the page, which ends a call, and those for no Keeper
-connected, which make three for the whole file: a Keeper's call runs each
-scenario's setup, a call with the players and no Keeper, which refuses to start
-where a Gamemaster is connected, runs each one's play, and a Keeper's call, made
-whatever the play call did, reads what a player cannot and removes what the
-scenarios made. `node:test` asserts what each scenario saw. A scenario acts as a
-person does, by a real click on the sheet control or card button, through
-`fvtt js`'s `clickAs`, never forced and never a click made in page code, and
-enters below the control only where the file or `test-live/lib/page.js` says
-why. The pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt`
-arranges for every call, and the tests add no stop of their own: canvas
-animations, such as a token's movement, still run, and a scenario whose rule is
-about something drawn calls `canvas.app.render()` itself.
+in real Foundry, on the test server, through a test player's page beside the
+Keeper's, with the dice fixed; a case reached only through an unusual setup, an
+error path, a display detail, a variant whose plain case is tested, or Foundry's
+own behaviour stays with its unit test. A scenario that shows a game rule takes
+the rule and its expected values from the rulebook, the Keeper Rulebook first
+and Pulp Cthulhu for a Pulp rule, and names the book and page in a comment
+beside it; a rule of the fork's own takes them from where this file, the
+`.hh/docs/` files it names or the diary state it, and cites its diary decision;
+a rule neither book states, or a book the code disagrees with, is a finding for
+the operator. Such a rule added to this file or those docs gets its live test in
+the round that adds it. `npm run test-live` runs them, as `.hh/docs/releases.md`
+says: before a release and in any round that changes a feature they cover, never
+as a commit check, since they need a running server. Each file makes one
+`fvtt js` call that runs all its scenarios, but for the one for a world without
+Effect Macro, which makes more, since a module switched off takes a reload of
+the page, which ends a call, and those for no Keeper connected, which make three
+for the whole file: a Keeper's call runs each scenario's setup, a call with the
+players and no Keeper, which refuses to start where a Gamemaster is connected,
+runs each one's play, and a Keeper's call, made whatever the play call did,
+reads what a player cannot and removes what the scenarios made. `node:test`
+asserts what each scenario saw. A scenario acts as a person does, by a real
+click on the sheet control or card button, through `fvtt js`'s `clickAs`, never
+forced and never a click made in page code, and enters below the control only
+where the file or `test-live/lib/page.js` says why. The pages `fvtt js` opens do
+not draw the canvas, as foundry-dev's `fvtt` arranges for every call, and the
+tests add no stop of their own: canvas animations, such as a token's movement,
+still run, and a scenario whose rule is about something drawn calls
+`canvas.app.render()` itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)

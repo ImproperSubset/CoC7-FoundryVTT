@@ -3843,6 +3843,15 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
+   * Does the actor hold the condition, as its field or as a status effect: a status effect created just before is in the actor's statuses at once, while its hook's update of the field may still be under way
+   * @param {string} conditionName
+   * @returns {boolean}
+   */
+  holdsCondition (conditionName) {
+    return this.hasConditionStatus(conditionName) || (this.statuses?.has(conditionName) ?? false)
+  }
+
+  /**
    * Get condition value or empty string
    * @deprecated Temporary forward
    * @param {string} conditionName
@@ -3999,8 +4008,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       // Only run this if status icons are not enabled or called from setting a status icon
       if (conditionNames.includes(STATUS_EFFECTS.criticalWounds)) {
         await this.conditionsSet([STATUS_EFFECTS.prone])
-        // A status effect created just before is in the actor's statuses at once, while its hook's update of the condition may still be under way
-        if (![STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dead].some(conditionName => this.hasConditionStatus(conditionName) || this.statuses?.has(conditionName))) {
+        if (![STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dead].some(conditionName => this.holdsCondition(conditionName))) {
           await CoC7ConCheck.create(this)
         }
       }
@@ -4617,9 +4625,13 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         }
       }
       if (damageTotal <= 0) return 0
-      const held = Object.values(STATUS_EFFECTS).filter(conditionName => this.hasConditionStatus(conditionName))
+      const held = Object.values(STATUS_EFFECTS).filter(conditionName => this.holdsCondition(conditionName))
       const applied = []
       const hpNew = await this.#modifyHp(-damageTotal)
+      // Keeper Rulebook p. 120, Zero Hit Points: further damage is generally ignored; a dead target takes no condition and its card no wound line (diary decision 2026-12-09: a dead target's further damage applies nothing)
+      if (held.includes(STATUS_EFFECTS.dead)) {
+        return damageTotal
+      }
       const hpMax = (this.system.attribs.hp.max ?? 0)
       const isMajorWound = damageTotal >= Math.ceil(hpMax / 2)
       const isPulp = game.settings.get(FOLDER_ID, 'pulpRuleIgnoreMajorWounds')
@@ -4651,7 +4663,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         }
         if (hpNew === 0) {
           // Keeper Rulebook p. 120, Dying: the character immediately falls unconscious, so Unconscious is set before the Major Wound, whose CON roll to stay conscious is then not asked
-          if (isMajorWound || this.hasConditionStatus(STATUS_EFFECTS.criticalWounds)) {
+          if (isMajorWound || this.holdsCondition(STATUS_EFFECTS.criticalWounds)) {
             applied.push(STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying)
             await this.conditionsSet([STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying])
           } else {

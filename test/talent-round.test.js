@@ -1,4 +1,4 @@
-import { documents, setPath, settings } from './foundry-stubs.js'
+import { documents, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
@@ -61,7 +61,7 @@ function investigator (talents = [talent()]) {
       value: async function (changes) {
         this.updates.push(changes)
         for (const key in changes) {
-          setPath(data, key, changes[key])
+          foundry.utils.setProperty(data, key, changes[key])
         }
         return this
       }
