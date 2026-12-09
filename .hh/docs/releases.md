@@ -41,12 +41,13 @@ selects the one `npm run build` writes into.
 Before a release, and in any round that changes a feature the live tests cover,
 `npm run test-live` runs them, outside the Claude Code sandbox, while no one is
 connected to the dev server, and passes by its own exit status. It stops the
-test server, runs `npm run compendiums-build` and `npm run build` with
-`fvtt.config.json` selecting test for the build alone, starts the test server,
-rebuilds its world from the base files (diary decision 2026-12-07: the test
-world rebuilt from exported files at each run) and runs `test-live/*.live.js`
-one file at a time. File names given after `--` run only those files. It leaves
-the dev server stopped; `fvtt launch dev` starts it again.
+test server, runs `npm run compendiums-build`, `npm run manuals-build`,
+`npm run roll-requests-build` and `npm run build` with `fvtt.config.json`
+selecting test for the build alone, starts the test server, rebuilds its world
+from the base files (diary decision 2026-12-07: the test world rebuilt from
+exported files at each run) and runs `test-live/*.live.js` one file at a time.
+File names given after `--` run only those files. It leaves the dev server
+stopped; `fvtt launch dev` starts it again.
 
 A base file, in `test-live/fixtures/`, is a Foundry export of an actor or scene
 made on the dev server: build or change it in `coc7e`, in a folder named "CoC7

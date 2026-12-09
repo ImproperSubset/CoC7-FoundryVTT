@@ -63,8 +63,10 @@ async function build () {
   process.once('SIGTERM', onSignal)
   try {
     await writeFile(configFile, JSON.stringify({ ...config, currentSelection: SERVER }, null, 2) + '\n')
-    // The packs are rebuilt each run, so the hh-items pack under test is the branch's
+    // The packs are rebuilt each run, so the hh-items pack under test is the branch's; the manuals and roll requests too, since the build refuses to start without them and a new worktree has none
     run('npm', ['run', 'compendiums-build'])
+    run('npm', ['run', 'manuals-build'])
+    run('npm', ['run', 'roll-requests-build'])
     run('npm', ['run', 'build'])
   } finally {
     await putBack()
