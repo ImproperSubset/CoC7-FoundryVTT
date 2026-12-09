@@ -1,4 +1,4 @@
-import { documents, settings } from './foundry-stubs.js'
+import { documents, setPath, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
@@ -29,18 +29,6 @@ function talent ({ id = 'toughGuy', name = 'Tough Guy', type = 'takingDamage', c
     link: name,
     system: Object.assign(Object.create(CoC7ModelsItemTalentSystem.prototype), { adjustments: [{ type, config }] })
   }
-}
-
-/**
- * Set a value at a dotted path, making each object on the way
- * @param {object} object
- * @param {string} key
- * @param {any} value
- */
-function setPath (object, key, value) {
-  const keys = key.split('.')
-  const last = keys.pop()
-  keys.reduce((c, k) => (c[k] ??= {}), object)[last] = value
 }
 
 /**

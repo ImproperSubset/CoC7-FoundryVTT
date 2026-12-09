@@ -59,24 +59,24 @@ test(SCENARIOS.regularToZero, () => {
   assert.equal(v.line, 'Regular damage. Conditions applied: Unconscious')
 })
 
-test(SCENARIOS.majorToZero, () => {
-  const v = scenarioValue(results[SCENARIOS.majorToZero])
-  // 6 - 9 stops at 0
+/**
+ * Assert what a Major Wound that takes the target to zero leaves: 0 hit points, not below, dying, unconscious and prone, with no CON roll
+ * @param {string} name the scenario's
+ */
+function assertMajorWoundToZero (name) {
+  const v = scenarioValue(results[name])
   assert.equal(v.hp, 0)
   assert.deepEqual(v.statuses, ['criticalWounds', 'dying', 'prone', 'unconscious'])
   assert.deepEqual(v.conditions, ['criticalWounds', 'dying', 'prone', 'unconscious'])
   assert.equal(v.conCards, 0)
   assert.equal(v.line, 'Major Wound. Conditions applied: Major Wound, Prone, Unconscious, Dying')
-})
+}
 
-test(SCENARIOS.equalToMax, () => {
-  const v = scenarioValue(results[SCENARIOS.equalToMax])
-  assert.equal(v.hp, 0)
-  assert.deepEqual(v.statuses, ['criticalWounds', 'dying', 'prone', 'unconscious'])
-  assert.deepEqual(v.conditions, ['criticalWounds', 'dying', 'prone', 'unconscious'])
-  assert.equal(v.conCards, 0)
-  assert.equal(v.line, 'Major Wound. Conditions applied: Major Wound, Prone, Unconscious, Dying')
-})
+// 6 - 9 stops at 0
+test(SCENARIOS.majorToZero, () => assertMajorWoundToZero(SCENARIOS.majorToZero))
+
+// 15 - 15
+test(SCENARIOS.equalToMax, () => assertMajorWoundToZero(SCENARIOS.equalToMax))
 
 test(SCENARIOS.overMax, () => {
   const v = scenarioValue(results[SCENARIOS.overMax])

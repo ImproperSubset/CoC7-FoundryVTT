@@ -1,4 +1,4 @@
-import { documents, settings } from './foundry-stubs.js'
+import { documents, setPath, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ActorPickerDialog from '../coc7/apps/actor-picker-dialog.js'
@@ -13,18 +13,6 @@ settings.displayActorOnCard = false
 globalThis.ui = { notifications: { warn: () => {} } }
 game.combats = []
 game.combat = null
-
-/**
- * Set a value at a dotted path, making each object on the way
- * @param {object} object
- * @param {string} key
- * @param {any} value
- */
-function setPath (object, key, value) {
-  const keys = key.split('.')
-  const last = keys.pop()
-  keys.reduce((c, k) => (c[k] ??= {}), object)[last] = value
-}
 
 /**
  * An investigator with 15 maximum hit points, Harvey's of Keeper Rulebook p. 120, in a world with status icons off, so the conditions and what they set are its own fields
@@ -133,25 +121,30 @@ test('regular damage to zero with a Major Wound already held leaves it unconscio
   assert.deepEqual(report, { budget: [], wound: 'regular', conditions: ['unconscious', 'dying'] })
 })
 
-test('a Major Wound to zero: 9 to an investigator on 6 hit points is a Major Wound, prone, unconscious and dying, at 0 not below, with no CON roll', async (t) => {
-  // Keeper Rulebook p. 120: hit points never go below zero; a Major Wound reaching zero, the character is dying and immediately falls unconscious, so no roll to stay conscious
-  const actor = investigator({ hp: 6 })
-  const { dealt, report, conRolls } = await hit(t, actor, 9)
-  assert.equal(dealt, 9)
+/**
+ * Deal a Major Wound that takes the investigator to zero, and assert it is dying, unconscious and prone at 0, not below, with no CON roll: Keeper Rulebook p. 120, Dying, the character immediately falls unconscious, so no roll to stay conscious
+ * @param {object} t the test context
+ * @param {int} hp hit points before the hit
+ * @param {int} damage
+ */
+async function majorWoundToZero (t, hp, damage) {
+  const actor = investigator({ hp })
+  const { dealt, report, conRolls } = await hit(t, actor, damage)
+  assert.equal(dealt, damage)
   assert.equal(actor.system.attribs.hp.value, 0)
   assert.deepEqual(held(actor), ['criticalWounds', 'dying', 'prone', 'unconscious'])
   assert.equal(conRolls, 0)
   assert.deepEqual(report, { budget: [], wound: 'majorWound', conditions: ['criticalWounds', 'prone', 'unconscious', 'dying'] })
+}
+
+test('a Major Wound to zero: 9 to an investigator on 6 hit points is a Major Wound, prone, unconscious and dying, at 0 not below, with no CON roll', async (t) => {
+  // Keeper Rulebook p. 120: hit points never go below zero
+  await majorWoundToZero(t, 6, 9)
 })
 
 test('damage equal to the maximum hit points from full, 15 of 15, is a Major Wound and dying, not death, under the Keeper Rulebook', async (t) => {
   // Keeper Rulebook p. 120: if an uninjured character takes a wound equal to their maximum hit points, this would be a major wound, and at zero they are dying
-  const actor = investigator()
-  const { report, conRolls } = await hit(t, actor, 15)
-  assert.equal(actor.system.attribs.hp.value, 0)
-  assert.deepEqual(held(actor), ['criticalWounds', 'dying', 'prone', 'unconscious'])
-  assert.equal(conRolls, 0)
-  assert.deepEqual(report, { budget: [], wound: 'majorWound', conditions: ['criticalWounds', 'prone', 'unconscious', 'dying'] })
+  await majorWoundToZero(t, 15, 15)
 })
 
 test('damage more than the maximum hit points, 16 of 15, is death: Dead alone', async (t) => {

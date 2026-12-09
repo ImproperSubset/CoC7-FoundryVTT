@@ -20,6 +20,18 @@ export function strict (name, values = {}) {
 }
 
 /**
+ * Set a value at a dotted path, making each object on the way, as a stub actor's update does
+ * @param {object} object
+ * @param {string} key
+ * @param {any} value
+ */
+export function setPath (object, key, value) {
+  const keys = key.split('.')
+  const last = keys.pop()
+  keys.reduce((c, k) => (c[k] ??= {}), object)[last] = value
+}
+
+/**
  * Documents returned by fromUuid, keyed by uuid
  */
 export const documents = {}
