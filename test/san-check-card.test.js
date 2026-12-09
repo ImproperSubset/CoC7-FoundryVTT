@@ -86,6 +86,7 @@ async function cardLosing (loss, budget) {
   return CoC7SanCheckCard.loadFromMessage({ id: 'message', flags: { CoC7: { load: { ...load, sanLossFinal: loss, sanLossRolled: true } } } })
 }
 
+// Source: Keeper Rulebook, printed p. 155, "Temporary Insanity": 5 or more Sanity points lost in one go calls for an INT roll; the page as the operator gave it. That the loss counted is the one taken after a talent reduced it: diary decision 2026-12-09 "a Sanity loss counted as taken"
 test('a loss of 6 that a talent\'s round budget cuts to 4 asks no INT roll for temporary insanity, and the card says what the budget took', async () => {
   const card = await cardLosing(6, 2)
   await card.applySanLoss()
