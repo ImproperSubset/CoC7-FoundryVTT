@@ -197,9 +197,9 @@ test('another combat offers Tough Guy afresh', async (t) => {
 
 test('outside combat Tough Guy is offered on each hit and keeps no budget', async (t) => {
   const actor = investigator()
+  const calls = await invokedOnThree(t, actor, [])
   // The 3 all shrugged off
   assert.equal(actor.system.attribs.hp.value, 15)
-  const calls = await invokedOnThree(t, actor, [])
   await offeredAgainWithNoBudget(actor, calls)
   assert.equal(actor.system.attribs.hp.value, 11)
 })
