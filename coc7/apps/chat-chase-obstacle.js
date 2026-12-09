@@ -474,7 +474,7 @@ export default class CoC7ChatChaseObstacle {
 
               if (check.#totalPlayerDamageTaken > 0) {
                 if (participant.actor) {
-                  await participant.actor.dealDamage(check.#totalPlayerDamageTaken, { ignoreArmor: true })
+                  await participant.actor.dealDamage(check.#totalPlayerDamageTaken, { ignoreArmor: true, taken: true })
                 } else {
                   participantUpdates.syntheticHp = Math.max(0, parseInt(participant.syntheticHp, 10) - check.#totalPlayerDamageTaken)
                 }

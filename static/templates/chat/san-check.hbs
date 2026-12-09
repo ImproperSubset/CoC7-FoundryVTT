@@ -42,6 +42,9 @@
             {{#if actorUseMythosHardened}}
               <div class="tag">{{localize 'CoC7.BackgroundFlagsMythosHardened'}}: {{preHardenedSanLoss}} / 2 = {{sanLossFinal}}</div>
             {{/if}}
+            {{#each roundBudgetLines as |line|}}
+              <div class="tag">{{line}}</div>
+            {{/each}}
           {{else}}
             {{#if immuneAlreadyInBout}}
               <div class="tag">{{localize 'CoC7.AlreadyInABout'}}</div>

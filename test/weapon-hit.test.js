@@ -190,7 +190,7 @@ test('a damage card hit runs the on-hit script of each enabled effect with one, 
   const actors = combatants()
   await inflictPain(t, damageMessage({ total: 7, targetArmor: '2', isCritical: true }))
   // 7 rolled less 2 armor, dealt with armor already taken off
-  assert.deepEqual(actors.target.dealt, [{ amount: 5, options: { ignoreArmor: true } }])
+  assert.deepEqual(actors.target.dealt, [{ amount: 5, options: { ignoreArmor: true, taken: true, report: {} } }])
   assert.deepEqual(calls.callMacro, [{ effect: 'On hit', type: 'never', context: hitContext(actors, 5, true) }])
   assert.deepEqual(calls.callAll, [['weaponHitCoC7', hitContext(actors, 5, true)]])
 })

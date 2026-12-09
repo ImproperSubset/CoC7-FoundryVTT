@@ -103,6 +103,14 @@ globalThis.foundry = strict('foundry', {
     api: strict('foundry.applications.api', {
       ApplicationV2: class {
         /**
+         * Foundry builds its own render context here, the tests need none of it
+         * @returns {object}
+         */
+        async _prepareContext () {
+          return {}
+        }
+
+        /**
          * Foundry adds its own render context here, the tests need none of it
          * @param {string} partId
          * @param {object} context

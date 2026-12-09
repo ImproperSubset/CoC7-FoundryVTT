@@ -118,6 +118,32 @@ on the talent, so a talent's saved data holds no field upstream lacks.
 (diary decision 2026-12-09: no automation as an adjustment type)
 -->
 
+The talent adjustments "taking damage" and "taking Sanity loss" have an option
+of the fork's own, "Per combat round", `config.perRound`, for a talent the rules
+limit to one use a combat round, as Tough Guy's. With it on, while the actor is
+a combatant in a started combat, the viewed combat first where it is in more
+than one, each loss it takes is offered the talent in the dialog until the
+talent is invoked; invoking it pays its Luck once and reduces that loss, and the
+reduction its own setting gives that the loss does not use is kept on the actor,
+in the flag `talentRound.<adjustment type>.<talent id>` with the combat's id and
+round. A later loss that round first takes what is left, with no dialog and no
+Luck, and a line on the damage card, the ranged card, the Sanity check card or
+the message of a rolled value applied says how much; the talent is not offered
+again that round, even with nothing left, and only what remains goes to the
+dialog. A loss in another round or combat finds the record stale and offers the
+talent afresh, so nothing is written when the round changes. Outside combat each
+loss is offered the talent alone, as without the option. A loss is the
+investigator's when its caller passes `taken: true` to `dealDamage` or `setSan`,
+as the damage and ranged cards, a rolled value applied to hit points or Sanity,
+Burn, a chase obstacle and `loseSan` do; a cost paid and an edit of the value on
+the sheet or the token bar pass none, and keep the dialog as it was, leaving the
+budget alone. A loss before the talent was invoked is never reduced.
+
+<!--
+(diary decision 2026-12-09: Tough Guy's budget once per combat round)
+(diary decision 2026-12-09: the per combat round budget's design)
+-->
+
 The `hh-items` compendium, built from `compendiums/en-hh-items.yaml` and shipped
 with the fork's release beside upstream's packs, holds the fork's example items.
 Its Flame Pistol uses each of the weapon features above and is described in

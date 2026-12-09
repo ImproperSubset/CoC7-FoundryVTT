@@ -1,6 +1,7 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE } from '../constants.js'
 import CoC7ActorPickerDialog from './actor-picker-dialog.js'
 import CoC7ChatCombatMelee from './chat-combat-melee.js'
+import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
@@ -18,6 +19,7 @@ export default class CoC7ChatDamage {
   #isImpale
   #resultText
   #rollDamage
+  #roundBudgetLines
   #targetArmor
 
   /**
@@ -32,6 +34,7 @@ export default class CoC7ChatDamage {
     this.#isImpale = false
     this.#resultText = ''
     this.#rollDamage = false
+    this.#roundBudgetLines = []
     this.#targetArmor = '0'
   }
 
@@ -301,6 +304,7 @@ export default class CoC7ChatDamage {
       check.item = load.itemUuid
       check.#resultText = load.resultText
       check.#rollDamage = load.rollDamage
+      check.#roundBudgetLines = load.roundBudgetLines ?? []
       check.target = load.targetUuid
       check.#targetArmor = load.targetArmor
       return check
@@ -515,6 +519,7 @@ export default class CoC7ChatDamage {
       itemUuid: item?.uuid,
       resultText: this.#resultText,
       rollDamage: this.#rollDamage,
+      roundBudgetLines: this.#roundBudgetLines,
       rollHtml: await (this.message?.rolls ?? [])[0]?.render(),
       targetArmor: this.#targetArmor,
       targetImg: (target ? (target.isToken ? target.token.texture.src : (target instanceof TokenDocument ? target.texture.src : target.img)) : ''),
@@ -566,6 +571,7 @@ export default class CoC7ChatDamage {
             itemUuid: data.itemUuid,
             resultText: this.#resultText,
             rollDamage: this.#rollDamage,
+            roundBudgetLines: this.#roundBudgetLines,
             targetArmor: this.#targetArmor,
             targetUuid: data.targetUuid
           }
@@ -634,10 +640,11 @@ export default class CoC7ChatDamage {
               const actorUuid = await CoC7ActorPickerDialog.create({ preferTargeted: true })
               const actor = await CoC7Utilities.getActorFromUuid(actorUuid)
               if (actor) {
-                const damageTaken = await actor.dealDamage(damage)
+                const report = {}
+                const damageTaken = await actor.dealDamage(damage, { taken: true, report })
                 ChatMessage.create({
                   speaker: { alias: actor.name },
-                  content: game.i18n.localize('CoC7.DamageInflicted') + ': ' + damageTaken
+                  content: [game.i18n.localize('CoC7.DamageInflicted') + ': ' + damageTaken].concat(CoC7ModelsItemTalentSystem.roundBudgetLines(report)).join('<br>')
                 })
               } else {
                 ui.notifications.warn('CoC7.Errors.UnparsableActor', { localize: true })
@@ -657,10 +664,17 @@ export default class CoC7ChatDamage {
             const damage = await check.#inflictDamageText()
             if (typeof damage !== 'string') {
               const targetActor = (await check.target)
-              const damageTaken = targetActor.dealDamage(damage, { ignoreArmor: true })
+              const report = {}
+              const damageTaken = targetActor.dealDamage(damage, { ignoreArmor: true, taken: true, report })
               check.#isDamageInflicted = true
               await check.updateMessage()
-              await check.#weaponHit(await damageTaken)
+              const dealt = await damageTaken
+              // The card was saved before the damage was dealt, so a per combat round talent's part is added once known
+              check.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
+              if (check.#roundBudgetLines.length) {
+                await check.updateMessage()
+              }
+              await check.#weaponHit(dealt)
             } else if (damage === game.i18n.localize('CoC7.ArmorAbsorbsDamage')) {
               check.#isDamageInflicted = true
               await check.updateMessage()
