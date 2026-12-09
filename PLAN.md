@@ -1,24 +1,43 @@
 # Plan
 
-- **Pulp talent survey**: read-only, and starting with what the fork can already
-  do. The operator's words: "I think it makes sense to start off by checking to
-  see if we have the tooling to implement the existing investigator talents in
-  the system module." List the talents on the investigators in the Pulp world,
-  and in the CoC world where it has any, read from copies of the world databases
-  on the games server, never in place. For each talent with no settings, which
-  the character sheet marks as having no automation, check its rule against the
-  fork's existing tooling: the talent's own Active Effects, with the keys
-  `coc7/apps/active-effect.js` understands; the talent adjustments in
-  `TALENT_ADJUSTMENT_TYPES`; and the Pulp rules in the world's game-rules
-  settings. Say which settings would implement it, or, where none would, which
-  group it falls in: a talent script called at an event, as weapons' effects
-  are; a new general adjustment that several talents share; a new number on the
-  character that the roll code reads; no in-play effect; or the Keeper's
-  judgment. Each rule is taken from the Pulp Cthulhu rulebook, or from the
-  talent's own text where the book is not to hand. It ends with a report to the
-  operator: the counts by group, the settings for each talent the existing
-  tooling covers, and a design for the general capabilities the rest need, for
-  the operator to approve. Nothing is built in it.
+- **Talent reductions per combat round**: a "per combat round" option on the
+  talent adjustments "taking damage" and "taking Sanity loss". With it on, each
+  time the investigator takes damage or Sanity loss in a combat round, the
+  dialog offers the talent until it is invoked. Invoking it pays its Luck once
+  and reduces the loss being applied and later losses that round, up to the
+  talent's reduction in all, with no dialog and no further Luck; a line on the
+  card says so. It is not offered again that round, and a new round starts
+  afresh. It never reduces a loss taken before it was invoked. Outside combat,
+  each loss is offered the talent alone, as now. Its rule is Tough Guy's, Pulp
+  Cthulhu: "may spend 10 Luck points to shrug off up to 5 hit points worth of
+  damage taken in one combat round". Checked by unit tests of a round with
+  several hits, and a live test of Tough Guy over two hits in one round.
+
+  - CC_PLAN_DECISION: Tough Guy's budget once per combat round
+    - Operator's words: "it feels like the character could take this option any
+      time they take damage in a round and once they do it they've invoked a
+      budget of up to 5 damage they can ignore."; "yes, once per round."; "it's
+      probably offered each time they take damage until they invoke it. I think
+      it can only prevent damage starting with the damage from the point they
+      pay the luck not retroactively"
+    - Options considered: leaving the per-hit dialog, with the Keeper judging; a
+      budget for the round, offered until invoked.
+    - Chosen: the budget, because the fork guards against a player's mistakes,
+      and a second offer in one round invites one.
+    - Rejected: the per-hit dialog, for that reason; a second invocation in one
+      round, because the rule describes one use.
+
+- **A talent adjustment for no automation**: a new talent adjustment type,
+  "Needs no automation", with no settings, for a talent with no in-play rule, so
+  the sheet's no-automation mark, which any adjustment already removes, goes.
+  Checked by a unit test that a talent with only this adjustment shows no mark.
+
+  - CC_PLAN_DECISION: no automation as an adjustment type
+    - Options considered: a checkbox field on the talent; an adjustment type.
+    - Chosen: the adjustment type, because it adds no saved field upstream
+      lacks, as the skill cost's adjustment did, and needs no change to the
+      sheet's mark.
+    - Rejected: the checkbox, for the new field.
 
 ## Waiting
 
