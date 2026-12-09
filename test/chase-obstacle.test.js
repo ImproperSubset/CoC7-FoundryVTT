@@ -81,3 +81,16 @@ test('validating a chase obstacle card deals its rolled damage to the participan
   // The 3 the failed check rolled, armour already taken off, as a loss the investigator takes
   assert.deepEqual(dealt, [{ amount: 3, options: { ignoreArmor: true, taken: true } }])
 })
+
+test('migrating an old chase obstacle card keeps its damage taken and whether it is closed', async (t) => {
+  // An old card holds its data, encoded, in its first element's data-object
+  const object = encodeURIComponent(JSON.stringify({ data: { chaseUuid: 'Item.oldChase', participantUuid: 'participant', totalPlayerDamageTaken: 4, states: { cardResolved: true } } }))
+  globalThis.document = { createElement: () => ({ innerHTML: '', children: [{ dataset: { object } }] }) }
+  game.messages = { contents: [{ id: 'old', content: '<div></div>' }] }
+  documents['Item.oldChase'] = { participants: [{ uuid: 'participant', docUuid: 'Actor.runner' }] }
+  t.mock.method(CoC7ChatChaseObstacle, 'loadFromMessage', async () => ({ getTemplateData: async () => ({}) }))
+  const updates = []
+  await CoC7ChatChaseObstacle.migrateOlderMessages({ offset: 0, updates, deleteIds: [] })
+  assert.equal(updates[0]['flags.CoC7.load.totalPlayerDamageTaken'], 4)
+  assert.equal(updates[0]['flags.CoC7.load.closed'], true)
+})
