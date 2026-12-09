@@ -8,7 +8,7 @@ import { runScenarios, scenarioValue } from './lib/scenarios.js'
 const NAME = 'Rapid Fire with a handgun and with a rifle: no penalty die for multiple handgun shots, one for multiple rifle shots'
 
 const results = await runScenarios([
-  // Source: Rapid Fire's text, "no penalty die for multiple handgun shots", in the operator's Pulp world; the fork's own rule for a talent limited by skill: diary decision 2026-12-09 "Disable Combat Pool Modifiers limited by skill"
+  // Source: Pulp Cthulhu, p. 25, "Table 5: Combat Talents", Rapid Fire, the page the operator gave, whose text in the operator's Pulp world reads "no penalty die for multiple handgun shots"; the fork's own rule for a talent limited by skill: diary decision 2026-12-09 "Disable Combat Pool Modifiers limited by skill"
   [NAME, async t => {
     const shooter = await t.spawn('Live Shooter', { name: 'Shooter', at: { x: 2, y: 2 } })
     const target = await t.spawn('Live Target', { name: 'Target', at: { x: 7, y: 2 } })
