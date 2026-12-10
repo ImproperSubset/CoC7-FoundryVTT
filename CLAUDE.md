@@ -151,23 +151,43 @@ it against the loss's reason.
 Damage dealt follows the Keeper Rulebook's wound rules, pp. 119-120: under its
 own rules damage equal to the target's maximum hit points is a Major Wound, and
 only more than the maximum kills, though upstream kills at equal; under Pulp's
-"Ignore Major Wounds", equal or more kills, as Pulp Cthulhu p. 66 says. A target
-a Major Wound takes to zero is asked no CON roll to stay conscious, and a target
-already Dead takes no condition and no line from further damage. The damage card
-after Inflict pain, each target's result on the ranged card, and the messages of
-the damage card's apply-a-value action and of a rolled value applied to hit
-points carry a line, after any talent budget line, naming the kind of wound,
-regular damage, Major Wound or death, and the conditions the hit applied that
-the target did not already hold: Major Wound and Prone, Unconscious, Dying, or
-Dead. Under the Pulp rule the line names the conditions alone, and gets none
-where the hit applied none. A cost paid in hit points follows the same rules and
-shows no line.
+"Ignore Major Wounds", equal or more kills, as Pulp Cthulhu p. 66 says, and a
+wound of half the maximum or more that takes a hero to zero sets Dying and
+Unconscious, as its "Dying and Death" says. A target a Major Wound takes to zero
+is asked no CON roll to stay conscious, and a target already Dead takes no
+condition and no line from further damage. The damage card after Inflict pain,
+each target's result on the ranged card, and the messages of the damage card's
+apply-a-value action and of a rolled value applied to hit points carry a line,
+after any talent budget line, naming the kind of wound, regular damage, Major
+Wound or death, and the conditions the hit applied that the target did not
+already hold: Major Wound and Prone, Unconscious, Dying, or Dead. Under the Pulp
+rule the line names the conditions alone, and gets none where the hit applied
+none. A cost paid in hit points follows the same rules and shows no line.
 
 <!--
 (diary decision 2026-12-09: damage equal to maximum hit points a Major Wound)
 (diary decision 2026-12-09: the damage card's wound line)
 (diary decision 2026-12-09: held conditions read as status effects too)
 (diary decision 2026-12-09: a dead target's further damage applies nothing)
+(diary decision 2026-12-09: a dying Pulp hero falls unconscious)
+-->
+
+A CON roll card's condition, Unconscious, or Dead for the sheet's check for
+death, follows the card's result as it stands once the players can see it: an
+open card's failure applies it once rolled, a blind card's only once revealed,
+by its button or Foundry's chat menu, whatever the Keeper forced or stepped
+while it was hidden; a GM-whispered card is not hidden. A failure sets the
+condition where the target does not hold it, and the card records on its message
+what it set; a later success, as Luck makes one, removes only what the card
+recorded, and a death roll's success first sets back the wound conditions
+setting Dead cleared, while Dead still stops their CON roll. The card acts only
+on a change of its result, so a condition the Keeper removes by hand stays
+removed, and acts on the client that saved the change. A card with no record,
+one saved by an earlier release, acts on nothing.
+
+<!--
+(diary decision 2026-12-09: the CON card's conditions follow its shown result)
+(diary decision 2026-12-09: the death roll's success sets back what Dead cleared)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the

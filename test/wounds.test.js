@@ -4,81 +4,15 @@ import assert from 'node:assert/strict'
 import CoC7ActorPickerDialog from '../coc7/apps/actor-picker-dialog.js'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
 import CoC7ConCheck from '../coc7/apps/con-check.js'
-import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
 import CoC7ModelsItemTalentSystem from '../coc7/models/item/talent-system.js'
 import CoC7Utilities from '../coc7/apps/utilities.js'
+import { held, hit, investigator } from './wounded.js'
 
 // The wound rules of the Keeper Rulebook, pp. 119-120, and of Pulp Cthulhu's Ignore Major Wounds, p. 66 (diary decision 2026-12-09: damage equal to maximum hit points a Major Wound) (diary decision 2026-12-09: the damage card's wound line)
 settings.displayActorOnCard = false
 globalThis.ui = { notifications: { warn: () => {} } }
 game.combats = []
 game.combat = null
-
-/**
- * An investigator with 15 maximum hit points, Harvey's of Keeper Rulebook p. 120, in a world with status icons off, so the conditions and what they set are its own fields
- * @param {object} options
- * @param {int} options.hp hit points now
- * @param {Array} options.held conditions already held
- * @returns {CoC7ModelsActorDocumentClass}
- */
-function investigator ({ hp = 15, held = [] } = {}) {
-  const actor = new CoC7ModelsActorDocumentClass()
-  const conditions = {}
-  for (const conditionName of held) {
-    conditions[conditionName] = { value: true }
-  }
-  const data = {
-    system: {
-      attribs: {
-        hp: { value: hp, max: 15 },
-        armor: { value: '0' }
-      },
-      conditions,
-      schema: { getField: () => ({ getField: () => ({}) }) }
-    }
-  }
-  Object.defineProperties(actor, {
-    uuid: { value: 'Actor.harvey' },
-    system: { value: data.system },
-    items: { value: [] },
-    update: {
-      value: async function (changes) {
-        for (const key in changes) {
-          foundry.utils.setProperty(data, key, changes[key])
-        }
-        return this
-      }
-    }
-  })
-  return actor
-}
-
-/**
- * The conditions the actor holds
- * @param {CoC7ModelsActorDocumentClass} actor
- * @returns {Array}
- */
-function held (actor) {
-  return Object.keys(actor.system.conditions).filter(conditionName => actor.system.conditions[conditionName].value).sort()
-}
-
-/**
- * Deal damage to the actor as a hit does, under the rules given, counting the CON rolls asked
- * @param {object} t the test context
- * @param {CoC7ModelsActorDocumentClass} actor
- * @param {int} damage
- * @param {object} options
- * @param {boolean} options.pulp the Pulp rule Ignore Major Wounds
- * @returns {Promise<object>} the damage dealt, the report and the CON rolls asked
- */
-async function hit (t, actor, damage, { pulp = false } = {}) {
-  settings.enableStatusIcons = false
-  settings.pulpRuleIgnoreMajorWounds = pulp
-  const conRolls = t.mock.method(CoC7ConCheck, 'create', async () => {})
-  const report = {}
-  const dealt = await actor.dealDamage(damage, { ignoreArmor: true, taken: true, report })
-  return { dealt, report, conRolls: conRolls.mock.callCount() }
-}
 
 test('regular damage: 3 to an investigator of 15 hit points, less than half, takes 3 and applies nothing', async (t) => {
   // Keeper Rulebook p. 119: regular damage is less than half the character's maximum hit points
@@ -184,11 +118,11 @@ test('under Pulp\'s Ignore Major Wounds, damage equal to the maximum hit points 
   assert.deepEqual(report, { budget: [], conditions: ['dead'] })
 })
 
-test('under Pulp\'s Ignore Major Wounds, half or more taking a hero to zero is dying, less is unconscious, and half or more above zero asks a CON roll and applies nothing', async (t) => {
-  // Pulp Cthulhu p. 66, Dying and Death
+test('under Pulp\'s Ignore Major Wounds, half or more taking a hero to zero is dying and unconscious, less is unconscious, and half or more above zero asks a CON roll and applies nothing', async (t) => {
+  // Pulp Cthulhu p. 66, Dying and Death: a single wound of half the maximum hit points or more that reduces them to zero, the hero is dying and automatically falls unconscious (diary decision 2026-12-09: a dying Pulp hero falls unconscious)
   const dying = investigator({ hp: 8 })
-  assert.deepEqual((await hit(t, dying, 8, { pulp: true })).report, { budget: [], conditions: ['dying'] })
-  assert.deepEqual(held(dying), ['dying'])
+  assert.deepEqual((await hit(t, dying, 8, { pulp: true })).report, { budget: [], conditions: ['unconscious', 'dying'] })
+  assert.deepEqual(held(dying), ['dying', 'unconscious'])
   const knockedOut = investigator({ hp: 3 })
   assert.deepEqual((await hit(t, knockedOut, 3, { pulp: true })).report, { budget: [], conditions: ['unconscious'] })
   assert.deepEqual(held(knockedOut), ['unconscious'])

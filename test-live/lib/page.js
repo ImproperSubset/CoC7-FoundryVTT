@@ -1265,7 +1265,7 @@ export function installLiveTest () {
        * @param {Array} options.damageDice
        * @param {Array} options.conditions the conditions the target is to hold once the hit is dealt
        * @param {boolean} options.conRoll whether a CON roll's card is to follow
-       * @returns {Promise<object>} { line, hp, statuses, conditions, conCards }: the damage card's wound line as the Keeper's page shows it; the target's hit points, its status effects and its condition fields set; the CON roll cards made for it
+       * @returns {Promise<object>} { line, hp, statuses, conditions, conCards, targetId, conCardId }: the damage card's wound line as the Keeper's page shows it; the target's hit points, its status effects and its condition fields set; the CON roll cards made for it; the target's id and the first CON card's id, null where there is none
        */
       t.woundHit = async ({ name, hp, damage, damageDice, conditions, conRoll }) => {
         const attacker = await t.spawn('Live Shooter', { name: name + "'s Attacker", at: { x: 2, y: 2 } })
@@ -1276,9 +1276,7 @@ export function installLiveTest () {
         // 30, a success against Fighting (Brawl) 50; the target does not respond
         const { damageCard } = await t.melee({ page: 'Test Player 1', attacker, weapon, target, attackDice: [[10, 3], [10, 10]], response: 'none', damageDice, deal: true })
         const actor = () => game.actors.get(target.id)
-        const held = () => Object.keys(actor().system.conditions).filter(key => actor().system.conditions[key].value === true).sort()
-        const expected = [...conditions].sort()
-        await t.waitFor(() => JSON.stringify([...actor().statuses].sort()) === JSON.stringify(expected) && JSON.stringify(held()) === JSON.stringify(expected))
+        await t.waitConditions(target, conditions)
         const conCards = () => t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7ConCheck' && m.flags.CoC7.load.actorUuid === target.uuid)
         if (conRoll) {
           await t.waitFor(() => conCards().length)
@@ -1291,7 +1289,48 @@ export function installLiveTest () {
         await t.waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.woundLines?.length)
         await t.drawn('Keeper', damageCard.id)
         const line = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + damageCard.id + '"] div.coc7-chat-gap:not(.coc7-faux-button)')].map(div => div.textContent.trim()).at(-1)
-        return { line, hp: actor().system.attribs.hp.value, statuses: [...actor().statuses].sort(), conditions: held(), conCards: conCards().length }
+        return { line, hp: actor().system.attribs.hp.value, ...t.conditionsOf(target), conCards: conCards().length, targetId: target.id, conCardId: conCards()[0]?.id ?? null }
+      }
+
+      /**
+       * What an actor holds: its status effects and its condition fields set
+       * @param {object} actor anything with the actor's id
+       * @returns {object} { statuses, conditions }, each sorted
+       */
+      t.conditionsOf = actor => {
+        const document = game.actors.get(actor.id)
+        return {
+          statuses: [...document.statuses].sort(),
+          conditions: Object.keys(document.system.conditions).filter(key => document.system.conditions[key].value === true).sort()
+        }
+      }
+
+      /**
+       * Wait until an actor holds exactly the conditions given, both as status effects and as their fields, which the status effects' hooks set after them
+       * @param {object} actor anything with the actor's id
+       * @param {Array} conditions
+       * @returns {Promise}
+       */
+      t.waitConditions = (actor, conditions) => {
+        const expected = JSON.stringify([...conditions].sort())
+        return t.waitFor(() => {
+          const held = t.conditionsOf(actor)
+          return JSON.stringify(held.statuses) === expected && JSON.stringify(held.conditions) === expected
+        })
+      }
+
+      /**
+       * Roll a CON roll card in a page by a click on its button, with its dice, and put the page's dice back
+       * @param {string} page
+       * @param {string} messageId
+       * @param {Array} dice
+       * @returns {Promise}
+       */
+      t.rollCon = async (page, messageId, dice) => {
+        await t.dice(page, dice)
+        await t.clickCard(page, messageId, 'button[data-action="rollConCheck"]')
+        await t.waitFor(() => game.messages.get(messageId).flags.CoC7.load.dicePool.rolledDice[0]?.rolled)
+        await t.rolled(page)
       }
 
       return t
