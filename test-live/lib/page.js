@@ -1426,6 +1426,251 @@ export function installLiveTest () {
         await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
       }
 
+      /**
+       * Click a tool of the Keeper's tools in the scene controls, as the Keeper does: the tools' group, then the tool
+       * @param {string} tool the tool's name, such as startrest or devphase
+       * @returns {Promise}
+       */
+      t.keeperTool = async tool => {
+        await t.click('Keeper', '#scene-controls [data-control="coc7menu"]')
+        await t.click('Keeper', '#scene-controls [data-tool="' + tool + '"]')
+      }
+
+      /**
+       * Give an actor a skill of its own at a value, all of it its base
+       * @param {Document|object} actor anything with the actor's id
+       * @param {object} options
+       * @param {string} options.name
+       * @param {int} options.value
+       * @param {string} options.cocid its CoC ID, '' for none
+       * @param {boolean} options.developement whether it is marked for development, as a success in play marks it
+       * @param {object} options.system further system data, such as a specialization's skillName and specialization
+       * @returns {Promise<Document>}
+       */
+      t.skill = async (actor, { name, value, cocid = '', developement = false, system = {} }) => {
+        const [skill] = await game.actors.get(actor.id).createEmbeddedDocuments('Item', [{
+          name,
+          type: 'skill',
+          system: { base: String(value), adjustments: { base: value }, flags: { developement }, properties: {}, ...system },
+          flags: (cocid ? { CoC7: { cocidFlag: { id: cocid, lang: 'en', priority: 0 } } } : {})
+        }])
+        return skill
+      }
+
+      /**
+       * The Keeper rests investigators with the Keeper's tools' Start Rest: each one's box ticked in its dialog, then Start Rest; waits for the rest's chat message and each one's day restarted, its loss today 0 and its limit a fifth of its Sanity
+       * @param {Array} actors
+       * @returns {Promise}
+       */
+      t.rest = async actors => {
+        const before = new Set(game.messages.map(m => m.id))
+        await t.keeperTool('startrest')
+        for (const actor of actors) {
+          await t.click('Keeper', '#CoC7RestTargets input[name="CoC7RestTargets' + actor.id + '"]')
+        }
+        await t.click('Keeper', '#CoC7RestTargets button[data-action="start"]')
+        await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flavor === game.i18n.localize('CoC7.dreaming')))
+        for (const actor of actors) {
+          await waitFor(() => {
+            const san = game.actors.get(actor.id).system.attribs.san
+            return san.dailyLoss === 0 && san.dailyLimit === Math.floor(san.value / 5)
+          })
+        }
+        await t.click('Keeper', '#scene-controls [data-control="tokens"]')
+      }
+
+      /**
+       * An investigator of the scenario's own, from Live Shooter, owned by Test Player 1, with the Sanity and INT given and, where asked, a Cthulhu Mythos skill, rested by the Keeper so its day starts before any loss: the base actors' daily limit is 0, which no rest has set
+       * @param {object} options
+       * @param {string} options.name
+       * @param {int} options.san
+       * @param {int} options.int
+       * @param {int|null} options.cthulhuMythos its Cthulhu Mythos skill, null for none
+       * @param {int} options.row the grid row its token stands on
+       * @param {object} options.system further changes to its system data
+       * @returns {Promise<Document>}
+       */
+      t.investigator = async ({ name, san = 45, int = 50, cthulhuMythos = null, row = 2, system = {} }) => {
+        const investigator = await t.spawn('Live Shooter', { name, at: { x: 2, y: row }, changes: { system: foundry.utils.mergeObject({ attribs: { san: { value: san } }, characteristics: { int: { value: int } } }, system) } })
+        if (cthulhuMythos !== null) {
+          await t.skill(investigator, { name: 'Cthulhu Mythos', value: cthulhuMythos, cocid: 'i.skill.cthulhu-mythos' })
+        }
+        await t.rest([investigator])
+        return investigator
+      }
+
+      /**
+       * A creature of the scenario's own, from Live Target, with the Sanity loss and the Type given, its sheet locked, as the Keeper locks an NPC's for play
+       * @param {object} options
+       * @param {string} options.name
+       * @param {string} options.type the creature's Type, which names the kind of monster its losses are recorded against
+       * @param {string} options.passed the loss left of the slash
+       * @param {string} options.failed the loss right of the slash
+       * @param {int} options.row the grid row its token stands on
+       * @returns {Promise<Document>}
+       */
+      t.creature = ({ name, type, passed, failed, row = 2 }) => t.spawn('Live Target', { name, at: { x: 6, y: row }, changes: { system: { infos: { type }, special: { sanLoss: { checkPassed: passed, checkFailled: failed } }, flags: { locked: true } } } })
+
+      /**
+       * The Keeper calls for a creature's Sanity roll as play does: the investigator's token targeted in the Keeper's page, and the Sanity loss clicked on the creature's sheet
+       * @param {Document} creature
+       * @param {Document} investigator
+       * @returns {Promise<Document>} the investigator's Sanity check card
+       */
+      t.sanCard = async (creature, investigator) => {
+        const before = new Set(game.messages.map(m => m.id))
+        const scene = game.scenes.active
+        await t.inPage('Keeper', ids => globalThis.liveTest.target(ids), [scene.tokens.find(token => token.actorId === investigator.id).id])
+        await t.clickSheet('Keeper', creature, '.roll-san')
+        const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7SanCheckCard'))
+        await t.inPage('Keeper', () => globalThis.liveTest.target([]))
+        await globalThis.liveTest.closeSheets()
+        return card
+      }
+
+      /**
+       * Click a control on a Sanity check card in a page, the dice given fixed there first, and wait until the card is saved again and drawn so in the page and the Keeper's, then put the page's dice back
+       * @param {string} page
+       * @param {string} messageId
+       * @param {string} action the control's data-action, such as rollSanCheck or roll-int-check
+       * @param {Array|null} dice
+       * @returns {Promise<Document>} the card as saved
+       */
+      t.sanStep = async (page, messageId, action, dice = null) => {
+        const before = game.messages.get(messageId)._stats.modifiedTime
+        await t.drawn(page, messageId)
+        if (dice) {
+          await t.dice(page, dice)
+        }
+        await t.clickCard(page, messageId, '[data-action="' + action + '"]')
+        await waitFor(() => game.messages.get(messageId)._stats.modifiedTime > before)
+        if (dice) {
+          await inPage(page, () => globalThis.liveTest.waitFor(() => globalThis.liveTest.queue.length === 0))
+          await release(page)
+        }
+        await t.drawn('Keeper', messageId)
+        if (page !== 'Keeper') {
+          await t.drawn(page, messageId)
+        }
+        return game.messages.get(messageId)
+      }
+
+      /**
+       * What the Keeper's page shows of a Sanity check card, once drawn from its data as saved: its tags and lines, the controls it offers, and the values it records
+       * @param {string} messageId
+       * @returns {Promise<object>} { tags, actions, load }
+       */
+      t.sanShown = async messageId => {
+        await t.drawn('Keeper', messageId)
+        const card = '#chat .chat-message[data-message-id="' + messageId + '"] '
+        const load = game.messages.get(messageId).flags.CoC7.load
+        return {
+          tags: [...document.querySelectorAll(card + '.tag, ' + card + '.coc7-chat-description > .coc7-chat-description')].map(element => element.textContent.trim().replace(/\s+/g, ' ')),
+          actions: [...document.querySelectorAll(card + 'button[data-action]')].map(button => button.dataset.action),
+          load: Object.fromEntries(['hasInsanity', 'temporaryInsane', 'indefinitelyInsane', 'permanentlyInsane', 'memoryRepressed', 'immuneAlreadyInBout', 'immuneToCreature', 'limitedLossToCreature', 'rolledSanLoss', 'preHardenedSanLoss', 'sanLossFinal', 'boutDuration', 'mythosGained', 'cardOpen'].map(key => [key, load[key] ?? null]))
+        }
+      }
+
+      /**
+       * An investigator's Sanity as it stands, with its statuses and condition fields
+       * @param {Document|object} actor anything with the actor's id
+       * @returns {object} { san, max, dailyLoss, dailyLimit, statuses, conditions, events }
+       */
+      t.sanity = actor => {
+        const document = game.actors.get(actor.id)
+        const san = document.system.attribs.san
+        return { san: san.value, max: san.max, dailyLoss: san.dailyLoss, dailyLimit: san.dailyLimit, ...t.conditionsOf(actor), events: document.system.sanityLossEvents.map(e => ({ type: e.type, totalLoss: e.totalLoss })) }
+      }
+
+      /**
+       * The Keeper applies a Sanity check card's loss with its Apply control, and waits until the investigator's Sanity has fallen by it
+       * @param {string} messageId
+       * @param {Document|object} actor anything with the actor's id
+       * @returns {Promise}
+       */
+      t.applySan = async (messageId, actor) => {
+        const san = game.actors.get(actor.id).system.attribs.san.value
+        const loss = game.messages.get(messageId).flags.CoC7.load.sanLossFinal
+        await t.sanStep('Keeper', messageId, 'sanLossApplied')
+        await waitFor(() => game.actors.get(actor.id).system.attribs.san.value === Math.max(0, san - loss))
+      }
+
+      /**
+       * The Keeper ends a bout of madness with the card's End bout of madness, and waits until the investigator no longer holds the Bout of Madness status
+       * @param {string} messageId
+       * @param {Document|object} actor anything with the actor's id
+       * @returns {Promise}
+       */
+      t.endBout = async (messageId, actor) => {
+        await t.sanStep('Keeper', messageId, 'boutOfMadnessOver')
+        await waitFor(() => !game.actors.get(actor.id).statuses.has('tempoInsane'))
+      }
+
+      /**
+       * The development phase as play makes it: the Keeper switches it on with the Keeper's tools' Development Phase, set back when the scenario's documents are removed, and Test Player 1 clicks Development Phase on the investigator's Development tab with the dice given; waits until its chat message is posted, its updates to the actor have arrived, which a flag the player's page then sets on the actor arrives after, and no skill is marked for development
+       * @param {Document|object} actor anything with the actor's id
+       * @param {Array} dice the development rolls', in the order they are drawn
+       * @returns {Promise}
+       */
+      t.developmentPhase = async (actor, dice) => {
+        if (!game.settings.get('CoC7', 'developmentEnabled')) {
+          await t.setting('developmentEnabled', false)
+          // The tools drawn from the settings as they stand: a scenario before set the setting back below the control, which leaves the toggle drawn as it was
+          await ui.controls.render({ reset: true })
+          await t.keeperTool('devphase')
+          await waitFor(() => game.settings.get('CoC7', 'developmentEnabled'))
+          await t.click('Keeper', '#scene-controls [data-control="tokens"]')
+        }
+        const before = new Set(game.messages.map(m => m.id))
+        await t.clickSheet('Test Player 1', actor, 'a[data-group="primary"][data-tab="development"]')
+        await t.dice('Test Player 1', dice)
+        await t.clickSheet('Test Player 1', actor, 'div.skill-development')
+        await waitFor(() => game.messages.find(m => !before.has(m.id) && m.speaker.actor === actor.id))
+        await inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => globalThis.liveTest.queue.length === 0))
+        await release('Test Player 1')
+        const barrier = foundry.utils.randomID()
+        await inPage('Test Player 1', ([id, value]) => game.actors.get(id).setFlag('CoC7', 'liveTestBarrier', value), [actor.id, barrier])
+        await waitFor(() => game.actors.get(actor.id).getFlag('CoC7', 'liveTestBarrier') === barrier && !game.actors.get(actor.id).items.some(item => item.type === 'skill' && item.system.flags.developement))
+      }
+
+      /**
+       * Test Player 1 reads a tome for the first time, as play does: Initial Reading on the tome's sheet, and the roll dialog's Roll Dice, with the dice given for the language roll; a success makes the tome's Sanity check card
+       * @param {Document|object} actor anything with the actor's id, the tome's reader
+       * @param {Document} tome the reader's own
+       * @param {Array} dice
+       * @returns {Promise<Document>} the tome's Sanity check card
+       */
+      t.readTome = async (actor, tome, dice) => {
+        const before = new Set(game.messages.map(m => m.id))
+        await t.clickSheet('Test Player 1', tome, '[data-action="attemptInitialReading"]')
+        await t.dice('Test Player 1', dice)
+        await t.click('Test Player 1', '.application.dialog button[data-action="ok"]')
+        const card = await waitFor(() => game.messages.find(m => !before.has(m.id) && m.flags.CoC7?.load?.as === 'CoC7SanCheckCard' && m.flags.CoC7.load.actorUuid === game.actors.get(actor.id).uuid))
+        await release('Test Player 1')
+        await inPage('Test Player 1', () => globalThis.liveTest.closeSheets())
+        return card
+      }
+
+      /**
+       * A failed Sanity roll as play makes it: Test Player 1 rolls the card with its dice, the Keeper marks the involuntary action done, Test Player 1 rolls the loss with its dice where the card asks for it, and the Keeper applies the loss
+       * @param {string} messageId
+       * @param {Document|object} actor anything with the actor's id
+       * @param {object} options
+       * @param {Array} options.sanDice
+       * @param {Array|null} options.lossDice null where the card asks no loss roll
+       * @returns {Promise}
+       */
+      t.failSan = async (messageId, actor, { sanDice, lossDice = null }) => {
+        await t.sanStep('Test Player 1', messageId, 'rollSanCheck', sanDice)
+        await t.sanStep('Keeper', messageId, 'involuntaryActionPerformed')
+        if (lossDice) {
+          await t.sanStep('Test Player 1', messageId, 'roll-san-loss', lossDice)
+        }
+        if (game.messages.get(messageId).flags.CoC7.load.sanLossApplied !== true) {
+          await t.applySan(messageId, actor)
+        }
+      }
+
       return t
     },
 
