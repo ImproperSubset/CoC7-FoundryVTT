@@ -392,6 +392,27 @@ test('a hidden CON roll\'s failure offers no spend until it is revealed', async 
   assert.deepEqual(await offeredSpends(t, message), ['avoidUnconsciousness'])
 })
 
+test('an Unconscious the Keeper removed by hand after a failed CON roll is no longer answered: a click spends no Luck, and the button goes', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  const { actor, message } = setUp(t)
+  await roll(message, 95)
+  assert.deepEqual(await offeredSpends(t, message), ['avoidUnconsciousness'])
+  await actor.conditionsUnset(['unconscious'])
+  // The spends the content the click's save renders shows
+  let saved
+  const render = t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, templateData) => {
+    saved = templateData.luckSpends.map(row => row.spend)
+    return ''
+  })
+  await spendLuck(message, actor, 'avoidUnconsciousness')
+  render.mock.restore()
+  assert.equal(actor.system.attribs.lck.value, 50)
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 1)
+  assert.deepEqual(message.flags.CoC7.load.luckSpent, [])
+  assert.deepEqual(saved, [])
+})
+
 test('with the spends\' settings off, a failed CON roll offers none', async (t) => {
   const { message } = setUp(t)
   await roll(message, 95)

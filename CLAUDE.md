@@ -192,21 +192,22 @@ Unconsciousness, its doubling cost from the sheet, on the damage card or a
 ranged card's damage result whose hit set Unconscious, and on a CON card whose
 shown failure set it, removing that Unconscious and leaving Dying; It's Only a
 Scratch, 20 Luck, on the damage card or a damage result that dealt damage, once
-for each, not where the hit set Dead or the hero holds Dead, healing 1D6 and,
-where that lifts the hero above zero, removing Dying and the Unconscious the hit
-set; Avoid Certain Death, all Luck and 30 at least, on the damage card or a
-damage result whose hit set Dead, and on the death roll's CON card whose shown
-failure set it, healing 1D6+1 and removing Dead alone. A ranged card's result is
-one hit for them, its parts' conditions taken together. A card records each
-spend, the Luck it cost and the conditions it removed, shows a line for it, and
-offers no spend twice nor one whose condition no longer stands; a spend on a CON
-card empties its record, so a later success removes and sets back nothing, and a
-new failure applies as any does. The buttons show to the Keeper and to the users
-who can update the hero, a trusted viewer not among them. The whole spend, Luck,
-hit points, conditions and the card's record, is made by one client that can
-update the card: the clicking user's where it can, otherwise the Keeper's, sent
-there by the system socket; with no Keeper connected nothing is spent, and the
-clicking player is told a Keeper is missing.
+for each, not where the hit set Dead or the hero holds Dead, nor at its maximum
+hit points, healing 1D6 and, where that lifts the hero above zero, removing
+Dying and the Unconscious the hit set; Avoid Certain Death, all Luck and 30 at
+least, on the damage card or a damage result whose hit set Dead, and on the
+death roll's CON card whose shown failure set it, healing 1D6+1 and removing
+Dead alone. A ranged card's result is one hit for them, its parts' conditions
+taken together. A card records each spend, the Luck it cost and the conditions
+it removed, shows a line for it, and offers no spend twice nor one whose
+condition no longer stands; a spend on a CON card empties its record, so a later
+success removes and sets back nothing, and a new failure applies as any does.
+The buttons show to the Keeper and to the users who can update the hero, a
+trusted viewer not among them. The whole spend, Luck, hit points, conditions and
+the card's record, is made by one client that can update the card: the clicking
+user's where it can, otherwise the Keeper's, sent there by the system socket;
+with no Keeper connected nothing is spent, and the clicking player is told a
+Keeper is missing.
 
 <!--
 (diary decision 2026-12-09: Pulp Luck spends offered on the cards)
@@ -214,6 +215,7 @@ clicking player is told a Keeper is missing.
 (diary decision 2026-12-09: It's Only a Scratch brings a hero back from zero)
 (diary decision 2026-12-09: Avoid Certain Death removes Dead alone)
 (diary decision 2026-12-09: It's Only a Scratch once per ranged damage result)
+(diary decision 2026-12-09: It's Only a Scratch offered below maximum hit points)
 (diary decision 2026-12-09: Pulp Luck spends shown to the hero's owners and
 the Keeper)
 (diary decision 2026-12-09: a Pulp Luck spend made by one client that can

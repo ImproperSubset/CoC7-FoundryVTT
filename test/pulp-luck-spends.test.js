@@ -218,6 +218,20 @@ test('It\'s Only a Scratch never heals above the maximum, and leaves an Unconsci
   assert.deepEqual(held(actor), ['unconscious'])
 })
 
+test('a hero healed to the maximum since the hit is not offered It\'s Only a Scratch, and a click spends no Luck', async (t) => {
+  setUp(t)
+  const actor = hero({ hp: 15 })
+  const message = damageCard(actor, 3)
+  await inflictPain(message)
+  assert.deepEqual(await damageCardSpends(message), ['heal'])
+  // Healed back to 15 of 15 before the button is clicked: a 1D6 would give nothing back
+  actor.system.attribs.hp.value = 15
+  assert.deepEqual(await damageCardSpends(message), [])
+  await CoC7ChatDamage.makeLuckSpend(message, { actorUuid: actor.uuid, spend: 'heal' })
+  assert.equal(actor.system.attribs.lck.value, 50)
+  assert.equal(message.flags.CoC7.load.luckSpent.length, 0)
+})
+
 test('a hit that kills a Pulp hero, 15 of 15, offers Avoid Certain Death, not It\'s Only a Scratch; it spends all 50 Luck, heals 1D6+1 and removes Dead', async (t) => {
   setUp(t)
   const actor = hero({ hp: 15 })

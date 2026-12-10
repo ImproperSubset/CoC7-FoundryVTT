@@ -16,6 +16,7 @@ export default class CoC7ConCheck {
   #isForcedFailure
   #isForcedSuccess
   #luckSpent
+  #luckStandingHeld
   #stayAlive
 
   /**
@@ -41,6 +42,7 @@ export default class CoC7ConCheck {
     this.#appliedCondition = ''
     this.#clearedConditions = []
     this.#luckSpent = []
+    this.#luckStandingHeld = false
   }
 
   /**
@@ -166,15 +168,16 @@ export default class CoC7ConCheck {
   }
 
   /**
-   * What the card's shown failure applied, which the Pulp Luck spends answer: the condition it set, standing while its record holds it, since the record is saved before the condition is set
+   * What the card's shown failure applied, which the Pulp Luck spends answer: the condition it set, standing while its record holds it, since the record is saved before the condition is set; given the actor, standing only while the actor also holds it, as at a click, once the condition is set
    * @param {boolean} isBlind
+   * @param {Document|null} actor
    * @returns {object}
    */
-  #luckRecord (isBlind) {
+  #luckRecord (isBlind, actor = null) {
     const conditions = (this.#appliedResult === true && this.#appliedCondition !== '' && this.#dicePool.isRolled && !this.isSuccess && !isBlind ? [this.#appliedCondition] : [])
     return {
       conditions,
-      standing: conditions,
+      standing: (actor ? conditions.filter(conditionName => actor.holdsCondition(conditionName)) : conditions),
       spent: this.#luckSpent
     }
   }
@@ -192,7 +195,8 @@ export default class CoC7ConCheck {
       return
     }
     const actor = (await check.actor)
-    const record = check.#luckRecord(message.blind)
+    // A condition the Keeper removed by hand no longer stands, so its spend is neither made nor offered again
+    const record = check.#luckRecord(message.blind, actor)
     if (CoC7PulpLuckSpends.offered(actor, record).some(row => row.spend === spend)) {
       const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: record.conditions })
       if (made !== false) {
@@ -201,6 +205,7 @@ export default class CoC7ConCheck {
       }
     }
     // Saved as it stands, so a button the record no longer offers goes
+    check.#luckStandingHeld = true
     await check.#saveApplied(check.#appliedResult, check.#appliedCondition, check.#clearedConditions)
   }
 
@@ -257,7 +262,7 @@ export default class CoC7ConCheck {
       isBlind,
       isRolled: this.#dicePool.isRolled,
       isUnknownDifficulty: false,
-      luckSpends: CoC7PulpLuckSpends.offered(actor, this.#luckRecord(isBlind)),
+      luckSpends: CoC7PulpLuckSpends.offered(actor, this.#luckRecord(isBlind, (this.#luckStandingHeld ? actor : null))),
       luckSpentLines: CoC7PulpLuckSpends.spentLines(this.#luckSpent),
       noThreshold: false
     }

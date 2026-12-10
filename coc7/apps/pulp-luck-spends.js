@@ -68,7 +68,16 @@ export default class CoC7PulpLuckSpends {
   }
 
   /**
-   * The spends a card offers the actor for what it applied: each whose setting is on, the actor's type has, not yet made on this card or result, that answers the record, and that the actor has the Luck for. Avoid Unconsciousness answers an Unconscious the card set that still stands, It's Only a Scratch damage dealt where the card set no Dead and the actor holds none, Avoid Certain Death a Dead the card set that still stands
+   * Is the actor below its maximum hit points, so It's Only a Scratch has hit points to give back: a hero healed to the maximum since the hit is not offered 20 Luck for nothing (diary decision 2026-12-09: It's Only a Scratch offered below maximum hit points)
+   * @param {Document} actor
+   * @returns {boolean}
+   */
+  static isHurt (actor) {
+    return parseInt(actor.system.attribs.hp.value, 10) < parseInt(actor.system.attribs.hp.max, 10)
+  }
+
+  /**
+   * The spends a card offers the actor for what it applied: each whose setting is on, the actor's type has, not yet made on this card or result, that answers the record, and that the actor has the Luck for. Avoid Unconsciousness answers an Unconscious the card set that still stands, It's Only a Scratch damage dealt where the card set no Dead, the actor holds none and is below its maximum hit points, Avoid Certain Death a Dead the card set that still stands
    * @param {Document|null} actor
    * @param {object} record
    * @param {Array} record.conditions the conditions the card or hit applied that the actor did not hold
@@ -97,7 +106,7 @@ export default class CoC7PulpLuckSpends {
           break
         case 'heal':
           // Pulp Cthulhu p. 61: "may bring a hero back from the brink of death", not from death itself, which is Avoid Certain Death's (diary decision 2026-12-09: It's Only a Scratch brings a hero back from zero)
-          answers = dealt > 0 && !conditions.includes(STATUS_EFFECTS.dead) && !actor.holdsCondition(STATUS_EFFECTS.dead)
+          answers = dealt > 0 && !conditions.includes(STATUS_EFFECTS.dead) && !actor.holdsCondition(STATUS_EFFECTS.dead) && CoC7PulpLuckSpends.isHurt(actor)
           break
         case 'avoidDeath':
           answers = standing.includes(STATUS_EFFECTS.dead)
