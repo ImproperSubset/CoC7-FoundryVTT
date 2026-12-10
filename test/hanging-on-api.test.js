@@ -2,6 +2,7 @@ import { atFirstTurn, emitted, hangingOn, hero, keeper, player, setUp, shown } f
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7HangingOn from '../coc7/apps/hanging-on.js'
+import CoC7PulpLuckSpends from '../coc7/apps/pulp-luck-spends.js'
 import CoC7SystemSocket from '../coc7/apps/system-socket.js'
 import { held } from './wounded.js'
 
@@ -33,13 +34,33 @@ test('a payment and a lapse of one card at once on the Keeper\'s client: the fir
   }
 })
 
-test('the sheet\'s button on an Unconscious hero makes the spend as a card does: Unconscious removed, Hanging On set, the cost doubled', async (t) => {
+test('the sheet\'s button on an Unconscious hero with no card due spends and doubles the cost as it always did, starting no Hanging On and leaving Unconscious, so a hero who let go cannot hang on again there', async (t) => {
   setUp(t)
   const actor = hero({ hp: 4, held: ['unconscious'] })
   await CoC7HangingOn.sheetSpend(actor)
   assert.equal(actor.system.attribs.lck.value, 49)
   assert.equal(actor.system.config.luckAvoidUnconsciousness, 2)
-  assert.deepEqual(held(actor), [])
+  assert.deepEqual(held(actor), ['unconscious'])
+  assert.ok(!hangingOn(actor))
+})
+
+test('an Avoid Unconsciousness spend made on a player\'s client on another card pays the turn\'s card through the Keeper\'s client', async (t) => {
+  setUp(t)
+  const actor = hero({ hp: 8 })
+  const { card } = await atFirstTurn(actor)
+  await actor.conditionsSet(['unconscious'])
+  // The player's own client makes the spend, as on a CON card handed to the player
+  game.user = player
+  const made = await CoC7PulpLuckSpends.make(actor, 'avoidUnconsciousness')
+  game.user = keeper
+  assert.equal(card.flags.CoC7.load.result, '')
+  assert.equal(emitted.length, 1)
+  await CoC7SystemSocket.callSocket(emitted.pop())
+  assert.equal(card.flags.CoC7.load.result, 'paid')
+  assert.deepEqual(card.flags.CoC7.load.luckSpent, [made])
+  // 50 - 1 - 2, the turn's card spending nothing of its own
+  assert.equal(actor.system.attribs.lck.value, 47)
+  assert.ok(!(await CoC7HangingOn.lapse(card)))
   assert.ok(hangingOn(actor))
 })
 

@@ -30,13 +30,13 @@ export default class CoC7ModelsCombatDocumentClass extends Combat {
   }
 
   /**
-   * The combat was deleted, as the Keeper's End Combat does, on every client: the active Gamemaster's removes its combatants' Hanging On (diary decision 2026-12-09: a combat's end removes Hanging On)
+   * The combat was deleted, as the Keeper's End Combat does, on every client: the active Gamemaster's removes its combatants' Hanging On where the combat had started, a combat never begun having asked nothing (diary decision 2026-12-09: a combat's end removes Hanging On) (diary decision 2026-12-09: a combat never begun leaves Hanging On)
    * @param {object} options
    * @param {string} userId
    */
   _onDelete (options, userId) {
     super._onDelete(options, userId)
-    if (game.user.isActiveGM) {
+    if (game.user.isActiveGM && this.started) {
       CoC7HangingOn.endCombat(this)
     }
   }

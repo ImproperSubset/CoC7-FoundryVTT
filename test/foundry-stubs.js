@@ -92,6 +92,14 @@ globalThis.ActiveEffect = class {}
 globalThis.Actor = class {}
 globalThis.Combat = class {
   /**
+   * Foundry's own: a combat has started once its round is past 0
+   * @returns {boolean}
+   */
+  get started () {
+    return this.round > 0
+  }
+
+  /**
    * Foundry's own does nothing
    */
   async _onStartTurn () {}

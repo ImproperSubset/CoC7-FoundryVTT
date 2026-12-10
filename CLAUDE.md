@@ -227,27 +227,32 @@ answered again)
 
 Hanging On, Pulp Cthulhu p. 61's hero paying Luck to stay conscious, is a status
 the system adds to Foundry's list, `hangingOn`, an Active Effect with no
-condition field, as Burning is. Every Avoid Unconsciousness spend, on a card or,
-for a hero holding Unconscious, by the sheet's button, sets it where the hero
-lacks it, and each spend keeps the hero conscious until the start of their next
-turn. While the hero holds it and the setting is on, the start of each of their
-turns in a started combat, once a combat round, posts a public card offering the
-hero's owners and the Keeper the current cost, its button one more Pulp Luck
-spend made as the cards' are, which doubles the cost; the sheet's button pays
-that card while it is unpaid. A card left unpaid when the hero's turn passes
-lapses: the card says so, Hanging On goes and Unconscious is set, with no card
-offering Avoid Unconsciousness on it. A turn the Keeper skips, as by Next Round,
-lapses nothing at its end, its card lapsing at the hero's next turn start
-instead, and a change of turn order lapses no one; a hero without the Luck for
-the cost lapses at their turn's start. A hero who takes up Hanging On during
-their own turn is first asked at their next. It's Only a Scratch that lifts the
-hero above zero, on a card or ranged result whose own Avoid Unconsciousness
-spend removed that hit's Unconscious, removes Hanging On too; a Hanging On from
-any other spend stays. Losing Hanging On, by a lapse, by that heal, by the
-Keeper's hand or by the end of the combat, which removes it from every combatant
-and sets no Unconscious, resets the cost to 1, on the client that removed it.
-Outside combat nothing asks, and Hanging On stays until the Keeper removes it.
-The turn events run on the active Keeper's client, as Burn's do: with no Keeper
+condition field, as Burning is. Every Avoid Unconsciousness spend on a card sets
+it where the hero lacks it, and each spend keeps the hero conscious until the
+start of their next turn. While the hero holds it and the setting is on, the
+start of each of their turns in a started combat, once a combat round, posts a
+public card offering the hero's owners and the Keeper the current cost, its
+button one more Pulp Luck spend made as the cards' are, which doubles the cost.
+An Avoid Unconsciousness spend on another card while that card is unpaid pays
+it, and the card records that spend. The sheet's button pays that card while it
+is unpaid, and otherwise spends and doubles the cost as it always did, setting
+no Hanging On and removing no Unconscious, so a hero who let go is never offered
+Hanging On again there; knockouts are answered on the cards. A card left unpaid
+when the hero's turn passes lapses: the card says so, Hanging On goes and
+Unconscious is set, with no card offering Avoid Unconsciousness on it. A turn
+the Keeper skips, as by Next Round, lapses nothing at its end, its card lapsing
+at the hero's next turn start instead, and a change of turn order lapses no one;
+a hero without the Luck for the cost lapses at their turn's start, and a hero
+holding Dead loses Hanging On there, with no card and no Unconscious. A hero who
+takes up Hanging On during their own turn is first asked at their next. It's
+Only a Scratch that lifts the hero above zero, on a card or ranged result whose
+own Avoid Unconsciousness spend removed that hit's Unconscious, removes Hanging
+On too; a Hanging On from any other spend stays. Losing Hanging On, by a lapse,
+by that heal, by the Keeper's hand or by the end of a combat that had started,
+which removes it from every combatant and sets no Unconscious, resets the cost
+to 1, on the client that removed it. Outside combat, a combat never begun
+included, nothing asks, and Hanging On stays until the Keeper removes it. The
+turn events run on the active Keeper's client, as Burn's do: with no Keeper
 connected no card is posted and nothing lapses. Hanging On shows on the token
 and in the sheet's Effects, with nothing more on the sheet.
 
@@ -259,6 +264,12 @@ at a time)
 (diary decision 2026-12-09: It's Only a Scratch ends the Hanging On of its own
 hit)
 (diary decision 2026-12-09: Hanging On shown as Burning is)
+(diary decision 2026-12-09: a spend on another card pays the turn's card)
+(diary decision 2026-12-09: the sheet's Avoid Unconsciousness button starts no
+Hanging On)
+(diary decision 2026-12-09: a dead hero lets go of Hanging On)
+(diary decision 2026-12-09: a combat never begun leaves Hanging On)
+(diary decision 2026-12-06: the turn-start burn in the Combat document)
 -->
 
 <!--

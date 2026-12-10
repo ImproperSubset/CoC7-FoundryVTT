@@ -217,3 +217,50 @@ test('It\'s Only a Scratch on a card that made no Avoid Unconsciousness spend le
   assert.ok(hangingOn(actor))
   assert.equal(actor.system.config.luckAvoidUnconsciousness, 2)
 })
+
+test('an Avoid Unconsciousness spend on another card during the hero\'s turn pays the turn\'s card, which records it and does not lapse', async (t) => {
+  setUp(t)
+  const actor = hero({ hp: 8 })
+  const { card, end } = await atFirstTurn(actor)
+  // Healed to 8 by the Keeper, then knocked out again by 8 on another card during the hero's turn
+  actor.system.attribs.hp.value = 8
+  const second = await damageCard(actor, 8)
+  assert.deepEqual(held(actor), ['dying', 'unconscious'])
+  await pay(second, actor, CoC7ChatDamage.makeLuckSpend)
+  assert.equal(card.flags.CoC7.load.result, 'paid')
+  assert.deepEqual(card.flags.CoC7.load.luckSpent, [{ spend: 'avoidUnconsciousness', luck: 2, lifted: ['unconscious'] }])
+  assert.deepEqual(shown(card).offered, [])
+  await end(1)
+  assert.equal(card.flags.CoC7.load.result, 'paid')
+  assert.ok(hangingOn(actor))
+  assert.deepEqual(held(actor), ['dying'])
+  // 50 - 1 - 2, the turn's card asking nothing more
+  assert.equal(actor.system.attribs.lck.value, 47)
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 4)
+})
+
+test('a hero holding Dead at a turn\'s start has Hanging On removed, with no card and no Unconscious, the cost back at 1', async (t) => {
+  setUp(t)
+  const actor = hero({ hp: 8 })
+  await knockedOutAndHangingOn(actor)
+  await actor.conditionsSet(['dead'])
+  const { start } = combatWith(actor)
+  await start(1)
+  assert.equal(turnCards().length, 0)
+  assert.ok(!hangingOn(actor))
+  assert.ok(!held(actor).includes('unconscious'))
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 1)
+})
+
+test('deleting a combat that never started leaves Hanging On, as outside combat', async (t) => {
+  setUp(t)
+  const actor = hero({ hp: 8 })
+  await knockedOutAndHangingOn(actor)
+  const { combat } = combatWith(actor)
+  combat._onDelete({}, 'keeper')
+  for (let wait = 0; wait < 10; wait++) {
+    await serverRoundTrip()
+  }
+  assert.ok(hangingOn(actor))
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 2)
+})
