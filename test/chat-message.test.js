@@ -29,12 +29,12 @@ async function applyLoss (t, key) {
       }
       return amount - 2
     },
-    async setSan (value, options = {}) {
-      calls.push(['setSan', value, options.taken])
+    async loseSanity (amount, options = {}) {
+      calls.push(['loseSanity', amount, options.taken !== false])
       if (options.report) {
         options.report.budget = [{ name: 'Steady', loss: 2 }]
       }
-      return value + 2
+      return { value: this.system.attribs.san.value - amount + 2 }
     }
   }
   t.mock.method(CoC7ActorPickerDialog, 'create', async () => 'Actor.investigator')
@@ -57,7 +57,7 @@ test('a rolled value applied as damage to hit points is a loss the actor takes, 
 
 test('a rolled value applied as damage to Sanity is a loss the actor takes, and the message says what a talent\'s round budget took', async (t) => {
   const { calls, posted } = await applyLoss(t, 'san')
-  // 50 less the 4 rolled
-  assert.deepEqual(calls, [['setSan', 46, true]])
+  // the 4 rolled, through the one Sanity loss function
+  assert.deepEqual(calls, [['loseSanity', 4, true]])
   assert.deepEqual(posted, ['CoC7.RollAsModifier.Modifier.DamagedName<br>CoC7.Talent.RoundBudgetUsed'])
 })

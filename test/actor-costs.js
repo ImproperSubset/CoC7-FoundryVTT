@@ -200,7 +200,7 @@ export function investigator ({ mp = 10, san = 50, pow = 50, items = [], canUpda
     },
     canUserModify: () => canUpdate,
     dealDamage: mock.fn(async () => {}),
-    setSan: mock.fn(async () => {}),
+    loseSanity: mock.fn(async () => ({})),
     update: mock.fn(async (data) => {
       for (const [path, value] of Object.entries(data)) {
         const keys = path.split('.')
@@ -219,7 +219,7 @@ export function investigator ({ mp = 10, san = 50, pow = 50, items = [], canUpda
 export function changes (actor) {
   return {
     update: actor.update.mock.calls.map(call => call.arguments[0]),
-    setSan: actor.setSan.mock.calls.map(call => call.arguments[0]),
+    loseSanity: actor.loseSanity.mock.calls.map(call => [call.arguments[0], call.arguments[1]?.taken]),
     dealDamage: actor.dealDamage.mock.calls.map(call => call.arguments)
   }
 }

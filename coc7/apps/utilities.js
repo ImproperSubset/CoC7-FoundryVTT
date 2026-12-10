@@ -9,6 +9,21 @@ import deprecated from '../deprecated.js'
 
 export default class CoC7Utilities {
   /**
+   * The actors of a combat's combatants, each once
+   * @param {Document} combat
+   * @returns {Set<Document>}
+   */
+  static combatantActors (combat) {
+    const actors = new Set()
+    for (const combatant of combat.combatants ?? []) {
+      if (combatant.actor) {
+        actors.add(combatant.actor)
+      }
+    }
+    return actors
+  }
+
+  /**
    * Get Characteristic Names
    * @param {string} characteristic
    * @returns {object}

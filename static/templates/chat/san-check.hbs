@@ -63,6 +63,22 @@
               {{~> 'systems/CoC7/templates/chat/parts/roll-no-formula-dice.hbs' checkRevealed=true flavor='' diceGroup=intDiceGroup bonusDice=intBonusDice bonusType=intBonusType buttons=[]}}
             {{/if}}
             {{#if hasInsanity}}
+              {{#if indefinitelyInsane}}
+                <div class="tag">{{localize 'CoC7.IndefinitelyInsane'}}</div>
+              {{/if}}
+              {{#if temporaryInsaneHours}}
+                <div class="tag">{{temporaryInsaneHours}}</div>
+              {{/if}}
+              {{#if insaneHoursDue}}
+                <div class="owner-and-keeper-block coc7-card-buttons flexrow" data-actor-uuid="{{actorUuid}}">
+                  <button data-action="roll-insane-hours">{{localize 'CoC7.RollInsaneHours'}}</button>
+                </div>
+              {{/if}}
+              {{#if boutDurationDue}}
+                <div class="owner-and-keeper-block coc7-card-buttons flexrow" data-actor-uuid="{{actorUuid}}">
+                  <button data-action="roll-bout-duration">{{#if boutRealTime}}{{localize 'CoC7.RollBoutRounds'}}{{else}}{{localize 'CoC7.RollBoutHours'}}{{/if}}</button>
+                </div>
+              {{/if}}
               {{#unless boutOfMadnessOver}}
                 <div class="tag">{{localize 'CoC7.EnteringBoutOfMadness'}}{{#if (and boutOfMadnessResolved actorTempoInsaneDurationText)}} ({{actorTempoInsaneDurationText}}){{/if}}</div>
               {{/unless}}
@@ -80,13 +96,6 @@
 
                 {{#if boutOfMadnessOver}}
                   <div class="tag">{{localize 'CoC7.BoutOfMadnessLasted'}} {{boutDuration}} {{#if boutRealTime}}{{localize 'CoC7.rounds'}}{{/if}}{{#if boutSummary}}{{localize 'CoC7.hours'}}{{/if}}</div>
-
-                  {{#if indefinitelyInsane}}
-                    <div class="tag">{{localize 'CoC7.IndefinitelyInsane'}}</div>
-                  {{/if}}
-                  {{#if temporaryInsane}}
-                    <div class="tag">{{localize 'CoC7.TemporaryInsane'}}</div>
-                  {{/if}}
                 {{/if}}
               {{/if}}
             {{/if}}
@@ -136,7 +145,7 @@
     {{#if permanentlyInsane}}
       <div class="tag important">{{localize 'CoC7.PlayerPermanentlyInsane'}}</div>
     {{else}}
-      {{#unless boutOfMadnessResolved}}
+      {{#unless (or boutOfMadnessResolved boutDurationDue)}}
         <div class="coc7-card-buttons flexrow">
           <button data-action="enterBoutOfMadnessRealTime">{{localize 'CoC7.BoutRealTime'}}</button>
           <button data-action="enterBoutOfMadnessSummary">{{localize 'CoC7.BoutSummary'}}</button>
@@ -164,18 +173,18 @@
     <div class="tag">{{localize 'CoC7.BackgroundFlagsMythosHardened'}}</div>
   {{/if}}
 
-  {{#if sanReason}}
-    {{#if (and hasInsanity sanLossFinal (not cthulhuMythosAwarded))}}
-      <div class="coc7-card-buttons flexrow">
-        {{#if firstEncounter}}
-          <button data-action="cthulhuMythosAwarded">{{localize 'CoC7.MythosFirstEncounter'}}</button>
-        {{else}}
-          <button data-action="cthulhuMythosAwarded">{{localize 'CoC7.MythosAlreadyEncountered'}}</button>
-        {{/if}}
-        <button data-action="noMythosGained">{{localize 'CoC7.DisregardMythosGain'}}</button>
-      </div>
-    {{/if}}
+  {{#if mythosAward}}
+    <div class="coc7-card-buttons flexrow">
+      {{#if firstEncounter}}
+        <button data-action="cthulhuMythosAwarded">{{localize 'CoC7.MythosFirstEncounter'}}</button>
+      {{else}}
+        <button data-action="cthulhuMythosAwarded">{{localize 'CoC7.MythosAlreadyEncountered'}}</button>
+      {{/if}}
+      <button data-action="noMythosGained">{{localize 'CoC7.DisregardMythosGain'}}</button>
+    </div>
+  {{/if}}
 
+  {{#if sanReason}}
     {{#if sanLossReasonEncountered}}
       <div class="tag">{{localize 'CoC7.AlreadyEncountered'}} "{{sanReason}}"</div>
       <div class="tag">{{localize 'CoC7.AlreadyLost'}}: {{sanLostToReason}}</div>

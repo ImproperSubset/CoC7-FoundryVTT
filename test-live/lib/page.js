@@ -1480,7 +1480,7 @@ export function installLiveTest () {
       }
 
       /**
-       * An investigator of the scenario's own, from Live Shooter, owned by Test Player 1, with the Sanity and INT given and, where asked, a Cthulhu Mythos skill, rested by the Keeper so its day starts before any loss: the base actors' daily limit is 0, which no rest has set
+       * An investigator of the scenario's own, from Live Shooter, owned by Test Player 1, with the Sanity and INT given and, where asked, a Cthulhu Mythos skill; never rested, its daily limit the base actors' 0, which its first loss raises to a fifth of its Sanity
        * @param {object} options
        * @param {string} options.name
        * @param {int} options.san
@@ -1495,7 +1495,6 @@ export function installLiveTest () {
         if (cthulhuMythos !== null) {
           await t.skill(investigator, { name: 'Cthulhu Mythos', value: cthulhuMythos, cocid: 'i.skill.cthulhu-mythos' })
         }
-        await t.rest([investigator])
         return investigator
       }
 
@@ -1567,7 +1566,8 @@ export function installLiveTest () {
         return {
           tags: [...document.querySelectorAll(card + '.tag, ' + card + '.coc7-chat-description > .coc7-chat-description')].map(element => element.textContent.trim().replace(/\s+/g, ' ')),
           actions: [...document.querySelectorAll(card + 'button[data-action]')].map(button => button.dataset.action),
-          load: Object.fromEntries(['hasInsanity', 'temporaryInsane', 'indefinitelyInsane', 'permanentlyInsane', 'memoryRepressed', 'immuneAlreadyInBout', 'immuneToCreature', 'limitedLossToCreature', 'rolledSanLoss', 'preHardenedSanLoss', 'sanLossFinal', 'boutDuration', 'mythosGained', 'cardOpen'].map(key => [key, load[key] ?? null]))
+          rolls: game.messages.get(messageId).rolls.map(roll => roll.formula.toLowerCase().replace(/\s+/g, '') + '=' + roll.total),
+          load: Object.fromEntries(['hasInsanity', 'temporaryInsane', 'insaneHours', 'indefinitelyInsane', 'permanentlyInsane', 'memoryRepressed', 'immuneAlreadyInBout', 'immuneToCreature', 'limitedLossToCreature', 'rolledSanLoss', 'preHardenedSanLoss', 'sanLossFinal', 'boutDuration', 'mythosGained', 'cardOpen'].map(key => [key, load[key] ?? null]))
         }
       }
 
@@ -1604,6 +1604,60 @@ export function installLiveTest () {
       t.endBout = async (messageId, actor) => {
         await t.sanStep('Keeper', messageId, 'boutOfMadnessOver')
         await waitFor(() => !game.actors.get(actor.id).statuses.has('tempoInsane'))
+      }
+
+      /**
+       * Test Player 1 rolls the hours of its investigator's temporary insanity, 1D10, with the card's button
+       * @param {string} messageId
+       * @param {number} face the d10's face
+       * @returns {Promise}
+       */
+      t.insaneHours = async (messageId, face) => {
+        await t.sanStep('Test Player 1', messageId, 'roll-insane-hours', [[10, face]])
+      }
+
+      /**
+       * The Keeper chooses how a bout of madness is played, then Test Player 1 rolls its length, 1D10, with the card's button
+       * @param {string} messageId
+       * @param {string} kind RealTime or Summary
+       * @param {number} face the d10's face
+       * @returns {Promise}
+       */
+      t.bout = async (messageId, kind, face) => {
+        await t.sanStep('Keeper', messageId, 'enterBoutOfMadness' + kind)
+        await t.sanStep('Test Player 1', messageId, 'roll-bout-duration', [[10, face]])
+      }
+
+      /**
+       * Test Player 1's investigator made temporarily insane, its bout not yet begun: a Sanity check card of the creature's, a failed roll of 83 losing the most of 1D6, 6 of 45; an INT roll of 23, a success; and 7 of 1D10 hours; waits until it holds Insanity
+       * @param {Document} creature the source, its failed loss 1D6
+       * @param {Document|object} actor anything with the investigator's id
+       * @returns {Promise<Document>} the card's message
+       */
+      t.temporarilyInsane = async (creature, actor) => {
+        const card = await t.sanCard(creature, actor)
+        await t.failSan(card.id, actor, { sanDice: [[10, 8], [10, 3]], lossDice: [[6, 6]] })
+        await t.sanStep('Test Player 1', card.id, 'roll-int-check', [[10, 2], [10, 3]])
+        await t.insaneHours(card.id, 7)
+        await t.waitConditions(actor, ['indefInsane'])
+        return card
+      }
+
+      /**
+       * An investigator temporarily insane, its bout not yet begun, in a started combat: a ghoul's failed roll and loss of 6 of 45, an INT roll of 23 and 7 hours; then a combat of the ghoul and the investigator, the ghoul's turn first, the combat the Keeper's tracker shows
+       * @param {string} name the investigator's name, its own in the scenario
+       * @returns {Promise<object>} { harvey, card, combat, whispers }: the investigator, its Sanity check card, the combat, and whispers() the messages whispered about its bout since, each { content, to }, to the names of those it is whispered to, sorted
+       */
+      t.boutCombat = async name => {
+        const harvey = await t.investigator({ name })
+        const ghoul = await t.creature({ name: name + "'s Ghoul", type: 'Ghoul', passed: '0', failed: '1D6' })
+        const card = await t.temporarilyInsane(ghoul, harvey)
+        const combat = await t.combat([ghoul, harvey])
+        await combat.activate()
+        await combat.startCombat()
+        const before = new Set(game.messages.map(m => m.id))
+        const whispers = () => game.messages.filter(m => !before.has(m.id) && m.speaker.actor === harvey.id && m.whisper.length > 0 && !m.flags.CoC7?.load).sort((a, b) => a.timestamp - b.timestamp).map(m => ({ content: m.content, to: m.whisper.map(id => game.users.get(id).name).sort() }))
+        return { harvey, card, combat, whispers }
       }
 
       /**

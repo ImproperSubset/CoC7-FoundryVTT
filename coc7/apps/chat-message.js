@@ -49,7 +49,8 @@ export default class CoC7ChatMessage {
                       case 'san':
                         {
                           const oldValue = parseInt(actor.system.attribs[key].value, 10)
-                          const newValue = await actor.setSan(Math.max(0, oldValue + total), { taken: total < 0, report })
+                          // A loss goes through the one Sanity loss function, a gain sets the value (diary decision 2026-12-10: one Sanity loss function)
+                          const newValue = (total < 0 ? (await actor.loseSanity(-total, { report })).value : await actor.setSan(Math.max(0, oldValue + total)))
                           total = newValue - oldValue
                         }
                         break

@@ -33,7 +33,7 @@ async function costsSpent (card) {
  * @param {object} card the card the roll saved
  */
 async function assertRolledFree (actor, rolls, card) {
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(rolls.d100s.mock.callCount(), 1)
   assert.deepEqual(await costsSpent(card), [])
 }
@@ -68,7 +68,7 @@ for (const generation of [13, 14]) {
     const rolls = countRolls(t, costlyWeapon())
     const card = await rollRanged(t)
     // 10 MP less 1
-    assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 9 }], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 9 }], loseSanity: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 1)
     assert.deepEqual(await costsSpent(card), [MP_SPENT_1])
   })
@@ -119,7 +119,7 @@ for (const generation of [13, 14]) {
     const actor = attacker({ mp: 10 })
     const rolls = countRolls(t, costlyWeapon({ costs: {} }))
     await rollRanged(t)
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.deepEqual(TestRoll.formulas, [])
     assert.equal(rolls.d100s.mock.callCount(), 1)
   })
@@ -130,7 +130,7 @@ for (const generation of [13, 14]) {
     const rolls = countRolls(t, costlyWeapon())
     assert.equal(await rollRanged(t), undefined)
     assert.equal(TestDialog.shown.length, 1)
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 0)
     assert.equal(rolls.ammunition.mock.callCount(), 0)
   })
@@ -153,7 +153,7 @@ for (const generation of [13, 14]) {
     const warned = t.mock.method(ui.notifications, 'warn')
     assert.equal(await rollRanged(t), undefined)
     assert.deepEqual(TestRoll.formulas, [])
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 0)
     assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.Weapon.AttackCostOwnerMustRoll'])
   })
@@ -163,7 +163,7 @@ for (const generation of [13, 14]) {
     const rolls = countRolls(t, costlyWeapon({ costs: { mp: 'abc', san: '1' } }))
     const warned = t.mock.method(ui.notifications, 'warn')
     assert.equal(await rollRanged(t), undefined)
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 0)
     assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.CostUnrollable'])
   })
@@ -224,7 +224,7 @@ for (const generation of [13, 14]) {
     attacker({}, 'Actor.target')
     const rolls = countRolls(t, costlyWeapon({ rngd: false }))
     assert.equal(await clickRoll(t, CoC7ChatCombatMelee, savedMeleeMessage({ finalPoolModifier: 0, itemUuid: 'Item.weapon' }), { action: 'attackerRoll', skill: 'skill' }), undefined)
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(rolls.d100s.mock.callCount(), 0)
   })
 

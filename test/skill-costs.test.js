@@ -279,7 +279,7 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
     const d100s = countD100s(t)
     const check = await rollFromSheet(t, actor, 'Psychometry')
     // 10 MP less the 9 rolled
-    assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 1 }], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 1 }], loseSanity: [], dealDamage: [] })
     assert.equal(d100s.roll.mock.callCount(), 1)
     assert.deepEqual((await savedCard(t, check)).flags.CoC7.load.costsSpent, [MP_SPENT_9])
   })
@@ -322,7 +322,7 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
     const warned = t.mock.method(ui.notifications, 'warn')
     assert.equal(await rollFromSheet(t, actor, 'Psychometry'), undefined)
     assert.deepEqual(TestRoll.formulas, [])
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(d100s.roll.mock.callCount(), 0)
     assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.SkillCheckCostOwnerMustRoll'])
   })
@@ -382,7 +382,7 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
     const actor = psychic({ ...options, mp: 10 })
     const d100s = countD100s(t)
     const speedCheck = await rollSpeedCheckFromDialog(t, actor)
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(d100s.roll.mock.callCount(), 1)
     assert.notEqual(speedCheck.checkData, undefined)
   })
@@ -406,7 +406,7 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
     await CoC7ModelsItemChaseSheet.prototype._onButtonClick.call(sheet, { preventDefault: () => {}, currentTarget: button })
     // The sheet does not wait for the roll it starts
     await new Promise(resolve => setTimeout(resolve, 0))
-    assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+    assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
     assert.equal(d100s.roll.mock.callCount(), 1)
     assert.equal(toMessage.mock.callCount(), 1)
   })
@@ -462,7 +462,7 @@ test('a skill\'s own cost and a matching talent\'s cost both spend on one d100',
   const d100s = countD100s(t)
   const check = await rollFromSheet(t, actor, 'Psychometry')
   // 20 MP less the talent's 9 rolled and the skill's 2
-  assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 9 }], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 9 }], loseSanity: [], dealDamage: [] })
   assert.deepEqual(TestRoll.formulas, ['1D6+4', '2'])
   assert.equal(d100s.roll.mock.callCount(), 1)
   assert.deepEqual((await savedCard(t, check)).flags.CoC7.load.costsSpent, [{ isPush: false, losses: [{ name: 'hint.mp', value: '-11 CoC7.Points' }], dice: ['<roll>hint.mp: 1D6+4 = 9</roll>'] }])
@@ -507,7 +507,7 @@ test('a cancelled roll dialog spends nothing and rolls no d100', async (t) => {
   const d100s = countD100s(t)
   assert.equal(await rollFromSheet(t, actor, 'Psychometry', false), undefined)
   assert.deepEqual(TestRoll.formulas, [])
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(d100s.roll.mock.callCount(), 0)
 })
 
@@ -517,7 +517,7 @@ test('a skill the talent does not match spends nothing', async (t) => {
   const d100s = countD100s(t)
   const check = await rollFromSheet(t, actor, 'Psychology')
   assert.deepEqual(TestRoll.formulas, [])
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(d100s.roll.mock.callCount(), 1)
   assert.deepEqual((await savedCard(t, check)).flags.CoC7.load.costsSpent, [])
 })
@@ -543,7 +543,7 @@ test('a skill roll short of MP offers HP, and proceeding takes the rest as HP ig
   await rollFromSheet(t, actor, 'Psychometry')
   assert.equal(TestDialog.shown.length, 1)
   // 9 rolled against 6 MP: all 6 MP spent, the 3 short taken as HP
-  assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 0 }], setSan: [], dealDamage: [[3, { ignoreArmor: true }]] })
+  assert.deepEqual(changes(actor), { update: [{ 'system.attribs.mp.value': 0 }], loseSanity: [], dealDamage: [[3, { ignoreArmor: true }]] })
   assert.equal(d100s.roll.mock.callCount(), 1)
 })
 
@@ -552,7 +552,7 @@ test('a skill roll short of MP whose HP offer is cancelled spends nothing and ro
   const actor = psychic({ mp: 6 })
   const d100s = countD100s(t)
   assert.equal(await rollFromSheet(t, actor, 'Psychometry'), undefined)
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(d100s.roll.mock.callCount(), 0)
 })
 
@@ -568,13 +568,13 @@ test('a push short of MP whose HP offer is cancelled leaves the card unpushed', 
   assert.equal(d100s.pushRoll.mock.callCount(), 0)
 })
 
-test('SAN goes through setSan and HP through dealDamage ignoring armour', async (t) => {
+test('SAN goes through loseSanity as a cost, no loss taken, and HP through dealDamage ignoring armour', async (t) => {
   setRolls({ '1D3': 2, 2: 2 })
   const actor = psychic({ costs: [{ modify: 'san', value: '1D3' }, { modify: 'hp', value: '2' }] })
   countD100s(t)
   await rollFromSheet(t, actor, 'Psychometry')
-  // 50 SAN less 2 rolled; 2 HP fixed
-  assert.deepEqual(changes(actor), { update: [], setSan: [48], dealDamage: [[2, { ignoreArmor: true }]] })
+  // 2 SAN rolled; 2 HP fixed
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [[2, false]], dealDamage: [[2, { ignoreArmor: true }]] })
 })
 
 test('a cost that cannot be rolled spends nothing, rolls no d100 and is told', async (t) => {
@@ -583,7 +583,7 @@ test('a cost that cannot be rolled spends nothing, rolls no d100 and is told', a
   const d100s = countD100s(t)
   const warned = t.mock.method(ui.notifications, 'warn')
   assert.equal(await rollFromSheet(t, actor, 'Psychometry'), undefined)
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(d100s.roll.mock.callCount(), 0)
   assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), ['CoC7.CostUnrollable'])
 })
