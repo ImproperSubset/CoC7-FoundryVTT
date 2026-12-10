@@ -1,29 +1,5 @@
 # Plan
 
-- **Dice players roll and everyone can see**: a survey of every roll in play,
-  and three changes from it:
-
-  - **Players' buttons:** each die that decides something about a player's
-    investigator, but that the system rolls itself or Dice So Nice does not
-    show, gets a button on the card for the investigator's player, which the
-    Keeper can also press, with the dice shown in Dice So Nice. Burn's Luck roll
-    on an investigator is the one known case. The development phase's rolls, a
-    tome's 1D4 and characteristic rolls appear to meet this already. Dice for
-    the Keeper's NPCs stay automatic.
-  - **Dice behind every result:** each number on a chat card that dice produced
-    expands on a click to its formula and each die rolled, as the check card's
-    d100 does through `static/templates/chat/parts/roll-dice.hbs`, and carries a
-    die icon marking it as clickable.
-  - **The survey:** lists every card and every number on it that dice produced,
-    with whether it is shown in Dice So Nice, whether it can be expanded, and
-    whether its roll is the player's. The design is settled on that list before
-    building.
-
-  Each roll's result, and where it shows on the card, stay as they are. Checked
-  by: a live test for each changed roll, clicked by the test player, that the
-  roll is made and its message carries the dice Dice So Nice shows; and for each
-  card changed, a live test that clicking the number shows its dice.
-
 - **The talent budget's sheet edit tested live**: a live scenario in
   `test-live/talent-round.live.js` in which, in a started combat, an
   investigator holding a per-round "taking Sanity loss" talent loses Sanity and

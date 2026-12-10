@@ -1440,17 +1440,21 @@ export default class CoC7InvestigatorWizard extends foundry.applications.api.Han
             if (!this.coc7Config.requiresAgeAdjustments.edu.rolled && this.coc7Config.requiresAgeAdjustments.edu.total) {
               let value = parseInt(this.coc7Config.setupPoints.edu, 10)
               const message = []
+              // The dice rolled, carried on the message so Dice So Nice shows them, and each number shown as its roll, which opens to its dice (diary decision 2026-12-10: the wizard's rolls carried on its messages)
+              const diceRolled = []
               for (let rolls = this.coc7Config.requiresAgeAdjustments.edu.total; rolls > 0; rolls--) {
                 const upgradeRoll = await CoC7DicePool.rollNewPool({ })
+                diceRolled.push(...upgradeRoll.newRolls)
                 if (upgradeRoll.total > value) {
                   const augmentDie = await new Roll('1d10').evaluate()
+                  diceRolled.push(augmentDie)
                   message.push(`<span class="coc7-upgrade-success">${game.i18n.format(
                     'CoC7.DevSuccess',
                     {
                       item: game.i18n.localize('CHARAC.Education'),
-                      die: upgradeRoll.total,
+                      die: CoC7Utilities.rollAnchor(upgradeRoll.newRolls[0], upgradeRoll.total, { shown: upgradeRoll.total }),
                       score: value,
-                      augment: augmentDie.total
+                      augment: CoC7Utilities.rollAnchor(augmentDie, augmentDie.total)
                     }
                   )}</span><br>`)
                   value = value + parseInt(augmentDie.total, 10)
@@ -1459,7 +1463,7 @@ export default class CoC7InvestigatorWizard extends foundry.applications.api.Han
                     'CoC7.DevFailure',
                     {
                       item: game.i18n.localize('CHARAC.Education'),
-                      die: upgradeRoll.total,
+                      die: CoC7Utilities.rollAnchor(upgradeRoll.newRolls[0], upgradeRoll.total, { shown: upgradeRoll.total }),
                       score: value
                     }
                   )}</span><br>`)
@@ -1472,6 +1476,7 @@ export default class CoC7InvestigatorWizard extends foundry.applications.api.Han
                   alias: game.user.name
                 },
                 content: message.join(''),
+                rolls: diceRolled,
                 whisper: ChatMessage.getWhisperRecipients('GM')
               })
               this.coc7Config.setupModifiers.edu = value - parseInt(this.coc7Config.setupPoints.edu, 10)
@@ -1516,6 +1521,8 @@ export default class CoC7InvestigatorWizard extends foundry.applications.api.Han
                 alias: game.user.name
               },
               content: html,
+              // Carried on the message so Dice So Nice shows it (diary decision 2026-12-10: the wizard's rolls carried on its messages)
+              rolls: [die],
               whisper: ChatMessage.getWhisperRecipients('GM')
             })
             this.render({ force: true })

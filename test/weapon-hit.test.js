@@ -326,7 +326,7 @@ test('a check link carries a callback to the weapon and its context', async () =
   assert.equal(link._createDocumentLink(null), '@coc7.check[subtype:attribute,name:lck,callbackUuid:Actor.attacker.Item.pistol,callbackContext:Actor.target]{Luck}')
 })
 
-test('a check link\'s callback reaches the roll request for an attribute, a characteristic and a skill, with preventStandby and messageMode', async (t) => {
+test('a check link\'s callback reaches the roll request for an attribute, a characteristic and a skill, with preventStandby, forceStandby and messageMode', async (t) => {
   let requested
   t.mock.method(CoC7RollNormalize, 'trigger', async (config) => {
     requested = config
@@ -345,13 +345,15 @@ test('a check link\'s callback reaches the roll request for an attribute, a char
     }
   })
   // preventStandby: a roll no one asked the Keeper to make, such as Burn's Luck, is not held for the Keeper to release; messageMode: the card's chat mode, in place of the user's own
-  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext: 'Actor.target', preventStandby: true, messageMode: 'publicroll' } // cspell:disable-line
+  // forceStandby: a roll the player throws, such as Burn's Luck on their investigator, held on its card for the Roll button whatever the setting
+  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext: 'Actor.target', preventStandby: true, forceStandby: true, messageMode: 'publicroll' } // cspell:disable-line
   for (const roll of [() => actor.attributeCheck('lck', true, { ...options }), () => actor.characteristicCheck('pow', true, { ...options }), () => actor.skillCheck('Dodge', true, { ...options })]) {
     requested = undefined
     await roll()
     assert.equal(requested.callbackUuid, 'Actor.attacker.Item.pistol')
     assert.equal(requested.callbackContext, 'Actor.target')
     assert.equal(requested.preventStandby, true)
+    assert.equal(requested.forceStandby, true)
     // The roll request's isBlind is what CoC7RollNormalize.runRoll gives the check's blind setter, which takes a chat mode
     assert.equal(requested.isBlind, 'publicroll') // cspell:disable-line
   }

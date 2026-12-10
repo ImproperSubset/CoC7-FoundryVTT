@@ -421,6 +421,42 @@ export function installLiveTest () {
         },
 
         /**
+         * A message's rolls, as the Keeper's page has them, each as formula=total, the formula in lower case without spaces, so a d100 reads 1dt+1d10
+         * @param {string} messageId
+         * @returns {Array<string>}
+         */
+        rollsOf: messageId => game.messages.get(messageId).rolls.map(roll => roll.formula.toLowerCase().replace(/\s+/g, '') + '=' + roll.total),
+
+        /**
+         * Click a number shown as core's inline result of its roll in a chat message, as a person clicks it to see its dice, and read what it then shows
+         * @param {string} page
+         * @param {string} messageId
+         * @param {int} nth which of the message's inline results Dice So Nice is told to leave, in the order the chat log shows them
+         * @returns {Promise<object>} { shown, formula, faces }: the number shown, and the formula and each die's face the opened result shows
+         */
+        anchorDice: async (page, messageId, nth = 0) => {
+          // The system's own, marked so Dice So Nice leaves them to the message's rolls; a chase card's older ones carry no such mark
+          const anchors = '#chat .chat-message[data-message-id="' + messageId + '"] a.inline-roll.inline-result.inline-dsn-hidden'
+          await inPage(page, selector => globalThis.liveTest.waitFor(() => document.querySelector(selector)), anchors)
+          await click(page, anchors + ' >> nth=' + nth)
+          const shown = await inPage(page, ([selector, nth]) => globalThis.liveTest.waitFor(() => {
+            const anchor = document.querySelectorAll(selector)[nth]
+            if (!anchor?.classList.contains('expanded') || !anchor.querySelector('.dice-tooltip')) {
+              return null
+            }
+            return {
+              shown: [...anchor.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim(),
+              formula: [...anchor.querySelectorAll('.dice-tooltip .part-formula')].map(element => element.textContent.trim()),
+              faces: [...anchor.querySelectorAll('.dice-tooltip .dice-rolls .roll')].map(element => element.textContent.trim())
+            }
+          }), [anchors, nth])
+          // Closed again with a second click, as a person closes it, so its dice cover nothing beside it
+          await click(page, anchors + ' >> nth=' + nth)
+          await inPage(page, ([selector, nth]) => globalThis.liveTest.waitFor(() => !document.querySelectorAll(selector)[nth]?.classList.contains('expanded')), [anchors, nth])
+          return shown
+        },
+
+        /**
          * Pick an actor in the actor picker the system opens when a roll could be for more than one of the user's actors, as a person would: click it, then Pick
          * @param {string} page
          * @param {string} uuid the actor's, or its token's where it has one on the canvas
@@ -805,6 +841,19 @@ export function installLiveTest () {
         const pistol = await t.giveFromPack(shooter, 'CoC7.hh-items', 'hhFlamePistol001')
         await t.recordScripts(pistol)
         return { shooter, target: victim, pistol }
+      }
+
+      /**
+       * The Keeper's own shooter, made from Live Shooter with no player owning it, hits a player's investigator, Live Shooter as it is, which Test Player 1 owns, Luck 50, HP 12, with the Flame Pistol and its recorder: 35, damage 4, dealt by the Keeper, no die drawn in the Keeper's page for the investigator's Luck
+       * @returns {Promise<object>} { victim, luck }: the investigator and its Burn Luck card, unrolled
+       */
+      t.keepersHit = async () => {
+        const player = game.users.getName('Test Player 1').id
+        const { shooter, target: victim, pistol } = await t.range({ target: 'Live Shooter', shooterChanges: { ownership: { [player]: 0 } }, names: { shooter: 'Cultist', target: 'Victim' } })
+        await t.shoot({ page: 'Keeper', attacker: shooter, weapon: pistol, targets: [victim], attackDice: [[10, 3], [10, 5], [10, 2]], damageDice: [[10, 4]], keeperDice: [] })
+        const luck = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-1-' + victim.uuid)
+        await t.rolled('Keeper')
+        return { victim, luck }
       }
 
       /**

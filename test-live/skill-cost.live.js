@@ -13,7 +13,9 @@ const results = await runScenarios([
     const first = await roll([[6, 2], [10, 5], [10, 5]])
     const afterFirst = mp()
     const second = await roll([[6, 1], [10, 9], [10, 9]])
-    return { afterFirst, afterSecond: mp(), firstSpent: first.flags.CoC7.load.costsSpent?.length ?? 0, secondSpent: second.flags.CoC7.load.costsSpent?.length ?? 0, skill: first.flags.CoC7.load.key }
+    // The card carries the cost's roll with its d100, so Dice So Nice shows it (diary decision 2026-12-10: cost rolls carried on the card's message)
+    const rolls = t.rollsOf(first.id)
+    return { afterFirst, afterSecond: mp(), firstSpent: first.flags.CoC7.load.costsSpent?.length ?? 0, secondSpent: second.flags.CoC7.load.costsSpent?.length ?? 0, skill: first.flags.CoC7.load.key, rolls }
   }],
   ['a weapon attack spends none of its skill cost', async t => {
     const { shooter, target } = await t.range({ shooterChanges: { system: { characteristics: { pow: { value: 100 } }, attribs: { mp: { value: 20 } } } } })
@@ -51,7 +53,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', card.id, 'button[data-action="push"]')
     await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.costsSpent?.length === 2)
     await t.rolled('Test Player 1')
-    return { rolled, pushed: mp() }
+    return { rolled, pushed: mp(), rolls: t.rollsOf(card.id) }
   }],
   ['a standby card spends nothing until its owner rolls it', async t => {
     const setting = game.settings.get('CoC7', 'stanbyGMRolls')
@@ -92,7 +94,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', card.id, 'button[data-action="rollActor"][data-actor-uuid="' + psychic.uuid + '"]')
     await t.waitFor(() => Object.values(game.messages.get(card.id).flags.CoC7.load.actorRolls).some(roll => roll.costsSpent?.length))
     await t.rolled('Test Player 1')
-    return { psychic: mp(), rival: { before: rivalBefore, after: rivalMp() } }
+    return { psychic: mp(), rival: { before: rivalBefore, after: rivalMp() }, rolls: t.rollsOf(card.id) }
   }],
   ['a combined roll spends the costs of its skills once', async t => {
     const { psychic, mp } = await t.psychic()
@@ -105,7 +107,7 @@ const results = await runScenarios([
     await t.clickCard('Test Player 1', card.id, 'button[data-action="rollActor"][data-actor-uuid="' + psychic.uuid + '"]')
     await t.waitFor(() => Object.values(game.messages.get(card.id).flags.CoC7.load.actorRolls).some(roll => roll.costsSpent?.length))
     await t.rolled('Test Player 1')
-    return { mp: mp() }
+    return { mp: mp(), rolls: t.rollsOf(card.id) }
   }],
   ['a chase obstacle check spends the cost, and a chase speed check none', async t => {
     const setting = game.settings.get('CoC7', 'stanbyGMRolls')
@@ -239,6 +241,8 @@ test('each roll of the skill spends its cost', () => {
   assert.equal(v.afterSecond, 9)
   assert.equal(v.firstSpent, 1)
   assert.equal(v.secondSpent, 1)
+  // 1D6 2, +4; then the d100 of tens 50 and units 5 (diary decision 2026-12-10: cost rolls carried on the card's message)
+  assert.deepEqual(v.rolls, ['1d6+4=6', '1dt+1d10=55'])
 })
 
 test('a weapon attack spends none of its skill cost', () => {
@@ -261,7 +265,9 @@ test('an effect left applying to the actor sets no cost', () => {
 
 test('a talent cost is spent with the skill cost on the roll and on its push', () => {
   const v = scenarioValue(results['a talent cost is spent with the skill cost on the roll and on its push'])
-  assert.deepEqual(v, { rolled: 13, pushed: 7 })
+  assert.deepEqual({ rolled: v.rolled, pushed: v.pushed }, { rolled: 13, pushed: 7 })
+  // Each spend's 1D6+4 and its d100; the talent's 1 is no roll (diary decision 2026-12-10: cost rolls carried on the card's message)
+  assert.deepEqual(v.rolls, ['1d6+4=6', '1dt+1d10=55', '1d6+4=5', '1dt+1d10=66'])
 })
 
 test('a standby card spends nothing until its owner rolls it', () => {
@@ -272,12 +278,16 @@ test('a standby card spends nothing until its owner rolls it', () => {
 test('an opposed roll spends the cost of the skill rolled against', () => {
   const v = scenarioValue(results['an opposed roll spends the cost of the skill rolled against'])
   // The rival's Dodge costs nothing: 10 before and after
-  assert.deepEqual(v, { psychic: 11, rival: { before: 10, after: 10 } })
+  assert.deepEqual({ psychic: v.psychic, rival: v.rival }, { psychic: 11, rival: { before: 10, after: 10 } })
+  // The rival's 77, then the psychic's 1D6+4 of 8 and its 55: the card carries every d100 and cost roll (diary decision 2026-12-10: the opposed and combined cards' d100s carried on the message) (diary decision 2026-12-10: cost rolls carried on the card's message)
+  assert.deepEqual(v.rolls, ['1dt+1d10=77', '1d6+4=8', '1dt+1d10=55'])
 })
 
 test('a combined roll spends the costs of its skills once', () => {
   const v = scenarioValue(results['a combined roll spends the costs of its skills once'])
-  assert.deepEqual(v, { mp: 10 })
+  assert.equal(v.mp, 10)
+  // Psychometry's 1D6+4 of 9, then the one d100, 55 (diary decision 2026-12-10: the opposed and combined cards' d100s carried on the message) (diary decision 2026-12-10: cost rolls carried on the card's message)
+  assert.deepEqual(v.rolls, ['1d6+4=9', '1dt+1d10=55'])
 })
 
 test('a chase obstacle check spends the cost, and a chase speed check none', () => {

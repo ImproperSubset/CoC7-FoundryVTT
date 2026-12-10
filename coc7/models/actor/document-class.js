@@ -2695,12 +2695,13 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
-   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby and messageMode where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept) (diary decision 2026-12-06: preventStandby passed on through the check callback helper)
+   * Pass a check link's callback, a document uuid and its context, on to the roll request where both are given, and preventStandby, forceStandby and messageMode where given, kept to this one helper so upstream's lines in the three checks stay as they are (diary decision 2026-12-06: a check link's callback passed on through one helper, its set kept) (diary decision 2026-12-06: preventStandby passed on through the check callback helper) (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
    * @param {object} config roll request
    * @param {object} options
    * @param {string} options.callbackUuid
    * @param {string} options.callbackContext
    * @param {boolean} options.preventStandby
+   * @param {boolean} options.forceStandby hold the card for its Roll button whatever the world setting and whoever makes it
    * @param {string} options.messageMode a chat mode for the card in place of the user's own, such as CHAT_MESSAGE_MODE.PUBLIC
    */
   static #setCheckCallback (config, options) {
@@ -2710,6 +2711,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     }
     if (typeof options.preventStandby !== 'undefined') {
       config.preventStandby = options.preventStandby
+    }
+    if (typeof options.forceStandby !== 'undefined') {
+      config.forceStandby = options.forceStandby
     }
     // The roll request's isBlind becomes the check's blind, whose setter takes a chat mode as well as true or false
     if (typeof options.messageMode !== 'undefined') {
@@ -2729,6 +2733,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {string} options.callbackUuid uuid of a document whose system.updateRoll is given the check
    * @param {string} options.callbackContext passed to the callback with the check
    * @param {boolean} options.preventStandby never hold the Keeper's roll for an investigator until it is released, as for a roll the rules make
+   * @param {boolean} options.forceStandby hold the card for its Roll button, for the investigator's player or the Keeper to press, whatever the world setting and whoever makes it
    */
   async attributeCheck (attributeName, fastForward = false, options = {}) {
     if (typeof options.modifier !== 'undefined' && typeof options.poolModifier === 'undefined') {
@@ -3623,24 +3628,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     const development = await this.developSkills(skills, fastForward)
     rolls.push(...development.rolls)
     for (const messageRow of development.messageRows) {
-      if (messageRow.success) {
-        message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
-          item: messageRow.name,
-          augment: messageRow.augment
-        }) + '</div>'
-        if (messageRow.master) {
-          message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
-            results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
-            sanGained: messageRow.sanity,
-            skill: messageRow.name,
-            skillValue: messageRow.value + messageRow.augment
-          }) + '</div>'
-        }
-      } else {
-        message += '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
-          item: messageRow.name
-        }) + '</div>'
-      }
+      message += this.#developmentRowHtml(messageRow)
     }
     const sanityLossEvents = []
     let changed = false
@@ -3668,17 +3656,12 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         speaker: {
           actor: this.id
         },
-        // rolls,
+        rolls,
         content: message
       }
       ChatMessage.create(messageData)
     }
-    if (Object.keys(development.actorUpdate).length > 0) {
-      await this.update(development.actorUpdate)
-    }
-    if (development.updateEmbeddedItems.length > 0) {
-      await this.updateEmbeddedDocuments('Item', development.updateEmbeddedItems)
-    }
+    await this.#applyDevelopment(development)
     /* // FoundryVTT V15 */
     if (isDeprecated) {
       const failure = []
@@ -3764,27 +3747,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     let message = ''
     if (development.messageRows[0]?.success === true || development.messageRows[0]?.success === false) {
       const messageRow = development.messageRows[0]
-      if (messageRow.success) {
-        message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
-          item: messageRow.name,
-          augment: messageRow.augment
-        }) + '</div>'
-        if (messageRow.master) {
-          message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
-            results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
-            sanGained: messageRow.sanity,
-            skill: messageRow.name,
-            skillValue: messageRow.value + messageRow.augment
-          }) + '</div>'
-        }
-      } else {
-        message = '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
-          item: messageRow.name
-        }) + '</div>'
-      }
+      message = this.#developmentRowHtml(messageRow)
       const title = game.i18n.format('CoC7.DevRollTitle', {
         item: messageRow.name,
-        die: messageRow.roll,
+        die: CoC7Utilities.rollAnchor(messageRow.upgradeRoll, messageRow.roll, { shown: messageRow.roll }),
         score: messageRow.value
       })
       const messageData = {
@@ -3792,11 +3758,46 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         speaker: {
           actor: this.id
         },
-        rolls: messageRow.rolls,
+        // The rolls the development made, so Dice So Nice shows them (diary decision 2026-12-10: the development phase's rolls carried on its messages)
+        rolls: development.rolls,
         content: message
       }
       ChatMessage.create(messageData)
     }
+    await this.#applyDevelopment(development)
+  }
+
+  /**
+   * A development row's lines for the chat message, each rolled number shown as its roll, which opens to its dice (diary decision 2026-12-10: the development phase's rolls carried on its messages)
+   * @param {object} messageRow a row developSkills gives
+   * @returns {string} HTML
+   */
+  #developmentRowHtml (messageRow) {
+    if (!messageRow.success) {
+      return '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
+        item: messageRow.name
+      }) + '</div>'
+    }
+    let html = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
+      item: messageRow.name,
+      augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
+    }) + '</div>'
+    if (messageRow.master) {
+      html += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+        results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
+        sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
+        skill: messageRow.name,
+        skillValue: messageRow.value + messageRow.augment
+      }) + '</div>'
+    }
+    return html
+  }
+
+  /**
+   * Save what a development gave: the actor's Sanity and the skills' points and flags
+   * @param {object} development what developSkills gives
+   */
+  async #applyDevelopment (development) {
     if (Object.keys(development.actorUpdate).length > 0) {
       await this.update(development.actorUpdate)
     }
@@ -3831,7 +3832,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           master: false,
           name: item.name,
           roll: upgradeRoll.total,
-          value: item.system.value
+          value: item.system.value,
+          // Each number's roll, so the message shows it opening to its dice
+          upgradeRoll: upgradeRoll.newRolls[0]
         }
         if (upgradeRoll.total > item.system.value || upgradeRoll.total >= alwaysSuccessThreshold) {
           const augmentRoll = await new Roll('1D10').evaluate()
@@ -3840,6 +3843,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           }
           messageRow.success = true
           messageRow.augment = augmentRoll.total
+          messageRow.augmentRoll = augmentRoll
           updateEmbeddedItems.push({
             _id: item.id,
             'system.adjustments.experience': item.system.adjustments.experience + messageRow.augment,
@@ -3854,6 +3858,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
             messageRow.dieOne = sanityRoll.dice[0].values[0]
             messageRow.dieTwo = sanityRoll.dice[0].values[1]
             messageRow.sanity = sanityRoll.total
+            messageRow.sanityRoll = sanityRoll
             updateSanity += messageRow.sanity
           }
         } else {

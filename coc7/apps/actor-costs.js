@@ -5,6 +5,29 @@ export default class CoC7ActorCosts {
   static #rolling = new Set()
 
   /**
+   * The cost rolls made into each card's record of what was spent, by the record, which a card loads afresh from its message each time, so they reach the message in the update that spends them
+   */
+  static #newRolls = new WeakMap()
+
+  /**
+   * The rolls an opposed or combined card's actors made since it was loaded, each actor's cost rolls then its new d100s, for the card to carry on its message so Dice So Nice shows them (diary decision 2026-12-10: the opposed and combined cards' d100s carried on the message) (diary decision 2026-12-10: cost rolls carried on the card's message)
+   * @param {object} actorRolls the card's rolls, by actor
+   * @returns {Array<Roll>}
+   */
+  static actorsNewRolls (actorRolls) {
+    return Object.values(actorRolls).reduce((c, roll) => c.concat(CoC7ActorCosts.newRolls(roll.costsSpent ?? []), roll.dicePool.newRolls), [])
+  }
+
+  /**
+   * The cost rolls made into a card's record since it was loaded, for the card to carry on its message so Dice So Nice shows them (diary decision 2026-12-10: cost rolls carried on the card's message)
+   * @param {Array} costsSpent The card's record of what was spent
+   * @returns {Array<Roll>}
+   */
+  static newRolls (costsSpent) {
+    return CoC7ActorCosts.#newRolls.get(costsSpent) ?? []
+  }
+
+  /**
    * Spell cost picker entries keyed by value
    * @returns {object}
    */
@@ -255,6 +278,7 @@ export default class CoC7ActorCosts {
     const availableCosts = CoC7ActorCosts.availableCosts
     const totals = {}
     const dice = []
+    const rolls = []
     for (const cost of costs) {
       if (typeof availableCosts[cost.modify]?.label !== 'string' || (cost.value ?? '').toString().trim() === '') {
         continue
@@ -271,6 +295,7 @@ export default class CoC7ActorCosts {
       }
       if (!newRoll.isDeterministic) {
         dice.push(await newRoll.render({ flavor: availableCosts[cost.modify].label }))
+        rolls.push(newRoll)
       }
       totals[cost.modify] = (totals[cost.modify] ?? 0) + Math.floor(newRoll.total)
     }
@@ -286,6 +311,7 @@ export default class CoC7ActorCosts {
       losses: CoC7ActorCosts.losses(spent),
       dice
     })
+    CoC7ActorCosts.#newRolls.set(costsSpent, CoC7ActorCosts.newRolls(costsSpent).concat(rolls))
     return true
   }
 }

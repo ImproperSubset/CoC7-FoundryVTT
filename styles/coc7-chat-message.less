@@ -562,3 +562,18 @@ body {
     }
   }
 }
+
+// A result already shown in a block that opens to its dice on a click carries core's inline result's die, as a number that opens to its dice in place does (diary decision 2026-12-10: dice behind every result as core's inline result)
+.chat-message .dice-roll[data-action="expandRoll"] > .dice-result {
+  position: relative;
+
+  &::before {
+    content: "\f6cf";
+    font-family: var(--font-awesome);
+    font-weight: 900;
+    left: @rem4px;
+    pointer-events: none;
+    position: absolute;
+    top: @rem4px;
+  }
+}

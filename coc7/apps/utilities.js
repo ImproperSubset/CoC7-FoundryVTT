@@ -1349,6 +1349,36 @@ export default class CoC7Utilities {
   }
 
   /**
+   * A card's armour shown as its latest roll, which opens to its dice, while the armour is still what that roll gave; a value the Keeper typed afterwards shows as typed (diary decision 2026-12-10: an armour roll carried on the card's message)
+   * @param {Array<Roll>|undefined} rolls the card's message's rolls, the armour's with the reason armor
+   * @param {string|number} armor the armour the card holds
+   * @returns {string} HTML
+   */
+  static armorAnchor (rolls, armor) {
+    const roll = (rolls ?? []).findLast(r => r.options?.reason === 'armor')
+    return CoC7Utilities.rollAnchor((String(roll?.total) === String(armor) ? roll : undefined), armor)
+  }
+
+  /**
+   * A dice-made number on a card shown as Foundry's inline result of its roll, which keeps the number in place, marks it with a die and opens on a click to the formula and each die; marked inline-dsn-hidden, since the card carries the roll on its message, where Dice So Nice throws it, and Dice So Nice would throw an anchor in a new message a second time; where no evaluated roll with dice is given, the fallback, escaped (diary decision 2026-12-10: dice behind every result as core's inline result)
+   * @param {Roll|undefined} roll
+   * @param {string|number} fallback
+   * @param {object} options
+   * @param {number} options.shown the number shown in place of the roll's total, for a d100 rolled as a tens die and a d10, whose 00 and 0 total 10 and read 100
+   * @returns {string} HTML
+   */
+  static rollAnchor (roll, fallback = '', { shown } = {}) {
+    if (typeof roll?.total === 'undefined' || roll.isDeterministic) {
+      return foundry.utils.escapeHTML(String(fallback))
+    }
+    const anchor = roll.toAnchor({ classes: ['inline-dsn-hidden'] })
+    if (typeof shown !== 'undefined') {
+      anchor.lastChild.textContent = String(shown)
+    }
+    return anchor.outerHTML
+  }
+
+  /**
    * Get Attribute Names
    * @param {string} attribute
    * @returns {object}

@@ -709,10 +709,7 @@ export default class CoC7ChatCombinedMessage {
           }
         }
       },
-      rolls: (this.message?.rolls ?? []).concat(Object.keys(this.#actorRolls).reduce((c, k) => {
-        c.concat(this.#actorRolls[k].dicePool.newRolls)
-        return c
-      }, [])),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.actorsNewRolls(this.#actorRolls)),
       flavor: this.flavor,
       speaker: { alias: data.rollActors[data.actorUuid]?.actorName ?? '' },
       content: await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/combined-roll.hbs', data)

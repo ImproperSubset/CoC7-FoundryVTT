@@ -284,6 +284,17 @@ for (const [source, options] of Object.entries(COST_SOURCES)) {
     assert.deepEqual((await savedCard(t, check)).flags.CoC7.load.costsSpent, [MP_SPENT_9])
   })
 
+  on('the card carries its cost roll on its message, so Dice So Nice shows it, and a card loaded again carries none', async (t) => {
+    const actor = psychic({ ...options, mp: 10 })
+    countD100s(t)
+    const check = await rollFromSheet(t, actor, 'Psychometry')
+    t.mock.method(CoC7Check.prototype, 'getTemplateData', async () => ({ actorUuid: 'Actor.investigator' }))
+    // The 1D6+4 rolled, then the d100's own, none here as countD100s rolls none
+    assert.deepEqual((await check.getChatData()).rolls.map(roll => roll.formula + '=' + roll.total), ['1D6+4=9'])
+    const loaded = await CoC7Check.loadFromMessage(await savedCard(t, check))
+    assert.deepEqual((await loaded.getChatData()).rolls, [])
+  })
+
   on('the cost is rolled with the actor\'s roll data', async (t) => {
     const actor = psychic({ ...options, mp: 10 })
     countD100s(t)

@@ -88,3 +88,18 @@ test('Inflict pain on a roll below zero with armor ignored deals 0 and the card 
   assert.equal(data.isDamageInflicted, true)
   assert.equal(data.inflictDamageText, 0)
 })
+
+test('an armour roll the card carries before its damage roll is shown as its roll, and the damage is read from the damage roll', async () => {
+  const card = message({ total: 5, targetArmor: '2' })
+  // The Keeper rolled armour of 1D3, 2, before the damage roll of 5 (diary decision 2026-12-10: an armour roll carried on the card's message)
+  const armour = { total: 2, isDeterministic: false, options: { reason: 'armor' }, toAnchor: () => ({ outerHTML: '<a class="inline-roll inline-result inline-dsn-hidden">2</a>' }) }
+  card.rolls.unshift(armour)
+  const data = await (await CoC7ChatDamage.loadFromMessage(card)).getTemplateData()
+  // 5 less 2
+  assert.equal(data.inflictDamageText, 3)
+  assert.equal(data.rollHtml, '<div class="dice-roll"></div>')
+  assert.equal(data.targetArmorRoll, '<a class="inline-roll inline-result inline-dsn-hidden">2</a>')
+  // Armour the Keeper typed over the roll shows as typed
+  card.flags.CoC7.load.targetArmor = '1'
+  assert.equal((await (await CoC7ChatDamage.loadFromMessage(card)).getTemplateData()).targetArmorRoll, '1')
+})

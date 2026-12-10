@@ -72,3 +72,46 @@ test('createImportCharactersFolderIfNotExists creates the folder when there is n
   assert.equal(await CoC7Utilities.createImportCharactersFolderIfNotExists(), folder)
   assert.deepEqual(Folder.create.mock.calls[0].arguments, [{ name: 'Imported characters', type: 'Actor', parent: null }])
 })
+
+/**
+ * A roll as rollAnchor reads it, whose toAnchor gives an element like core's: the classes asked, then a die icon and the total as the label
+ * @param {object} options
+ * @param {number} options.total
+ * @param {boolean} options.isDeterministic
+ * @returns {object} the roll, and the classes its anchor was asked for
+ */
+function anchoredRoll ({ total, isDeterministic = false }) {
+  const asked = []
+  return {
+    asked,
+    total,
+    isDeterministic,
+    toAnchor ({ classes = [] } = {}) {
+      asked.push(...classes)
+      const label = { textContent: String(total) }
+      return {
+        lastChild: label,
+        get outerHTML () {
+          return '<a class="' + ['inline-roll', 'inline-result', ...classes].join(' ') + '"><i class="fa-solid fa-dice-d20"></i>' + label.textContent + '</a>'
+        }
+      }
+    }
+  }
+}
+
+test('rollAnchor shows a roll as core\'s inline result, hidden from a second Dice So Nice throw', () => {
+  const roll = anchoredRoll({ total: 7 })
+  assert.equal(CoC7Utilities.rollAnchor(roll, 7), '<a class="inline-roll inline-result inline-dsn-hidden"><i class="fa-solid fa-dice-d20"></i>7</a>')
+  assert.deepEqual(roll.asked, ['inline-dsn-hidden'])
+})
+
+test('rollAnchor shows a d100 of 00 and 0 as 100, though its tens die and d10 total 10', () => {
+  // Keeper Rulebook, percentile dice: 00 on the tens die and 0 on the units die read 100; the system rolls 1dt+1d10, which totals 0 + 10
+  assert.equal(CoC7Utilities.rollAnchor(anchoredRoll({ total: 10 }), 100, { shown: 100 }), '<a class="inline-roll inline-result inline-dsn-hidden"><i class="fa-solid fa-dice-d20"></i>100</a>')
+})
+
+test('rollAnchor gives the fallback, escaped, where there is no roll with dice', () => {
+  assert.equal(CoC7Utilities.rollAnchor(undefined, 4), '4')
+  assert.equal(CoC7Utilities.rollAnchor(anchoredRoll({ total: 3, isDeterministic: true }), 3), '3')
+  assert.equal(CoC7Utilities.rollAnchor({}, '<b>1D6</b>'), '&lt;b&gt;1D6&lt;/b&gt;')
+})

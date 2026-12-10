@@ -680,7 +680,7 @@ export default class CoC7Check {
         }
       },
       speaker,
-      rolls: (this.message?.rolls ?? []).concat(this.#dicePool.newRolls),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.newRolls(this.#costsSpent), this.#dicePool.newRolls),
       flavor: this.flavor,
       content: await foundry.applications.handlebars.renderTemplate(template, data)
     }
@@ -904,7 +904,8 @@ export default class CoC7Check {
           updates: diff
         })
       } else {
-        this.message.update(diff)
+        // Saved before the callback runs, so a Keeper's client the callback sends to reads the result (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+        await this.message.update(diff)
         this.runCallback()
       }
     }

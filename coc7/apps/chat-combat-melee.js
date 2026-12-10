@@ -898,7 +898,7 @@ export default class CoC7ChatCombatMelee {
           }
         }
       },
-      rolls: (this.message?.rolls ?? []).concat(this.#dicePool.newRolls),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.newRolls(this.#costsSpent), this.#dicePool.newRolls),
       content: await foundry.applications.handlebars.renderTemplate(data.template, data)
     }
     if (typeof this.message?.whisper === 'undefined') {
@@ -984,7 +984,8 @@ export default class CoC7ChatCombatMelee {
         await this.message.update(diff)
         if (typeof this.message.flags[FOLDER_ID].load.damageMessageId === 'string') {
           const damageMessage = game.messages.get(this.message.flags[FOLDER_ID].load.damageMessageId)
-          if (damageMessage && damageMessage.rolls.length === 0) {
+          // Damage not yet rolled: an armour roll the damage card carries is no damage roll (diary decision 2026-12-10: an armour roll carried on the card's message)
+          if (damageMessage && damageMessage.rolls.every(r => r.options?.reason === 'armor')) {
             const check = await CoC7ChatDamage.loadFromMessage(damageMessage)
             if (check) {
               check.updateFromCombatMelee({

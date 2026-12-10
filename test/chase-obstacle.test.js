@@ -1,4 +1,4 @@
-import { documents } from './foundry-stubs.js'
+import { documents, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatChaseObstacle from '../coc7/apps/chat-chase-obstacle.js'
@@ -93,4 +93,60 @@ test('migrating an old chase obstacle card keeps its damage taken and whether it
   await CoC7ChatChaseObstacle.migrateOlderMessages({ offset: 0, updates, deleteIds: [] })
   assert.equal(updates[0]['flags.CoC7.load.totalPlayerDamageTaken'], 4)
   assert.equal(updates[0]['flags.CoC7.load.closed'], true)
+})
+
+/**
+ * A roll of armour that always totals 2, as the obstacle card makes it
+ */
+class ArmourRoll {
+  static validate = () => true
+
+  /**
+   * Keep what the card asks to roll
+   * @param {string} formula
+   * @param {object} data
+   * @param {object} options
+   */
+  constructor (formula, data, options) {
+    Object.assign(this, { formula, options, total: 2, isDeterministic: false })
+  }
+
+  /**
+   * Rolled already
+   * @returns {ArmourRoll}
+   */
+  async roll () {
+    return this
+  }
+
+  /**
+   * Core's inline result, its classes and its total
+   * @param {object} options
+   * @param {Array<string>} options.classes
+   * @returns {object}
+   */
+  toAnchor ({ classes }) {
+    return { lastChild: {}, outerHTML: '<a class="inline-roll inline-result ' + classes.join(' ') + '">2</a>' }
+  }
+}
+
+test('an obstacle card rolls armour given as dice onto its message, and shows the armour as its roll', async (t) => {
+  const participant = { uuid: 'participant', actor: { name: 'Runner', img: '', system: { attribs: { lck: { value: 50 } } }, parsedValues: () => ({}) }, listOptions: [], actions: 1, actorWeapons: () => [{ value: '', name: 'Unarmed', damage: '1D3' }], getRollableValue: async () => ({ exiting: false }) }
+  documents['Item.chase'] = { system: { allParticipants: async () => ({ all: [participant] }), locations: { list: [] } } }
+  const saved = { Roll: globalThis.Roll, document: globalThis.document }
+  t.after(() => Object.assign(globalThis, saved))
+  // No armour typed on the card; the participant's armour of 1D3, rolled 2
+  globalThis.document = { querySelector: () => null }
+  globalThis.Roll = ArmourRoll
+  Object.assign(settings, { displayActorOnCard: false, displayResultType: false, displayCheckSuccessLevel: false })
+  const message = obstacleMessage(0)
+  message.rolls = []
+  message.flags.CoC7.load.targetArmor = '1D3'
+  const card = await CoC7ChatChaseObstacle.loadFromMessage(message)
+  await card.rollArmor(message.id)
+  // Carried on the message, so Dice So Nice shows it (diary decision 2026-12-10: an armour roll carried on the card's message)
+  assert.deepEqual(message.rolls.map(roll => [roll.formula, roll.options.reason, roll.total]), [['1D3', 'armor', 2]])
+  const data = await card.getTemplateData()
+  assert.equal(data.targetArmor, 2)
+  assert.equal(data.targetArmorRoll, '<a class="inline-roll inline-result inline-dsn-hidden">2</a>')
 })

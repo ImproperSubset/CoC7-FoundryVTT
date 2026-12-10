@@ -482,12 +482,13 @@ export default class CoC7SanCheckCard {
   }
 
   /**
-   * Roll a die on the card, carried on its message so Dice So Nice shows it
+   * Roll a die on the card, carried on its message so Dice So Nice shows it, its reason naming it there so the card shows its dice
    * @param {string} formula
+   * @param {string} reason
    * @returns {Promise<number>} the total
    */
-  async #rollOnCard (formula) {
-    const roll = await new Roll(formula).roll()
+  async #rollOnCard (formula, reason) {
+    const roll = await new Roll(formula, {}, { reason }).roll()
     this.message?.rolls.push(roll)
     return roll.total
   }
@@ -496,14 +497,14 @@ export default class CoC7SanCheckCard {
    * Keeper Rulebook p. 155: temporary insanity lasts 1D10 hours
    */
   async rollInsaneHours () {
-    this.#insaneHours = await this.#rollOnCard('1D10')
+    this.#insaneHours = await this.#rollOnCard('1D10', 'insaneHours')
   }
 
   /**
    * Keeper Rulebook p. 157: the bout lasts 1D10 rounds played out in real time, or 1D10 hours summarized; the Keeper chose which
    */
   async rollBoutDuration () {
-    await this.#enterBout(await new Roll('1D10').roll())
+    await this.#enterBout(await new Roll('1D10', {}, { reason: 'boutDuration' }).roll())
   }
 
   /**
@@ -516,7 +517,7 @@ export default class CoC7SanCheckCard {
     } else if (!game.users.find(user => user.active && user.isGM)) {
       ui.notifications.error('CoC7.ErrorMissingKeeperUser', { localize: true })
     } else {
-      const roll = await new Roll('1D10').roll()
+      const roll = await new Roll('1D10', {}, { reason: 'boutDuration' }).roll()
       CoC7SystemSocket.requestKeeperAction({
         type: 'sanCheckBoutDuration',
         messageId: this.message.id,
@@ -733,7 +734,8 @@ export default class CoC7SanCheckCard {
       alreadyInsane: this.#alreadyInsane,
       bonusDice: Math.abs(this.#diceSanPool.poolModifier),
       bonusType: game.i18n.localize(this.#diceSanPool.poolModifier < 0 ? 'CoC7.DiceModifierPenalty' : 'CoC7.DiceModifierBonus'),
-      boutDuration: this.#boutDuration,
+      // The bout's length and the temporary insanity's hours shown as their rolls, which open to their dice (diary decision 2026-12-10: dice behind every result as core's inline result)
+      boutDuration: CoC7Utilities.rollAnchor(this.message?.rolls?.find(r => r.options?.reason === 'boutDuration'), this.#boutDuration),
       boutDurationDue: (this.#boutRealTime || this.#boutSummary) && !this.#boutOfMadnessResolved,
       boutOfMadnessOver: this.#boutOfMadnessOver,
       boutOfMadnessResolved: this.#boutOfMadnessResolved,
@@ -790,7 +792,7 @@ export default class CoC7SanCheckCard {
       sourceName: (source ? (source.isToken ? source.token.name : source.name) : ''),
       sourceUuid: CoC7Utilities.getActorUuid(source),
       temporaryInsane: this.#temporaryInsane,
-      temporaryInsaneHours: (this.#insaneHours ? game.i18n.format('CoC7.TemporaryInsaneHours', { hours: this.#insaneHours }) : ''),
+      temporaryInsaneHours: (this.#insaneHours ? game.i18n.format('CoC7.TemporaryInsaneHours', { hours: CoC7Utilities.rollAnchor(this.message?.rolls?.find(r => r.options?.reason === 'insaneHours'), this.#insaneHours) }) : ''),
       youGainCthulhuMythosString: (this.#mythosGained ? game.i18n.format('CoC7.YouGainedCthulhuMythos', { value: this.#mythosGained }) : '')
     }
     return data

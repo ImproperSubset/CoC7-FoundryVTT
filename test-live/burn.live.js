@@ -271,6 +271,9 @@ const results = await runScenarios([
       return game.CoC7.requestBurnLuck({ actor, weapon: actor.items.get(pistolId), amount: 2 })
     }, { actorId: shooter.id, pistolId: pistol.id })
     const ownCard = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-2-' + shooter.uuid)
+    // The player's own investigator: the card waits for the player's Roll, posted by the player's own client (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+    const ownHeld = { isStandby: ownCard.flags.CoC7.load.isStandby, whisper: ownCard.whisper.length }
+    await t.clickCard('Test Player 1', ownCard.id, 'button[data-action="rollCheckCard"]')
     await t.burnResult(shooter, ownCard.id, 'failure', 'Test Player 1')
     await t.rolled('Test Player 1')
     // The player asks for the Keeper's NPC's Luck: the Keeper's client rolls it, 21 against 40, a success
@@ -285,6 +288,7 @@ const results = await runScenarios([
     const none = await t.asUser('Test Player 1', async actorId => game.CoC7.requestBurnLuck({ actor: game.actors.get(actorId), weapon: null, amount: 2 }), shooter.id)
     return {
       own,
+      ownHeld,
       ownAuthor: ownCard.author.name,
       shooterFires: t.fires(shooter).map(f => f.burn.amount),
       asked,
@@ -303,6 +307,8 @@ const results = await runScenarios([
       await t.dice('Keeper', [[10, 2], [10, 1], [10, 2], [10, 1]])
       await game.CoC7.requestBurnLuck({ actor: game.actors.get(shooter.id), weapon: pistol, amount: 1 })
       const investigator = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-1-' + shooter.uuid)
+      // Held for the player's Roll, which the Keeper can also press
+      await t.clickCard('Keeper', investigator.id, 'button[data-action="rollCheckCard"]')
       await t.burnResult(shooter, investigator.id, 'success')
       await game.CoC7.requestBurnLuck({ actor: game.actors.get(target.id), weapon: pistol, amount: 1 })
       const npc = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-1-' + target.uuid)
@@ -325,9 +331,50 @@ const results = await runScenarios([
       return game.CoC7.requestBurnLuck({ actor: game.actors.get(actorId), weapon: await fromUuid(pistolUuid), amount: 2 })
     }, { actorId: shooter.id, pistolUuid: npcPistol.uuid })
     const card = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-2-' + shooter.uuid)
-    await t.rolled('Test Player 1')
+    // The player's own investigator's card waits for the player's Roll
+    await t.clickCard('Test Player 1', card.id, 'button[data-action="rollCheckCard"]')
     const record = await t.burnResult(shooter, card.id, 'failure')
+    await t.rolled('Test Player 1')
     return { author: card.author.name, record, fires: t.fires(shooter).map(f => f.burn.amount) }
+  }],
+  // CLAUDE.md: where a die decides something about a player's investigator, such as their Luck against Burn, the player rolls it with one button on the card, which the Keeper can also press (diary decision 2026-12-10: players roll their own investigator's dice) (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+  ['a hit on a player investigator holds its Luck for the player Roll, and a failure lights one fire', async t => {
+    // The Keeper's cultist hits: 35, damage 4; no die is the Keeper's to draw for the investigator's Luck
+    const { victim, luck } = await t.keepersHit()
+    const held = {
+      isStandby: luck.flags.CoC7.load.isStandby,
+      whisper: luck.whisper.length,
+      author: luck.author.name,
+      rolls: luck.rolls.length,
+      burnResults: game.actors.get(victim.id).getFlag('CoC7', 'burnResults') ?? null,
+      fires: t.fires(victim).length,
+      player: await t.controls('Test Player 1', luck.id, { roll: 'button[data-action="rollCheckCard"]' }),
+      keeper: await t.controls('Keeper', luck.id, { roll: 'button[data-action="rollCheckCard"]' })
+    }
+    // The player presses Roll: 82 against Luck 50, a failure; the player's client cannot write the Keeper's card, so the Keeper's makes the player its author, the player's client saves the result, and the Keeper's, which owns the pistol, runs Burn
+    await t.dice('Test Player 1', [[10, 8], [10, 2]])
+    await t.clickCard('Test Player 1', luck.id, 'button[data-action="rollCheckCard"]')
+    const record = await t.burnResult(victim, luck.id, 'failure')
+    await t.rolled('Test Player 1')
+    const saved = game.messages.get(luck.id)
+    return {
+      hp: game.actors.get(victim.id).system.attribs.hp.value,
+      held,
+      saved: { isStandby: saved.flags.CoC7.load.isStandby, rolls: t.rollsOf(saved.id), whisper: saved.whisper.length },
+      record,
+      luckId: luck.id,
+      reports: { keeper: (await t.inPage('Keeper', () => globalThis.liveTestSeen ?? [])).filter(s => s.messageId === luck.id).length, player: (await t.inPage('Test Player 1', () => globalThis.liveTestSeen ?? [])).filter(s => s.messageId === luck.id).length },
+      fires: t.fires(victim).map(f => f.burn)
+    }
+  }],
+  ['a held Luck the player rolls as a success lights nothing', async t => {
+    const { victim, luck } = await t.keepersHit()
+    // 21 against Luck 50, a success
+    await t.dice('Test Player 1', [[10, 2], [10, 1]])
+    await t.clickCard('Test Player 1', luck.id, 'button[data-action="rollCheckCard"]')
+    const record = await t.burnResult(victim, luck.id, 'success')
+    await t.rolled('Test Player 1')
+    return { record, rolls: t.rollsOf(luck.id), fires: t.fires(victim).length }
   }],
   ['Burn Luck rolls call the weapon scripts back with Burn context', async t => {
     // The range's pistol carries a script of its own that records each event it is called with, in the page it runs in
@@ -477,6 +524,7 @@ test('setAlight lights an actor not already burning', () => {
 test('requestBurnLuck rolls on the owner client, or asks the Keeper, and needs a weapon', () => {
   const v = scenarioValue(results['requestBurnLuck rolls on the owner client, or asks the Keeper, and needs a weapon'])
   assert.equal(v.own, true)
+  assert.deepEqual(v.ownHeld, { isStandby: true, whisper: 0 })
   assert.equal(v.ownAuthor, 'Test Player 1')
   assert.deepEqual(v.shooterFires, [2])
   assert.equal(v.asked, true)
@@ -498,6 +546,27 @@ test('where the roller does not own the weapon, the Keeper client runs the resul
   assert.equal(v.author, 'Test Player 1')
   assert.deepEqual(v.record, { result: 'failure', amount: 2, coveredBy: null })
   assert.deepEqual(v.fires, [2])
+})
+
+test('a hit on a player investigator holds its Luck for the player Roll, and a failure lights one fire', () => {
+  const v = scenarioValue(results['a hit on a player investigator holds its Luck for the player Roll, and a failure lights one fire'])
+  // 12 HP - 4 damage
+  assert.equal(v.hp, 8)
+  // Posted by the Keeper's client, public, unrolled, with nothing recorded or lit, and its Roll button shown to the player and the Keeper
+  assert.deepEqual(v.held, { isStandby: true, whisper: 0, author: 'claude', rolls: 0, burnResults: null, fires: 0, player: { roll: 'open' }, keeper: { roll: 'open' } })
+  // The tens die 80 and the units die 2: 82
+  assert.deepEqual(v.saved, { isStandby: false, rolls: ['1dt+1d10=82'], whisper: 0 })
+  assert.deepEqual(v.record, { result: 'failure', amount: 1, coveredBy: null })
+  // The result reached the pistol's scripts once, on the Keeper's client, which owns it
+  assert.deepEqual(v.reports, { keeper: 1, player: 0 })
+  assert.deepEqual(v.fires, [{ amount: 1, burns: 0, messageId: v.luckId, combatId: null, round: null }])
+})
+
+test('a held Luck the player rolls as a success lights nothing', () => {
+  const v = scenarioValue(results['a held Luck the player rolls as a success lights nothing'])
+  assert.deepEqual(v.record, { result: 'success', amount: 1, coveredBy: null })
+  assert.deepEqual(v.rolls, ['1dt+1d10=21'])
+  assert.equal(v.fires, 0)
 })
 
 test('Burn Luck rolls call the weapon scripts back with Burn context', () => {

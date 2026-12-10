@@ -52,7 +52,7 @@
       {{#unless ignoreArmor}}
         <div class="{{#unless rollHtml}}owner-and-keeper-block {{else}}keeper-only-block {{/unless}}flexrow flex-auto" data-actor-uuid="{{targetUuid}}">
           <label class="flex-auto">{{localize 'CoC7.Armor'}}:</label>
-          <span class="flex-auto">{{targetArmor}}</span>
+          <span class="flex-auto">{{{targetArmorRoll}}}</span>
         </div>
       {{/unless}}
     {{/if}}
