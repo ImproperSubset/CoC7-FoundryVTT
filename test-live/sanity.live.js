@@ -1,4 +1,4 @@
-// Live tests of the Sanity rules against the Keeper Rulebook, upstream's which the operator asked to have tested (diary decision 2026-12-09: upstream's rules the operator asks for tested live) and the fork's that bring them to the book (diary decision 2026-12-10: one Sanity loss function): the Sanity check card a creature's sheet calls for, its loss, the involuntary action, the INT roll, the bout of madness, counted down in combat, and the states of insanity, the record of Sanity lost to each kind of monster, the Mythos gained from insanity, a tome's loss and its Mythos award, a spell's Sanity cost, the Sanity a mastered skill gives, and the optional Mythos Hardened
+// Live tests of the Sanity rules against the Keeper Rulebook, upstream's which the operator asked to have tested (diary decision 2026-12-09: upstream's rules the operator asks for tested live) and the fork's that bring them to the book (diary decision 2026-12-10: one Sanity loss function): the Sanity check card a creature's sheet calls for, its loss, the involuntary action, the INT roll, the bout of madness, counted down in combat, and the states of insanity, the record of Sanity lost to each kind of monster, the Mythos gained from insanity, a tome's loss and its Mythos award, a spell's Sanity cost, the Sanity a mastered skill gives, a correction typed on the sheet, and the optional Mythos Hardened
 // Source: Keeper Rulebook v1.9, chapter 8, pp. 154-169, with p. 90's fumble range and p. 94's development roll; each scenario names its page. The printed page is the PDF's page less one
 // Base numbers, from test-live/fixtures: each investigator is the scenario's own, from Live Shooter, owned by Test Player 1, INT 50 and, unless the scenario says, Sanity 45, Harvey's of p. 155; each creature is the scenario's own, from Live Target, given the Sanity loss and Type the scenario names, the Type the kind of monster its losses are recorded against. No investigator is rested before its first loss: the base actors' daily limit is 0, which the first loss raises to a fifth of the Sanity, 9 for 45 (diary decision 2026-12-10: the daily limit set at the first loss)
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0
@@ -16,6 +16,7 @@ const SCENARIOS = {
   summaryBout: 'a bout summarized after temporary insanity leaves the Insanity status and no Bout of Madness',
   temporaryUnderlying: 'temporary insanity outlasts its bout: a loss of 1 after the bout ends brings another bout',
   neverRested: 'an investigator never rested, 45 Sanity, loses 3 with no insanity, the day\'s limit a fifth of 45',
+  correction: 'the Keeper typing an investigator\'s Sanity lower on its sheet, 42 to 35, is a correction: no loss counted in the day, and no insanity, though 7 more would reach the day\'s limit',
   fifthRoundedUp: 'an investigator of 47 Sanity loses 9, below a fifth, 9.4, and is not indefinitely insane',
   noLossInBout: 'an investigator in a bout of madness loses no Sanity to a failed Sanity roll',
   indefinite: 'losing a fifth of Sanity in one day, 3, 3 and 3 of 45, is indefinite insanity',
@@ -126,6 +127,21 @@ const results = await runScenarios([
     await t.sanStep('Test Player 1', card.id, 'rollSanCheck', [[10, 1], [10, 5]])
     await t.applySan(card.id, harvey)
     return { before, applied: await t.sanShown(card.id), sanity: t.sanity(harvey) }
+  }],
+  // The fork's own rule, CLAUDE.md's Sanity paragraph: an edit of the value on the sheet is a correction, which calls setSan alone, sets no status and counts nothing in the day's loss (diary decision 2026-12-10: one Sanity loss function), setSan counting in the day's loss only what loseSanity passes it, by the diary's review fixes for pull request #51. A ghast's 3 on a successful roll first, as in the scenario before, leaves 42, 3 lost today and the limit 9; the Keeper then types 35, 7 lower, which counted as a loss would make the day's loss 10, past the limit
+  [SCENARIOS.correction, async t => {
+    const harvey = await t.investigator({ name: 'Harvey Corrected' })
+    const ghast = await t.creature({ name: 'Corrected Ghast', type: 'Ghast', passed: '3', failed: '1D10' })
+    const card = await t.sanCard(ghast, harvey)
+    await t.sanStep('Test Player 1', card.id, 'rollSanCheck', [[10, 1], [10, 5]])
+    await t.applySan(card.id, harvey)
+    const before = t.sanity(harvey)
+    // The Keeper types 35 in the sheet's Sanity box and leaves it, which saves it
+    const box = await globalThis.liveTest.showSheet(harvey.uuid) + ' input[name="system.attribs.san.value"]'
+    await t.fill('Keeper', box, '35')
+    await t.press('Keeper', box, 'Tab')
+    await t.waitFor(() => game.actors.get(harvey.id).system.attribs.san.value !== before.san)
+    return { before, sanity: t.sanity(harvey) }
   }],
   // p. 156: one-fifth (or more) of current Sanity lost in one game day is indefinite insanity; a fifth of 47 is 9.4, so a loss of 9 is below it: a gug's 9 on a successful roll, which, 5 or more, asks the INT roll (p. 155) (diary decision 2026-12-10: the daily limit a fifth rounded up)
   [SCENARIOS.fifthRoundedUp, async t => {
@@ -440,6 +456,16 @@ test(SCENARIOS.neverRested, () => {
   assert.deepEqual(v.sanity.statuses, [])
   // 45 - 3
   assert.equal(v.sanity.san, 42)
+})
+
+test(SCENARIOS.correction, () => {
+  const v = scenarioValue(results[SCENARIOS.correction])
+  // 45 - 3, with 3 lost today against a fifth of 45
+  assert.deepEqual([v.before.san, v.before.dailyLoss, v.before.dailyLimit], [42, 3, 9])
+  assert.equal(v.sanity.san, 35)
+  assert.equal(v.sanity.dailyLoss, 3)
+  assert.equal(v.sanity.dailyLimit, 9)
+  assert.deepEqual(v.sanity.statuses, [])
 })
 
 test(SCENARIOS.fifthRoundedUp, () => {

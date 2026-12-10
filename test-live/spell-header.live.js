@@ -1,6 +1,5 @@
 // Live tests of the spell sheet's header, read from test/spell-header.test.js and the diary decisions 2026-12-06 "spell header switch and labels" and "spell header Cost and Casting time on full-width wrapping rows": the Keeper gets Source on a row of its own, then a Cost box and a Casting time box, each holding its text, and what the Keeper types there is saved; a player, even one who owns the spell, reads Cost and Casting time as plain text, with no box and no Source
 // Source: no rulebook's; the header is the fork's own, by those diary decisions. The Keeper Rulebook prints a spell's cost and casting time as text (v1.9, p. 244 onward), which the boxes hold as typed
-// Entered below the control: the Keeper's typing in the Casting time box is the box's value set and its change event sent, as a keystroke ends in; fvtt js gives a test clicks, not keystrokes
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runScenarios, scenarioValue } from './lib/scenarios.js'
@@ -19,10 +18,10 @@ const results = await runScenarios([
     }, spell.uuid)
     const keeper = await rows('Keeper')
     // The Keeper types a new casting time
-    const sheet = await globalThis.liveTest.showSheet(spell.uuid)
-    const box = document.querySelector(sheet + ' textarea[name="system.castingTime"]')
-    box.value = '2D6 rounds, at dusk'
-    box.dispatchEvent(new Event('change', { bubbles: true }))
+    const box = await globalThis.liveTest.showSheet(spell.uuid) + ' textarea[name="system.castingTime"]'
+    await t.fill('Keeper', box, '2D6 rounds, at dusk')
+    // And leaves the box, which saves it
+    await t.press('Keeper', box, 'Tab')
     await t.waitFor(() => game.actors.get(mage.id).items.get(spell.id).system.castingTime !== '1 round')
     const saved = game.actors.get(mage.id).items.get(spell.id).system.castingTime
     const player = await rows('Test Player 1')

@@ -214,17 +214,17 @@ export function installLiveTest () {
     },
 
     /**
-     * The context every scenario is given, with the Keeper connected or not: the pages, the dice, and the real clicks, each made from the code's own page by fvtt js's clickAs
+     * The context every scenario is given, with the Keeper connected or not: the pages, the dice, and the real inputs, clicks, typing, keys, choices and files, each made from the code's own page by fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {object} options
      * @param {string|null} options.keeper the Keeper's user name, null in a call with no Keeper
      * @param {Array} options.players the players logged in
      * @param {Function} options.asUser fvtt js's asUser
      * @param {Function} options.waitFor fvtt js's waitFor
-     * @param {Function} options.clickAs fvtt js's clickAs
+     * @param {object} options.inputs fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {object} options.result the scenario's result, whose dice record each page's dice
      * @returns {object}
      */
-    context ({ keeper, players, asUser, waitFor, clickAs, result }) {
+    context ({ keeper, players, asUser, waitFor, inputs, result }) {
       const noKeeper = page => new Error('No Keeper is connected in this call, so there is no page ' + page)
       const inPage = (page, fn, ...args) => {
         if (page !== 'Keeper') {
@@ -234,6 +234,20 @@ export function installLiveTest () {
           throw noKeeper(page)
         }
         return fn(...args)
+      }
+      /**
+       * The user whose page fvtt js's inputs act in, for a page, 'Keeper' or a player's name
+       * @param {string} page
+       * @returns {string}
+       */
+      const user = page => {
+        if (page !== 'Keeper') {
+          return page
+        }
+        if (!keeper) {
+          throw noKeeper(page)
+        }
+        return keeper
       }
       /**
        * Make a real click in a page, 'Keeper' or a player's name, never forced: a control not shown, covered or matched more than once is refused, naming the selector
@@ -246,11 +260,8 @@ export function installLiveTest () {
        * @returns {Promise}
        */
       const click = async (page, selector, { shiftKey = false, altKey = false, right = false } = {}) => {
-        if (page === 'Keeper' && !keeper) {
-          throw noKeeper(page)
-        }
         const modifiers = [...(shiftKey ? ['Shift'] : []), ...(altKey ? ['Alt'] : [])]
-        await clickAs(page === 'Keeper' ? keeper : page, selector, { ...(modifiers.length ? { modifiers } : {}), ...(right ? { button: 'right' } : {}) })
+        await inputs.clickAs(user(page), selector, { ...(modifiers.length ? { modifiers } : {}), ...(right ? { button: 'right' } : {}) })
       }
       const release = async page => {
         const record = await inPage(page, () => globalThis.liveTest.releaseDice())
@@ -265,6 +276,42 @@ export function installLiveTest () {
         waitFor,
         inPage,
         click,
+
+        /**
+         * Type text into a field in a page, 'Keeper' or a player's name, as a person types it: a trusted input event and no change, which comes when the field is left, as by press(page, selector, 'Tab')
+         * @param {string} page
+         * @param {string} selector a Playwright selector
+         * @param {string} value
+         * @returns {Promise}
+         */
+        fill: (page, selector, value) => inputs.fillAs(user(page), selector, value),
+
+        /**
+         * Press a key on an element in a page, 'Keeper' or a player's name, focused first, such as 'Tab' to leave a field
+         * @param {string} page
+         * @param {string} selector a Playwright selector
+         * @param {string} key
+         * @returns {Promise}
+         */
+        press: (page, selector, key) => inputs.pressAs(user(page), selector, key),
+
+        /**
+         * Choose an option of a select in a page, 'Keeper' or a player's name
+         * @param {string} page
+         * @param {string} selector a Playwright selector
+         * @param {string|object} values a value or label, or { value }, { label } or { index }
+         * @returns {Promise<Array>} the values chosen
+         */
+        select: (page, selector, values) => inputs.selectAs(user(page), selector, values),
+
+        /**
+         * Give a file input files in a page, 'Keeper' or a player's name, as a person picks them in the file chooser
+         * @param {string} page
+         * @param {string} selector a Playwright selector
+         * @param {object|Array} files { name, mimeType, text }, or a list of them
+         * @returns {Promise}
+         */
+        setFiles: (page, selector, files) => inputs.setFilesAs(user(page), selector, files),
 
         /**
          * What every page recorded of the weapon scripts recordEvents gave and the weapon hooks, keyed by page
@@ -1753,11 +1800,11 @@ export function installLiveTest () {
      * @param {Array} options.players the players logged in
      * @param {Function} options.asUser fvtt js's asUser
      * @param {Function} options.waitFor fvtt js's waitFor
-     * @param {Function} options.clickAs fvtt js's clickAs
+     * @param {object} options.inputs fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {number} options.limit seconds a scenario may take
      * @returns {Promise<object>} what each scenario saw, keyed by name
      */
-    runScenarios (scenarios, { players, asUser, waitFor, clickAs, limit }) {
+    runScenarios (scenarios, { players, asUser, waitFor, inputs, limit }) {
       let made
       let kept
       return this.runEach(scenarios, {
@@ -1767,7 +1814,7 @@ export function installLiveTest () {
         make: result => {
           kept = new Set(game.messages.map(m => m.id))
           made = { actors: [], combats: [], settings: {}, messages: new Set(kept) }
-          return this.keeperContext(this.context({ keeper: game.user.name, players, asUser, waitFor, clickAs, result }), made)
+          return this.keeperContext(this.context({ keeper: game.user.name, players, asUser, waitFor, inputs, result }), made)
         },
         finish: () => this.removeMade(made, kept)
       })
@@ -1779,11 +1826,11 @@ export function installLiveTest () {
      * @param {object} options
      * @param {Function} options.asUser fvtt js's asUser
      * @param {Function} options.waitFor fvtt js's waitFor
-     * @param {Function} options.clickAs fvtt js's clickAs
+     * @param {object} options.inputs fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {number} options.limit seconds a setup may take
      * @returns {Promise<object>} each setup's result keyed by name, its value the data, with made: the ids of its actors and combats
      */
-    async setupScenarios (setups, { asUser, waitFor, clickAs, limit }) {
+    async setupScenarios (setups, { asUser, waitFor, inputs, limit }) {
       const made = {}
       const results = await this.runEach(setups, {
         pages: ['Keeper'],
@@ -1791,7 +1838,7 @@ export function installLiveTest () {
         limit,
         make: (result, name) => {
           made[name] = { actors: [], combats: [], settings: {}, messages: new Set(game.messages.map(m => m.id)) }
-          return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, clickAs, result }), made[name])
+          return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, inputs, result }), made[name])
         }
       })
       for (const [name, result] of Object.entries(results)) {
@@ -1808,11 +1855,11 @@ export function installLiveTest () {
      * @param {object} options.data each setup's data, keyed by name
      * @param {Function} options.asUser fvtt js's asUser
      * @param {Function} options.waitFor fvtt js's waitFor
-     * @param {Function} options.clickAs fvtt js's clickAs
+     * @param {object} options.inputs fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {number} options.limit seconds a play may take
      * @returns {Promise<object>} what each play saw keyed by name, with activeGM: the name of the Gamemaster active as it began, null for none
      */
-    async playScenarios (plays, { players, data, asUser, waitFor, clickAs, limit }) {
+    async playScenarios (plays, { players, data, asUser, waitFor, inputs, limit }) {
       if (game.users.activeGM) {
         throw new Error('Refused: a Gamemaster is connected, ' + game.users.activeGM.name)
       }
@@ -1823,7 +1870,7 @@ export function installLiveTest () {
         pages: players,
         asUser,
         limit,
-        make: result => this.context({ keeper: null, players, asUser, waitFor, clickAs, result }),
+        make: result => this.context({ keeper: null, players, asUser, waitFor, inputs, result }),
         finish: async (result, t) => {
           result.activeGM = t?.activeGM ?? null
         }
@@ -1839,11 +1886,11 @@ export function installLiveTest () {
      * @param {Array} options.messages the ids of the chat messages there before the first call
      * @param {Function} options.asUser fvtt js's asUser
      * @param {Function} options.waitFor fvtt js's waitFor
-     * @param {Function} options.clickAs fvtt js's clickAs
+     * @param {object} options.inputs fvtt js's clickAs, fillAs, pressAs, selectAs and setFilesAs
      * @param {number} options.limit seconds a check may take
      * @returns {Promise<object>} what each check saw, keyed by name
      */
-    async checkScenarios (checks, { setups, messages, asUser, waitFor, clickAs, limit }) {
+    async checkScenarios (checks, { setups, messages, asUser, waitFor, inputs, limit }) {
       const made = {}
       const results = await this.runEach(checks.map(([name, check]) => [name, t => (check ? check(t, setups[name]?.value) : null)]), {
         pages: ['Keeper'],
@@ -1851,7 +1898,7 @@ export function installLiveTest () {
         limit,
         make: (result, name) => {
           made[name] = { actors: setups[name]?.made?.actors ?? [], combats: setups[name]?.made?.combats ?? [], settings: setups[name]?.made?.settings ?? {}, messages: new Set(game.messages.map(m => m.id)) }
-          return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, clickAs, result }), made[name])
+          return this.keeperContext(this.context({ keeper: game.user.name, players: [], asUser, waitFor, inputs, result }), made[name])
         },
         // Its messages kept until every check has read them
         finish: (result, t, name) => this.removeMade(made[name], null)
