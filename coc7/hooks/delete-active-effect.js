@@ -1,5 +1,6 @@
 import { STATUS_EFFECTS } from '../constants.js'
 import CoC7ActiveEffect from '../apps/active-effect.js'
+import CoC7HangingOn from '../apps/hanging-on.js'
 
 /**
  * Active Effect was deleted
@@ -9,6 +10,7 @@ import CoC7ActiveEffect from '../apps/active-effect.js'
  */
 export default function (document, options, userId) {
   if (game.userId === userId && document.parent !== null) {
+    CoC7HangingOn._onDeleteEffect(document)
     const statusKey = CoC7ActiveEffect.getStatusKey(document)
     if (statusKey) {
       switch (statusKey) {

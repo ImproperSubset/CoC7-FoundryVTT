@@ -27,7 +27,7 @@ const results = await runScenarios([
     const offered = await t.offeredSpends('Test Player 1', card.id)
     const keeperOffered = await t.offeredSpends('Keeper', card.id)
     const maker = await t.luckSpend(card.id, 'avoidUnconsciousness')
-    await t.waitConditions(target, ['dying'])
+    await t.waitConditions(target, ['dying'], { others: ['hangingOn'] })
     const actor = game.actors.get(target.id)
     return { offered, keeperOffered, maker, luck: actor.system.attribs.lck.value, nextCost: actor.system.config.luckAvoidUnconsciousness, hp: actor.system.attribs.hp.value, ...t.conditionsOf(target), after: await t.offeredSpends('Test Player 1', card.id) }
   }],
@@ -70,7 +70,7 @@ const results = await runScenarios([
     await t.waitConditions(target, ['unconscious'])
     const offered = await t.offeredSpends('Test Player 1', hit.conCardId)
     const maker = await t.luckSpend(hit.conCardId, 'avoidUnconsciousness')
-    await t.waitConditions(target, [])
+    await t.waitConditions(target, [], { others: ['hangingOn'] })
     await t.drawn('Keeper', hit.conCardId)
     const line = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + hit.conCardId + '"] div.coc7-chat-gap')].map(div => div.textContent.trim()).at(-1)
     return { offered, maker, luck: game.actors.get(target.id).system.attribs.lck.value, ...t.conditionsOf(target), line, appliedCondition: game.messages.get(hit.conCardId).flags.CoC7.load.appliedCondition }
@@ -104,7 +104,7 @@ const results = await runScenarios([
     const recorded = load => load.damage[0].luckSpent
     const offered = await t.offeredSpends('Test Player 1', card.id)
     const first = await t.luckSpend(card.id, 'avoidUnconsciousness', { recorded })
-    await t.waitConditions(target, ['dying'])
+    await t.waitConditions(target, ['dying'], { others: ['hangingOn'] })
     const second = await t.luckSpend(card.id, 'heal', { dice: [[6, 4]], recorded })
     await t.waitConditions(target, [])
     const actor = game.actors.get(target.id)
@@ -116,11 +116,12 @@ test(SCENARIOS.damageAvoidUnconsciousness, () => {
   const v = scenarioValue(results[SCENARIOS.damageAvoidUnconsciousness])
   assert.deepEqual(v.offered, ['avoidUnconsciousness', 'heal'])
   assert.deepEqual(v.keeperOffered, ['avoidUnconsciousness', 'heal'])
-  // 50 - 1, the next round's cost doubled
+  // 50 - 1, the next turn's cost doubled
   assert.equal(v.luck, 49)
   assert.equal(v.nextCost, 2)
   assert.equal(v.hp, 0)
-  assert.deepEqual(v.statuses, ['dying'])
+  // The spend sets Hanging On, a status with no condition field (diary decision 2026-12-09: Hanging On to consciousness)
+  assert.deepEqual(v.statuses, ['dying', 'hangingOn'])
   assert.deepEqual(v.conditions, ['dying'])
   assert.deepEqual(v.after, ['heal'])
 })
@@ -153,7 +154,7 @@ test(SCENARIOS.conAvoidUnconsciousness, () => {
   // The Keeper's page made the CON card, and handed it to the player for the player's roll, as the system hands a card to the user rolling on it, so the player's page makes the spend
   assert.equal(v.maker, 'Test Player 1')
   assert.equal(v.luck, 49)
-  assert.deepEqual(v.statuses, [])
+  assert.deepEqual(v.statuses, ['hangingOn'])
   assert.deepEqual(v.conditions, [])
   assert.equal(v.line, 'Avoid Unconsciousness: 1 luck spent')
   assert.equal(v.appliedCondition, '')
@@ -178,6 +179,7 @@ test(SCENARIOS.ranged, () => {
   // 50 - 1 - 20; 0 + 4
   assert.equal(v.luck, 29)
   assert.equal(v.hp, 4)
+  // It's Only a Scratch lifting the hero above zero ends the Hanging On that held off the Unconscious of the same hit (diary decision 2026-12-09: It's Only a Scratch ends the Hanging On of its own hit)
   assert.deepEqual(v.statuses, [])
   assert.deepEqual(v.conditions, [])
   assert.deepEqual(v.after, [])

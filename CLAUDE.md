@@ -188,30 +188,30 @@ nothing.
 Three of Pulp Cthulhu's Luck spends, pp. 60-61, are offered on the cards at the
 moment of what they answer, each where its world setting is on and the hero is
 an investigator with the Luck for it, and the sheet's buttons stay: Avoid
-Unconsciousness, its doubling cost from the sheet, on the damage card or a
+Unconsciousness, its cost doubling with each spend, on the damage card or a
 ranged card's damage result whose hit set Unconscious, and on a CON card whose
-shown failure set it, removing that Unconscious and leaving Dying; It's Only a
-Scratch, 20 Luck, on the damage card or a damage result that dealt damage, once
-for each, not where the hit set Dead or the hero holds Dead, nor at its maximum
-hit points, healing 1D6 and, where that lifts the hero above zero, removing
-Dying and the Unconscious the hit set; Avoid Certain Death, all Luck and 30 at
-least, on the damage card or a damage result whose hit set Dead, and on the
-death roll's CON card whose shown failure set it, healing 1D6+1 and removing
-Dead alone. A ranged card's result is one hit for them, its parts' conditions
-taken together. A card records each spend, the Luck it cost and the conditions
-it removed, shows a line for it, and offers no spend twice nor one whose
-condition no longer stands; a spend on a CON card empties its record, so a later
-success removes and sets back nothing, and a new failure applies as any does.
-The buttons show to the Keeper and to the users who can update the hero, a
-trusted viewer not among them. The whole spend, Luck, hit points, conditions and
-the card's record, is made by one client that can update the card: the clicking
-user's where it can, otherwise the Keeper's, sent there by the system socket;
-with no Keeper connected nothing is spent, and the clicking player is told a
-Keeper is missing.
+shown failure set it, removing that Unconscious, leaving Dying, and setting
+Hanging On, below; It's Only a Scratch, 20 Luck, on the damage card or a damage
+result that dealt damage, once for each, not where the hit set Dead or the hero
+holds Dead, nor at its maximum hit points, healing 1D6 and, where that lifts the
+hero above zero, removing Dying and the Unconscious the hit set; Avoid Certain
+Death, all Luck and 30 at least, on the damage card or a damage result whose hit
+set Dead, and on the death roll's CON card whose shown failure set it, healing
+1D6+1 and removing Dead alone. A ranged card's result is one hit for them, its
+parts' conditions taken together. A card records each spend, the Luck it cost
+and the conditions it removed, shows a line for it, and offers no spend twice
+nor one whose condition no longer stands; a spend on a CON card empties its
+record, so a later success removes and sets back nothing, and a new failure
+applies as any does. The buttons show to the Keeper and to the users who can
+update the hero, a trusted viewer not among them. The whole spend, Luck, hit
+points, conditions and the card's record, is made by one client that can update
+the card: the clicking user's where it can, otherwise the Keeper's, sent there
+by the system socket; with no Keeper connected nothing is spent, and the
+clicking player is told a Keeper is missing.
 
 <!--
 (diary decision 2026-12-09: Pulp Luck spends offered on the cards)
-(diary decision 2026-12-09: Avoid Unconsciousness's later rounds left to the sheet)
+(diary decision 2026-12-09: Hanging On to consciousness)
 (diary decision 2026-12-09: It's Only a Scratch brings a hero back from zero)
 (diary decision 2026-12-09: Avoid Certain Death removes Dead alone)
 (diary decision 2026-12-09: It's Only a Scratch once per ranged damage result)
@@ -223,6 +223,42 @@ update the card)
 (diary decision 2026-12-09: a Pulp Luck spend on the CON card empties its record)
 (diary decision 2026-12-09: a condition a Pulp Luck spend lifted is not
 answered again)
+-->
+
+Hanging On, Pulp Cthulhu p. 61's hero paying Luck to stay conscious, is a status
+the system adds to Foundry's list, `hangingOn`, an Active Effect with no
+condition field, as Burning is. Every Avoid Unconsciousness spend, on a card or,
+for a hero holding Unconscious, by the sheet's button, sets it where the hero
+lacks it, and each spend keeps the hero conscious until the start of their next
+turn. While the hero holds it and the setting is on, the start of each of their
+turns in a started combat, once a combat round, posts a public card offering the
+hero's owners and the Keeper the current cost, its button one more Pulp Luck
+spend made as the cards' are, which doubles the cost; the sheet's button pays
+that card while it is unpaid. A card left unpaid when the hero's turn passes
+lapses: the card says so, Hanging On goes and Unconscious is set, with no card
+offering Avoid Unconsciousness on it. A turn the Keeper skips, as by Next Round,
+lapses nothing at its end, its card lapsing at the hero's next turn start
+instead, and a change of turn order lapses no one; a hero without the Luck for
+the cost lapses at their turn's start. A hero who takes up Hanging On during
+their own turn is first asked at their next. It's Only a Scratch that lifts the
+hero above zero, on a card or ranged result whose own Avoid Unconsciousness
+spend removed that hit's Unconscious, removes Hanging On too; a Hanging On from
+any other spend stays. Losing Hanging On, by a lapse, by that heal, by the
+Keeper's hand or by the end of the combat, which removes it from every combatant
+and sets no Unconscious, resets the cost to 1, on the client that removed it.
+Outside combat nothing asks, and Hanging On stays until the Keeper removes it.
+The turn events run on the active Keeper's client, as Burn's do: with no Keeper
+connected no card is posted and nothing lapses. Hanging On shows on the token
+and in the sheet's Effects, with nothing more on the sheet.
+
+<!--
+(diary decision 2026-12-09: Hanging On to consciousness)
+(diary decision 2026-12-09: a payment and a lapse of a Hanging On card made one
+at a time)
+(diary decision 2026-12-09: a combat's end removes Hanging On)
+(diary decision 2026-12-09: It's Only a Scratch ends the Hanging On of its own
+hit)
+(diary decision 2026-12-09: Hanging On shown as Burning is)
 -->
 
 <!--

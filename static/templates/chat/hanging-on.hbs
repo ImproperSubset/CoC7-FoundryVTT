@@ -1,0 +1,7 @@
+<div>
+  <div class="coc7-chat-gap">{{intro}}</div>
+  {{#if lapsed}}
+    <div class="coc7-chat-gap">{{lapsed}}</div>
+  {{/if}}
+  {{> 'systems/CoC7/templates/chat/parts/pulp-luck-spends.hbs' luckSpendsActorUuid=actorUuid}}
+</div>

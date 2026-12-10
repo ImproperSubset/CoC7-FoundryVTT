@@ -1,4 +1,5 @@
 import CoC7Burn from '../../apps/burn.js'
+import CoC7HangingOn from '../../apps/hanging-on.js'
 
 export default class CoC7ModelsCombatDocumentClass extends Combat {
   /**
@@ -12,5 +13,31 @@ export default class CoC7ModelsCombatDocumentClass extends Combat {
   async _onStartTurn (combatant, context) {
     await super._onStartTurn(combatant, context)
     await CoC7Burn.startTurn(this, combatant, context)
+    await CoC7HangingOn.startTurn(this, combatant, context)
+  }
+
+  /**
+   * A combatant's turn ends; core calls this as it calls _onStartTurn, before the start of the turn that follows, and, where the turn order changes, with the combat's current round and turn (diary decision 2026-12-09: Hanging On to consciousness)
+   * @param {Document} combatant
+   * @param {object} context
+   * @param {int} context.round
+   * @param {int} context.turn
+   * @param {boolean} context.skipped
+   */
+  async _onEndTurn (combatant, context) {
+    await super._onEndTurn(combatant, context)
+    await CoC7HangingOn.endTurn(this, combatant, context)
+  }
+
+  /**
+   * The combat was deleted, as the Keeper's End Combat does, on every client: the active Gamemaster's removes its combatants' Hanging On (diary decision 2026-12-09: a combat's end removes Hanging On)
+   * @param {object} options
+   * @param {string} userId
+   */
+  _onDelete (options, userId) {
+    super._onDelete(options, userId)
+    if (game.user.isActiveGM) {
+      CoC7HangingOn.endCombat(this)
+    }
   }
 }

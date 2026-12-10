@@ -6,6 +6,7 @@ import CoC7ChatDamage from './chat-damage.js'
 import CoC7ChatOpposedMessage from './chat-opposed-message.js'
 import CoC7Check from './check.js'
 import CoC7ConCheck from '../apps/con-check.js'
+import CoC7HangingOn from './hanging-on.js'
 import CoC7InvestigatorWizard from './investigator-wizard.js'
 import CoC7PulpLuckSpends from './pulp-luck-spends.js'
 import CoC7Utilities from './utilities.js'
@@ -77,6 +78,9 @@ export default class CoC7SystemSocket {
                     break
                   case 'CoC7ConCheck':
                     await CoC7PulpLuckSpends.once(request, () => CoC7ConCheck.makeLuckSpend(message, request))
+                    break
+                  case 'CoC7HangingOn':
+                    await CoC7PulpLuckSpends.once(request, () => CoC7HangingOn.makeLuckSpend(message, request))
                     break
                 }
               }

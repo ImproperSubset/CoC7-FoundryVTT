@@ -41,6 +41,13 @@ export default function () {
       name: 'CoC7.Dying',
       img: 'systems/' + FOLDER_ID + '/assets/game-icons/delapouite/heart-beats.svg',
       [orderKey]: 1
+    },
+    // Not one of the system's conditions: an effect alone, with no condition field (diary decision 2026-12-09: Hanging On to consciousness)
+    {
+      id: 'hangingOn',
+      name: 'CoC7.HangingOn',
+      img: 'systems/' + FOLDER_ID + '/assets/game-icons/lorc/hand.svg',
+      [orderKey]: 3
     }
   )
   statusEffects.sort((a, b) => {

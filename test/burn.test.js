@@ -1,4 +1,5 @@
 import { documents } from './foundry-stubs.js'
+import { activeEffect, withEffects, flagged } from './active-effects.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7Burn from '../coc7/apps/burn.js'
@@ -8,8 +9,6 @@ import CoC7SystemSocket from '../coc7/apps/system-socket.js'
 import CoC7WeaponHitCoC7 from '../coc7/hooks/weapon-hit-coc7.js'
 
 CONST.DOCUMENT_OWNERSHIP_LEVELS = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }
-// Foundry 13 has no ACTIVE_EFFECT_SHOW_ICON, which the stub reads as missing rather than throwing
-CONST.ACTIVE_EFFECT_SHOW_ICON = undefined
 CONFIG.statusEffects = [
   { id: 'dead', name: 'EFFECT.StatusDead', img: 'icons/svg/skull.svg' },
   { id: 'burning', name: 'EFFECT.StatusBurning', img: 'icons/svg/fire.svg' }
@@ -60,82 +59,20 @@ globalThis.Roll = class {
 }
 
 /**
- * Read a dotted path of the object
- * @param {object} object
- * @param {string} path
- * @returns {*}
- */
-function getPath (object, path) {
-  return path.split('.').reduce((c, k) => c?.[k], object)
-}
-
-/**
- * Wait as a change sent to the server does, so other work runs before it is saved
- * @returns {Promise}
- */
-async function serverRoundTrip () {
-  await new Promise(resolve => setImmediate(resolve))
-}
-
-/**
- * Give a document Foundry's getFlag and setFlag, setFlag merging an object into the one stored once the server has it
- * @param {object} document
- * @returns {object}
- */
-function flagged (document) {
-  document.flags ??= {}
-  document.getFlag = (scope, key) => getPath(document.flags, scope + '.' + key)
-  document.setFlag = async (scope, key, value) => {
-    await serverRoundTrip()
-    document.flags[scope] ??= {}
-    const current = document.flags[scope][key]
-    document.flags[scope][key] = (typeof current === 'object' && current !== null && typeof value === 'object' ? { ...current, ...value } : value)
-  }
-  return document
-}
-
-/**
- * An ActiveEffect as Foundry keeps it on an actor
- * @param {object} data
- * @param {string} data.id
- * @param {Array} data.statuses
- * @param {boolean} data.disabled
- * @param {object} data.flags
- * @returns {object}
- */
-function activeEffect ({ id, statuses = [], disabled = false, flags = {}, ...data }) {
-  return flagged({ ...data, id, active: !disabled, disabled, statuses: new Set(statuses), flags: structuredClone(flags) })
-}
-
-/**
  * An actor that can burn, owned by the users given, recording the damage dealt to it and the attribute checks rolled for it
  * @param {string} uuid
  * @param {Array} owners the ids of the users who own it
  * @returns {object}
  */
 function burnable (uuid = 'Actor.target', owners = ['keeper', 'player']) {
-  let next = 0
-  const actor = flagged({
+  const actor = withEffects(flagged({
     id: uuid.split('.').pop(),
     name: 'Target',
     uuid,
-    effects: [],
     dealt: [],
     rolled: [],
     async attributeCheck (attributeName, fastForward, options) {
       this.rolled.push({ attributeName, fastForward, options })
-    },
-    async createEmbeddedDocuments (type, data) {
-      assert.equal(type, 'ActiveEffect')
-      await serverRoundTrip()
-      for (const effect of data) {
-        next++
-        this.effects.push(activeEffect({ ...effect, id: 'effect' + next }))
-      }
-    },
-    async deleteEmbeddedDocuments (type, ids) {
-      assert.equal(type, 'ActiveEffect')
-      this.effects = this.effects.filter(e => !ids.includes(e.id))
     },
     async dealDamage (amount, options = {}) {
       this.dealt.push({ amount, options })
@@ -143,7 +80,7 @@ function burnable (uuid = 'Actor.target', owners = ['keeper', 'player']) {
     },
     hasPlayerOwner: owners.some(id => id !== 'keeper'),
     testUserPermission: (user, level) => level === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && owners.includes(user.id)
-  })
+  }))
   documents[uuid] = actor
   return actor
 }
