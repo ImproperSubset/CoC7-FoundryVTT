@@ -96,7 +96,7 @@ export default class CoC7ConCheck {
    * Bring the actor's conditions in line with the card's result as it now stands, where it is shown: a failure sets the card's condition, Unconscious or Dead, where the actor does not hold it; a success after a failure removes only the condition the card set, and for Dead sets back the wound conditions setting it cleared. A card hidden from the players applies nothing until it is revealed, and a card that has applied its failure does nothing more until its result changes, so a condition the Keeper removes stays removed. Keeper Rulebook p. 120: a Major Wound asks a successful CON roll to avoid falling unconscious, and a dying character who fails a CON roll dies; p. 99, Spending Luck: Luck alters a characteristic roll 1 for 1 (diary decision 2026-12-09: the CON card's conditions follow its shown result)
    */
   async followResult () {
-    // A card made before its conditions followed its result applied them at its roll, and keeps no record
+    // A card with no record, saved by an earlier release, acts on nothing
     if (typeof this.#appliedResult === 'undefined' || this.message?.blind || !this.#dicePool.isRolled) {
       return
     }
@@ -258,7 +258,7 @@ export default class CoC7ConCheck {
       check.#isForcedFailure = load.isForcedFailure
       check.#isForcedSuccess = load.isForcedSuccess
       check.#stayAlive = load.stayAlive
-      // Undefined on a card made before its conditions followed its result
+      // Undefined on a card saved by an earlier release
       check.#appliedResult = load.appliedResult
       check.#appliedCondition = load.appliedCondition ?? ''
       check.#clearedConditions = load.clearedConditions ?? []
