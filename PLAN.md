@@ -84,3 +84,13 @@
   `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
   upstream's and stay as they are, since changing them makes upstream's releases
   harder to merge.
+
+- **Development and tomes against the Keeper Rulebook**: the dice round's survey
+  found upstream's code differing from the book in two places, as the client
+  quoted them, not yet checked against the book: p. 94 has a development roll
+  improve a skill only "over 95", where `developSkills` counts 95 as a success
+  too; p. 419 has referencing a tome need a completed full study, where
+  `attemptReference` asks only the initial reading. Waits on the operator: fix
+  either, both or neither? The advisor recommends fixing the first, as the fork
+  brings rules to the book, and leaving the second, a looser rule the Keeper can
+  hold to by hand.
