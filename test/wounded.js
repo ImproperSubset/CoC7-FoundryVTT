@@ -1,0 +1,74 @@
+import { settings } from './foundry-stubs.js'
+import CoC7ConCheck from '../coc7/apps/con-check.js'
+import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
+
+/**
+ * An investigator with 15 maximum hit points, Harvey's of Keeper Rulebook p. 120, CON 75 and SIZ 75, in a world with status icons off, so the conditions and what they set are its own fields
+ * @param {object} options
+ * @param {int} options.hp hit points now
+ * @param {Array} options.held conditions already held
+ * @param {int} options.luck
+ * @returns {CoC7ModelsActorDocumentClass}
+ */
+export function investigator ({ hp = 15, held = [], luck = 50 } = {}) {
+  const actor = new CoC7ModelsActorDocumentClass()
+  const conditions = {}
+  for (const conditionName of held) {
+    conditions[conditionName] = { value: true }
+  }
+  const data = {
+    system: {
+      attribs: {
+        hp: { value: hp, max: 15 },
+        armor: { value: '0' },
+        lck: { value: luck }
+      },
+      characteristics: {
+        con: { value: 75 }
+      },
+      conditions,
+      schema: { getField: () => ({ getField: () => ({}) }) }
+    }
+  }
+  Object.defineProperties(actor, {
+    uuid: { value: 'Actor.harvey' },
+    system: { value: data.system },
+    items: { value: [] },
+    update: {
+      value: async function (changes) {
+        for (const key in changes) {
+          foundry.utils.setProperty(data, key, changes[key])
+        }
+        return this
+      }
+    }
+  })
+  return actor
+}
+
+/**
+ * The conditions the actor holds
+ * @param {CoC7ModelsActorDocumentClass} actor
+ * @returns {Array}
+ */
+export function held (actor) {
+  return Object.keys(actor.system.conditions).filter(conditionName => actor.system.conditions[conditionName].value).sort()
+}
+
+/**
+ * Deal damage to the actor as a hit does, under the rules given, counting the CON rolls asked
+ * @param {object} t the test context
+ * @param {CoC7ModelsActorDocumentClass} actor
+ * @param {int} damage
+ * @param {object} options
+ * @param {boolean} options.pulp the Pulp rule Ignore Major Wounds
+ * @returns {Promise<object>} the damage dealt, the report and the CON rolls asked
+ */
+export async function hit (t, actor, damage, { pulp = false } = {}) {
+  settings.enableStatusIcons = false
+  settings.pulpRuleIgnoreMajorWounds = pulp
+  const conRolls = t.mock.method(CoC7ConCheck, 'create', async () => {})
+  const report = {}
+  const dealt = await actor.dealDamage(damage, { ignoreArmor: true, taken: true, report })
+  return { dealt, report, conRolls: conRolls.mock.callCount() }
+}

@@ -265,3 +265,11 @@ copies = [
   { file = "coc7/models/item/setup-sheet.js", text = "sha256:c2cd8f103667c06d6572c0effc457d4ff400f19d537988b1d78d332ee37d9652" },
   { file = "coc7/models/item/spell-sheet.js", text = "sha256:78ab23731ebcc927cbf1299000e347d431befce8587a4c39982c92b7f8c9518c" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "removal would rewrite upstream's lines in both copies of dealDamage's at-zero conditions (6c7b549d); kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/models/actor/document-class.js", text = "sha256:5ed115d9397946459287bcd6f128aabf18c6670aa0691381930090a6ff76ea7e" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:697b8dbfa0644fbac461f0a6599e8e78258a75f5b2a757af8e5b1b2158e98a83" },
+]

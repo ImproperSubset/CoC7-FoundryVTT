@@ -4,9 +4,12 @@ import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 
 export default class CoC7ConCheck {
+  #appliedCondition
+  #appliedResult
   #asyncActor
   #callbackContext
   #callbackUuid
+  #clearedConditions
   #dicePool
   #isForced
   #isForcedFailure
@@ -32,6 +35,9 @@ export default class CoC7ConCheck {
     this.#isForcedFailure = false
     this.#isForcedSuccess = false
     this.#stayAlive = false
+    this.#appliedResult = false
+    this.#appliedCondition = ''
+    this.#clearedConditions = []
   }
 
   /**
@@ -73,23 +79,93 @@ export default class CoC7ConCheck {
       chatCard.actor = CoC7Utilities.getActorUuid(actor)
     }
     chatCard.#stayAlive = stayAlive
-    const chatData = await chatCard.getChatData()
+    const chatData = chatCard.#withNewRecord(await chatCard.getChatData())
     await ChatMessage.create(chatData)
   }
 
   /**
-   * Roll Constitution check and apply conditions
+   * A new card's chat data with its record of what it applied, empty: the record is saved at the card's creation and by #saveApplied alone, never by a handler's update, which could write back a record it loaded before the hook saved a newer one (diary decision 2026-12-09: the CON card's record saved by the card alone)
+   * @param {object} chatData
+   * @returns {object}
+   */
+  #withNewRecord (chatData) {
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedResult', this.#appliedResult)
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedCondition', this.#appliedCondition)
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.clearedConditions', this.#clearedConditions)
+    return chatData
+  }
+
+  /**
+   * Roll Constitution check, its conditions following its result once the card is saved
    */
   async rollCon () {
     const actor = (await this.actor)
     this.#dicePool.threshold = actor.system.characteristics.con.value
     await this.#dicePool.roll()
-    if (!this.message.blind && !this.isSuccess) {
-      if (this.#stayAlive) {
-        await actor.conditionsSet([STATUS_EFFECTS.dead])
-      } else {
-        await actor.conditionsSet([STATUS_EFFECTS.unconscious])
+  }
+
+  /**
+   * Bring the actor's conditions in line with the card's result as it now stands, where it is shown: a failure sets the card's condition, Unconscious or Dead, where the actor does not hold it; a success after a failure removes only the condition the card set, and for Dead sets back the wound conditions setting it cleared. A card hidden from the players applies nothing until it is revealed, and a card that has applied its failure does nothing more until its result changes, so a condition the Keeper removes stays removed. Keeper Rulebook p. 120: a Major Wound asks a successful CON roll to avoid falling unconscious, and a dying character who fails a CON roll dies; p. 99, Spending Luck: Luck alters a characteristic roll 1 for 1 (diary decision 2026-12-09: the CON card's conditions follow its shown result)
+   */
+  async followResult () {
+    // A card with no record, saved by an earlier release, acts on nothing
+    if (typeof this.#appliedResult === 'undefined' || this.message?.blind || !this.#dicePool.isRolled) {
+      return
+    }
+    const actor = (await this.actor)
+    if (!actor) {
+      return
+    }
+    if (!this.#appliedResult && !this.isSuccess) {
+      const condition = (this.#stayAlive ? STATUS_EFFECTS.dead : STATUS_EFFECTS.unconscious)
+      const applies = !actor.holdsCondition(condition)
+      // Setting Dead clears these, which a success after it sets back
+      const cleared = (applies && this.#stayAlive ? [STATUS_EFFECTS.unconscious, STATUS_EFFECTS.criticalWounds, STATUS_EFFECTS.dying].filter(conditionName => actor.holdsCondition(conditionName)) : [])
+      // The record is saved first, so the update saving it finds the failure already applied
+      await this.#saveApplied(true, (applies ? condition : ''), cleared)
+      if (applies) {
+        await actor.conditionsSet([condition])
       }
+    } else if (this.#appliedResult && this.isSuccess) {
+      const condition = this.#appliedCondition
+      const cleared = this.#clearedConditions
+      await this.#saveApplied(false, '', [])
+      if (condition !== '') {
+        // Set back while Dead is still held, Unconscious first, so a Major Wound set back asks no new CON roll (diary decision 2026-12-09: the death roll's success sets back what Dead cleared)
+        if (cleared.length) {
+          await actor.conditionsSet(cleared)
+        }
+        await actor.conditionsUnset([condition])
+      }
+    }
+  }
+
+  /**
+   * Record on the card's message what it applied
+   * @param {boolean} appliedResult the card's failure is applied
+   * @param {string} appliedCondition the condition the card set, empty where the actor already held it
+   * @param {Array} clearedConditions the wound conditions setting Dead cleared
+   */
+  async #saveApplied (appliedResult, appliedCondition, clearedConditions) {
+    this.#appliedResult = appliedResult
+    this.#appliedCondition = appliedCondition
+    this.#clearedConditions = clearedConditions
+    await this.message.update({
+      ['flags.' + FOLDER_ID + '.load.appliedResult']: appliedResult,
+      ['flags.' + FOLDER_ID + '.load.appliedCondition']: appliedCondition,
+      ['flags.' + FOLDER_ID + '.load.clearedConditions']: clearedConditions
+    })
+  }
+
+  /**
+   * Chat message updated, by any path, the card's own buttons and Foundry's chat menu alike: on the client that made the update, the card's conditions follow its result
+   * @param {Document} message
+   * @param {string} userId who made the update
+   */
+  static async _onUpdateMessage (message, userId) {
+    if (userId === game.user.id) {
+      const check = await CoC7ConCheck.loadFromMessage(message)
+      await check.followResult()
     }
   }
 
@@ -191,6 +267,10 @@ export default class CoC7ConCheck {
       check.#isForcedFailure = load.isForcedFailure
       check.#isForcedSuccess = load.isForcedSuccess
       check.#stayAlive = load.stayAlive
+      // Undefined on a card saved by an earlier release
+      check.#appliedResult = load.appliedResult
+      check.#appliedCondition = load.appliedCondition ?? ''
+      check.#clearedConditions = load.clearedConditions ?? []
       return check
     }
     ui.notifications.warn('CoC7.Errors.UnableToLoadMessage', { localize: true })
@@ -201,7 +281,7 @@ export default class CoC7ConCheck {
    * Create a Chat Message
    */
   async toMessage () {
-    const chatData = await this.getChatData()
+    const chatData = this.#withNewRecord(await this.getChatData())
     this.message = (await ChatMessage.create(chatData))
     this.runCallback()
   }

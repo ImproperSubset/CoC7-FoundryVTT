@@ -4646,12 +4646,13 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         await this.conditionsSet([STATUS_EFFECTS.dead])
       } else if (isPulp) {
         if (hpNew === 0) {
+          // Pulp Cthulhu p. 66, Dying and Death: a wound of half the maximum hit points or more that takes a hero to zero, the hero is dying and automatically falls unconscious (diary decision 2026-12-09: a dying Pulp hero falls unconscious)
           if (isMajorWound) {
-            applied.push(STATUS_EFFECTS.dying)
-            this.conditionsSet([STATUS_EFFECTS.dying])
+            applied.push(STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying)
+            await this.conditionsSet([STATUS_EFFECTS.unconscious, STATUS_EFFECTS.dying])
           } else {
             applied.push(STATUS_EFFECTS.unconscious)
-            this.conditionsSet([STATUS_EFFECTS.unconscious])
+            await this.conditionsSet([STATUS_EFFECTS.unconscious])
           }
         } else if (isMajorWound) {
           await CoC7ConCheck.create(this)
