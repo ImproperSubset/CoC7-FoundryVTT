@@ -1,10 +1,13 @@
 import { FOLDER_ID } from '../constants.js'
 import CoC7Burn from './burn.js'
+import CoC7ChatCombatRanged from './chat-combat-ranged.js'
 import CoC7ChatCombinedMessage from './chat-combined-message.js'
+import CoC7ChatDamage from './chat-damage.js'
 import CoC7ChatOpposedMessage from './chat-opposed-message.js'
 import CoC7Check from './check.js'
 import CoC7ConCheck from '../apps/con-check.js'
 import CoC7InvestigatorWizard from './investigator-wizard.js'
+import CoC7PulpLuckSpends from './pulp-luck-spends.js'
 import CoC7Utilities from './utilities.js'
 
 export default class CoC7SystemSocket {
@@ -59,6 +62,25 @@ export default class CoC7SystemSocket {
             break
           case 'open-character':
             game.actors.get(data.payload).sheet.render({ force: true })
+            break
+          case 'pulpLuckSpend':
+            if (['messageId', 'actorUuid', 'spend', 'offset'].every(k => typeof data[k] === 'string')) {
+              const message = game.messages.get(data.messageId)
+              if (message) {
+                const request = { messageId: data.messageId, actorUuid: data.actorUuid, spend: data.spend, offset: data.offset }
+                switch (message.flags[FOLDER_ID]?.load?.as) {
+                  case 'CoC7ChatCombatRanged':
+                    await CoC7PulpLuckSpends.once(request, () => CoC7ChatCombatRanged.makeLuckSpend(message, request))
+                    break
+                  case 'CoC7ChatDamage':
+                    await CoC7PulpLuckSpends.once(request, () => CoC7ChatDamage.makeLuckSpend(message, request))
+                    break
+                  case 'CoC7ConCheck':
+                    await CoC7PulpLuckSpends.once(request, () => CoC7ConCheck.makeLuckSpend(message, request))
+                    break
+                }
+              }
+            }
             break
           case 'thanksUpdatedMessage':
             if (['messageId'].every(k => typeof data[k] !== 'undefined')) {

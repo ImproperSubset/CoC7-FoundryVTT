@@ -353,6 +353,7 @@
           </div>
         </div>
       </div>
+      {{> 'systems/CoC7/templates/chat/parts/pulp-luck-spends.hbs' luckSpends=d.luckSpends luckSpentLines=d.luckSpentLines luckSpendsActorUuid=d.targetUuid luckSpendsOffset=@index}}
     {{/each}}
     {{#unless item.system.properties.blst}}
       {{#unless damageDealt}}

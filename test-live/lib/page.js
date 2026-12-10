@@ -1285,8 +1285,8 @@ export function installLiveTest () {
           await actor().setFlag('CoC7', 'liveTestBarrier', barrier)
           await t.waitFor(() => actor().getFlag('CoC7', 'liveTestBarrier') === barrier)
         }
-        // The card is saved a second time with its lines once the damage is dealt
-        await t.waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.woundLines?.length)
+        // The card is saved a second time with its lines and the damage dealt once the damage is dealt
+        await t.waitFor(() => game.messages.get(damageCard.id).flags.CoC7.load.dealtDamage)
         await t.drawn('Keeper', damageCard.id)
         const line = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + damageCard.id + '"] div.coc7-chat-gap:not(.coc7-faux-button)')].map(div => div.textContent.trim()).at(-1)
         return { line, hp: actor().system.attribs.hp.value, ...t.conditionsOf(target), conCards: conCards().length, targetId: target.id, conCardId: conCards()[0]?.id ?? null }
@@ -1331,6 +1331,40 @@ export function installLiveTest () {
         await t.clickCard(page, messageId, 'button[data-action="rollConCheck"]')
         await t.waitFor(() => game.messages.get(messageId).flags.CoC7.load.dicePool.rolledDice[0]?.rolled)
         await t.rolled(page)
+      }
+
+      /**
+       * Click a Pulp Luck spend's button on a card in Test Player 1's page, once the page has drawn the card as it stands, and wait until the card records the spend. The spend is made in the page that can update the card, the player's where the player can and otherwise the Keeper's, so a heal's dice are fixed there and put back after
+       * @param {string} messageId
+       * @param {string} spend avoidUnconsciousness, heal or avoidDeath
+       * @param {object} options
+       * @param {Array|null} options.dice the heal's dice
+       * @param {Function} options.recorded given the card's saved values, the spends it records
+       * @returns {Promise<string>} the page that made the spend
+       */
+      t.luckSpend = async (messageId, spend, { dice = null, recorded = load => load.luckSpent } = {}) => {
+        const maker = (game.messages.get(messageId).canUserModify(game.users.getName('Test Player 1'), 'update') ? 'Test Player 1' : 'Keeper')
+        if (dice) {
+          await t.dice(maker, dice)
+        }
+        await t.drawn('Test Player 1', messageId)
+        await t.clickCard('Test Player 1', messageId, 'button[data-pulp-luck-spend="' + spend + '"]')
+        await t.waitFor(() => (recorded(game.messages.get(messageId).flags.CoC7.load) ?? []).some(row => row.spend === spend))
+        if (dice) {
+          await t.rolled(maker)
+        }
+        return maker
+      }
+
+      /**
+       * The Pulp Luck spends a card offers in a page, by name, once the page has drawn the card as it stands
+       * @param {string} page
+       * @param {string} messageId
+       * @returns {Promise<Array>}
+       */
+      t.offeredSpends = async (page, messageId) => {
+        await t.drawn(page, messageId)
+        return t.inPage(page, id => [...document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] button[data-pulp-luck-spend]')].map(button => button.dataset.pulpLuckSpend), messageId)
       }
 
       return t

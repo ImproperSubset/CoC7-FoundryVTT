@@ -97,6 +97,7 @@
         {{#each woundLines as |line|}}
           <div class="coc7-chat-gap">{{line}}</div>
         {{/each}}
+        {{> 'systems/CoC7/templates/chat/parts/pulp-luck-spends.hbs' luckSpendsActorUuid=targetUuid}}
       {{else}}
         <div class="keeper-only-block coc7-card-buttons flexrow">
           <button data-action="dealDamage">{{localize 'CoC7.InflictPain'}} ({{inflictDamageText}})</button>
