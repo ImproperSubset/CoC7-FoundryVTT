@@ -1,4 +1,4 @@
-import { combatWith, emitted, hangingOn, hero, keeper, knockedOutAndHangingOn, player, setUp, shown, turnCards } from './hanging-on-cards.js'
+import { atFirstTurn, emitted, hangingOn, hero, keeper, player, setUp, shown } from './hanging-on-cards.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7HangingOn from '../coc7/apps/hanging-on.js'
@@ -11,10 +11,7 @@ test('a payment and a lapse of one card at once on the Keeper\'s client: the fir
   setUp(t)
   for (const first of ['pay', 'lapse']) {
     const actor = hero({ hp: 8 })
-    await knockedOutAndHangingOn(actor)
-    const { start } = combatWith(actor, 'combat-' + first)
-    await start(1)
-    const card = turnCards().at(-1)
+    const { card } = await atFirstTurn(actor, 'combat-' + first)
     const payment = () => CoC7HangingOn.makeLuckSpend(card, { actorUuid: actor.uuid, spend: 'avoidUnconsciousness' })
     if (first === 'pay') {
       const [, lapsed] = await Promise.all([payment(), CoC7HangingOn.lapse(card)])
@@ -49,10 +46,7 @@ test('the sheet\'s button on an Unconscious hero makes the spend as a card does:
 test('the sheet\'s button, clicked by the player with a turn\'s card unpaid, pays that card through the Keeper\'s client', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { start } = combatWith(actor)
-  await start(1)
-  const card = turnCards()[0]
+  const { card } = await atFirstTurn(actor)
   game.user = player
   await CoC7HangingOn.sheetSpend(actor)
   game.user = keeper

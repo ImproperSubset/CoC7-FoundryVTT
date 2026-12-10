@@ -160,6 +160,19 @@ export async function knockedOutAndHangingOn (actor) {
 }
 
 /**
+ * The hero knocked out and Hanging On on a damage card, in a combat whose round 1 has started at the hero's turn, posting its first turn's card
+ * @param {object} actor
+ * @param {string} id the combat's id
+ * @returns {Promise<object>} combatWith's, and card the turn's card
+ */
+export async function atFirstTurn (actor, id) {
+  await knockedOutAndHangingOn(actor)
+  const turns = combatWith(actor, id)
+  await turns.start(1)
+  return { ...turns, card: turnCards().at(-1) }
+}
+
+/**
  * The player clicks a spend's button, Avoid Unconsciousness's by default, on a card the Keeper's client posted, so the player's page asks the Keeper's, which makes it
  * @param {object} message
  * @param {object} actor

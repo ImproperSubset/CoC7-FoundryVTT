@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import CoC7DeleteActiveEffect from '../coc7/hooks/delete-active-effect.js'
 import CoC7Setup from '../coc7/hooks/setup.js'
 import { held } from './wounded.js'
-import { combatWith, created, damageCard, hangingOn, hero, keeper, knockedOutAndHangingOn, pay, player, setUp, shown, turnCards } from './hanging-on-cards.js'
+import { atFirstTurn, combatWith, created, damageCard, hangingOn, hero, keeper, knockedOutAndHangingOn, pay, player, setUp, shown, turnCards } from './hanging-on-cards.js'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
 
 // Pulp Cthulhu v1.7 p. 61, Avoiding Unconsciousness, as hanging-on-cards.js quotes it: the hero Jake spends 1, 2 and 4, then falls unconscious (diary decision 2026-12-09: Hanging On to consciousness)
@@ -70,9 +70,7 @@ test('Jake, Pulp Cthulhu p. 61: 1 on the damage card, 2 and 4 on his turns\' car
 test('a turn started again in the same round, by a step back and forward or a change of order, asks once', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { combat, combatant, start } = combatWith(actor)
-  await start(1)
+  const { combat, combatant, start } = await atFirstTurn(actor)
   await start(1)
   await combat._onStartTurn(combatant, { round: 1, turn: 1, skipped: false })
   assert.equal(turnCards().length, 1)
@@ -81,10 +79,7 @@ test('a turn started again in the same round, by a step back and forward or a ch
 test('a payment made twice, or after the card is paid, spends once', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { start } = combatWith(actor)
-  await start(1)
-  const card = turnCards()[0]
+  const { card } = await atFirstTurn(actor)
   await Promise.all([pay(card, actor), pay(card, actor)])
   await pay(card, actor)
   assert.equal(actor.system.attribs.lck.value, 47)
@@ -94,9 +89,7 @@ test('a payment made twice, or after the card is paid, spends once', async (t) =
 test('a skipped turn, as on the Keeper\'s Next Round, lapses nothing at its end; its card left unpaid lapses at the hero\'s next turn start, which asks nothing', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { start, end } = combatWith(actor)
-  await start(1)
+  const { start, end } = await atFirstTurn(actor)
   await end(1, { skipped: true })
   assert.ok(hangingOn(actor))
   assert.deepEqual(held(actor), ['dying'])
@@ -110,9 +103,7 @@ test('a skipped turn, as on the Keeper\'s Next Round, lapses nothing at its end;
 test('a change of turn order, whose end leaves the combat at the same round and turn, lapses no one', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { start, end } = combatWith(actor)
-  await start(1)
+  const { end } = await atFirstTurn(actor)
   // Foundry's change of combatant ends the moved one's turn at the combat's current round and turn
   await end(1, { at: { round: 1, turn: 0 } })
   assert.ok(hangingOn(actor))
@@ -135,10 +126,7 @@ test('a hero without the Luck for the cost at a turn\'s start lapses at once, th
   setUp(t)
   // 2 Luck: 1 on the damage card, then 1 left for a cost of 2
   const actor = hero({ hp: 8, luck: 2 })
-  await knockedOutAndHangingOn(actor)
-  const { start } = combatWith(actor)
-  await start(1)
-  const card = turnCards()[0]
+  const { card } = await atFirstTurn(actor)
   assert.equal(card.flags.CoC7.load.result, 'lapsed')
   assert.deepEqual(shown(card).offered, [])
   assert.deepEqual(held(actor), ['dying', 'unconscious'])
@@ -176,10 +164,7 @@ test('with Avoid Unconsciousness\'s setting off, a turn asks nothing and lapses 
 test('a combat\'s end removes its combatants\' Hanging On, resetting the cost, sets no Unconscious, and a turn\'s card left unpaid loses its button', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  await knockedOutAndHangingOn(actor)
-  const { combat, start } = combatWith(actor)
-  await start(1)
-  const card = turnCards()[0]
+  const { combat, card } = await atFirstTurn(actor)
   combat._onDelete({}, 'keeper')
   // Foundry's _onDelete waits for nothing, so the test waits until the card is drawn again
   for (let wait = 0; wait < 100 && shown(card).offered.length; wait++) {
