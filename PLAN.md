@@ -11,6 +11,24 @@
   player, that the roll is made and its message carries the dice Dice So Nice
   shows.
 
+- **Live tests that type, choose and pick a file**: `fvtt js` has `fillAs`,
+  `pressAs`, `selectAs` and `setFilesAs` beside `clickAs` (foundry-dev's
+  foundry-world skill, "Typing, choosing and files"). The fork makes these live
+  tests act as a person does, through the new actions, in place of setting
+  values in code:
+
+  - a live scenario in `test-live/sanity.live.js` for a sheet edit of Sanity,
+    typed by the Keeper, which is a correction and leaves the day's loss as it
+    was;
+  - the Keeper's typing in the spell's Casting time box in
+    `test-live/spell-header.live.js`;
+  - the Actor Importer dialog's import type and file in
+    `test-live/fork-api.live.js`.
+
+  Each "entered below the control" comment they replace is removed. Checked by:
+  those files passing, and the new Sanity scenario shown failing with `setSan`'s
+  daily count put back.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
@@ -58,24 +76,6 @@
       and live tests read it.
     - Changes: diary/2026-12-06.md, an hh-items pack shipped with the fork's
       release: the pack leaves the release; the file and its build stay.
-
-- **Live tests that type, choose and pick a file**: Trigger: foundry-dev's issue
-  #28, actions for typing into a field, choosing a dropdown option and setting a
-  file input beside `clickAs` in `fvtt js`, is closed with them built. The fork
-  then makes these live tests act as a person does, through the new actions, in
-  place of setting values in code:
-
-  - a live scenario in `test-live/sanity.live.js` for a sheet edit of Sanity,
-    typed by the Keeper, which is a correction and leaves the day's loss as it
-    was;
-  - the Keeper's typing in the spell's Casting time box in
-    `test-live/spell-header.live.js`;
-  - the Actor Importer dialog's import type and file in
-    `test-live/fork-api.live.js`.
-
-  Each "entered below the control" comment they replace is removed. Checked by:
-  those files passing, and the new Sanity scenario shown failing with `setSan`'s
-  daily count put back.
 
 ## Later
 
