@@ -4,13 +4,15 @@ import assert from 'node:assert/strict'
 import CoC7ConCheck from '../coc7/apps/con-check.js'
 import CoC7DicePool from '../coc7/apps/dice-pool.js'
 import CoC7UpdateChatMessage from '../coc7/hooks/update-chat-message.js'
-import { held, investigator } from './wounded.js'
+import { healDice, healRoll, held, investigator, pulpLuckSpends } from './wounded.js'
 
 // The CON roll card's conditions follow its result once the players can see it: Keeper Rulebook p. 120, a Major Wound asks a successful CON roll to avoid falling unconscious, and a dying character who fails a CON roll dies; p. 99, Spending Luck, Luck alters a characteristic roll 1 for 1 (diary decision 2026-12-09: the CON card's conditions follow its shown result)
 settings.defaultCheckDifficulty = 'regular'
 settings.displayResultType = false
 settings.displayCheckSuccessLevel = false
 settings.enableStatusIcons = false
+pulpLuckSpends(false)
+globalThis.ChatMessage = { getSpeaker: () => ({}) }
 game.user = { id: 'keeper', isGM: true }
 globalThis.ui = { notifications: { warn: () => {} } }
 // Foundry's gives what the second object changes of the first; the whole second is enough for the card stub, which merges it
@@ -44,10 +46,14 @@ globalThis.Roll = class {
   }
 
   /**
-   * Roll 1dt+1d10, showing the dice the test set
+   * Roll 1dt+1d10, showing the dice the test set, or a Pulp Luck spend's heal
    * @returns {object}
    */
   async roll () {
+    const heal = healRoll(this.formula)
+    if (heal) {
+      return heal
+    }
     const data = this.toJSON()
     data.terms[0].results.push({ result: nextDice.baseDie, active: true })
     data.terms[1].results.push({ result: nextDice.unitDie, active: true })
@@ -308,5 +314,128 @@ test('the death roll\'s success after Luck sets back a Major Wound held without 
   await click(message, 'luck', { luckSpend: '20' })
   // Setting the Major Wound back lays the investigator prone, as it does whenever it is set
   assert.deepEqual(held(actor), ['criticalWounds', 'dying', 'prone'])
+  assert.equal(conRolls.mock.callCount(), 0)
+})
+
+/**
+ * The Pulp Luck spends the card now offers, by name, as its saved content would show them
+ * @param {object} t the test context
+ * @param {object} message
+ * @returns {Promise<Array>}
+ */
+async function offeredSpends (t, message) {
+  let data
+  const render = t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, templateData) => {
+    data = templateData
+    return ''
+  })
+  await (await CoC7ConCheck.loadFromMessage(message)).getChatData()
+  render.mock.restore()
+  return data.luckSpends.map(row => row.spend)
+}
+
+/**
+ * Make a Pulp Luck spend on the card, as the Keeper's page does for the hero's player
+ * @param {object} message
+ * @param {object} actor
+ * @param {string} spend
+ */
+async function spendLuck (message, actor, spend) {
+  await CoC7ConCheck.makeLuckSpend(message, { actorUuid: actor.uuid, spend })
+  await settle(message)
+}
+
+// Pulp Cthulhu v1.7 p. 60, Avoiding Unconsciousness: "Whenever a hero fails a CON roll to remain conscious", "Cost: 1 Luck point, doubles each round thereafter" (diary decision 2026-12-09: Pulp Luck spends offered on the cards)
+test('a failed CON roll offers the Pulp hero Avoid Unconsciousness, whose 1 Luck removes the Unconscious; a later success by Luck sets back nothing', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  const { actor, message } = setUp(t, { held: ['criticalWounds', 'prone'] })
+  await roll(message, 95)
+  assert.deepEqual(held(actor), ['criticalWounds', 'prone', 'unconscious'])
+  assert.deepEqual(await offeredSpends(t, message), ['avoidUnconsciousness'])
+  await spendLuck(message, actor, 'avoidUnconsciousness')
+  assert.equal(actor.system.attribs.lck.value, 49)
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 2)
+  assert.deepEqual(held(actor), ['criticalWounds', 'prone'])
+  assert.equal(message.flags.CoC7.load.appliedResult, true)
+  assert.equal(message.flags.CoC7.load.appliedCondition, '')
+  assert.deepEqual(message.flags.CoC7.load.luckSpent, [{ spend: 'avoidUnconsciousness', luck: 1, lifted: ['unconscious'] }])
+  assert.deepEqual(await offeredSpends(t, message), [])
+  // Keeper Rulebook p. 99: Luck alters the roll 1 for 1, 20 taking 95 to 75
+  await click(message, 'luck', { luckSpend: '20' })
+  assert.equal(actor.system.attribs.lck.value, 29)
+  assert.deepEqual(held(actor), ['criticalWounds', 'prone'])
+  assert.equal(message.flags.CoC7.load.appliedResult, false)
+})
+
+test('after Avoid Unconsciousness, the Keeper stepping the result to a success sets back nothing, and back to a failure, a new failure, sets Unconscious again', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  const { actor, message } = setUp(t)
+  await roll(message, 95)
+  await spendLuck(message, actor, 'avoidUnconsciousness')
+  await click(message, 'increaseSuccessLevel')
+  assert.deepEqual(held(actor), [])
+  await click(message, 'decreaseSuccessLevel')
+  assert.deepEqual(held(actor), ['unconscious'])
+  // Avoid Unconsciousness is made once on the card
+  assert.deepEqual(await offeredSpends(t, message), [])
+})
+
+test('a hidden CON roll\'s failure offers no spend until it is revealed', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  const { message } = setUp(t, { blind: true })
+  await roll(message, 95)
+  assert.deepEqual(await offeredSpends(t, message), [])
+  await click(message, 'revealCheck')
+  assert.deepEqual(await offeredSpends(t, message), ['avoidUnconsciousness'])
+})
+
+test('an Unconscious the Keeper removed by hand after a failed CON roll is no longer answered: a click spends no Luck, and the button goes', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  const { actor, message } = setUp(t)
+  await roll(message, 95)
+  assert.deepEqual(await offeredSpends(t, message), ['avoidUnconsciousness'])
+  await actor.conditionsUnset(['unconscious'])
+  // The spends the content the click's save renders shows
+  let saved
+  const render = t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, templateData) => {
+    saved = templateData.luckSpends.map(row => row.spend)
+    return ''
+  })
+  await spendLuck(message, actor, 'avoidUnconsciousness')
+  render.mock.restore()
+  assert.equal(actor.system.attribs.lck.value, 50)
+  assert.equal(actor.system.config.luckAvoidUnconsciousness, 1)
+  assert.deepEqual(message.flags.CoC7.load.luckSpent, [])
+  assert.deepEqual(saved, [])
+})
+
+test('with the spends\' settings off, a failed CON roll offers none', async (t) => {
+  const { message } = setUp(t)
+  await roll(message, 95)
+  assert.deepEqual(await offeredSpends(t, message), [])
+})
+
+// Pulp Cthulhu v1.7 p. 61, Avoiding Certain Death: "Cost: all Luck points, 30 points minimum", "regains 1D6+1 hit points" (diary decision 2026-12-09: Avoid Certain Death removes Dead alone)
+test('a failed death roll offers Avoid Certain Death, which spends all 50 Luck, heals 1D6+1 and removes Dead, setting back nothing then or at a later success', async (t) => {
+  pulpLuckSpends(true)
+  t.after(() => pulpLuckSpends(false))
+  healDice.face = 4
+  const { actor, message, conRolls } = setUp(t, { hp: 0, stayAlive: true, held: ['criticalWounds', 'dying', 'prone', 'unconscious'] })
+  await roll(message, 95)
+  assert.deepEqual(held(actor), ['dead', 'prone'])
+  assert.deepEqual(await offeredSpends(t, message), ['avoidDeath'])
+  await spendLuck(message, actor, 'avoidDeath')
+  assert.equal(actor.system.attribs.lck.value, 0)
+  // 0 + 4 + 1
+  assert.equal(actor.system.attribs.hp.value, 5)
+  assert.deepEqual(held(actor), ['prone'])
+  assert.equal(message.flags.CoC7.load.appliedCondition, '')
+  assert.deepEqual(message.flags.CoC7.load.clearedConditions, [])
+  await click(message, 'increaseSuccessLevel')
+  assert.deepEqual(held(actor), ['prone'])
   assert.equal(conRolls.mock.callCount(), 0)
 })

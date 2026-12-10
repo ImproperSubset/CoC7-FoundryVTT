@@ -273,3 +273,20 @@ copies = [
   { file = "coc7/models/actor/document-class.js", text = "sha256:5ed115d9397946459287bcd6f128aabf18c6670aa0691381930090a6ff76ea7e" },
   { file = "coc7/models/actor/document-class.js", text = "sha256:697b8dbfa0644fbac461f0a6599e8e78258a75f5b2a757af8e5b1b2158e98a83" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own overflowable measuring block in three chat cards, reached only by the fork's added call line for the Pulp Luck spends; deduping would conflict with each upstream merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/apps/chat-combat-melee.js", text = "sha256:82371d82a5b6c3e0d52a1b8f9e1dfd595e0d292f4898884f27942332b0e2c504" },
+  { file = "coc7/apps/chat-combat-ranged.js", text = "sha256:8646fd2186fc2af3945041a21c3d58272a89345837b6abf1a0ce0816b0600ef9" },
+  { file = "coc7/apps/chat-damage.js", text = "sha256:07e4ec20387797cb0d3d59548814de55f64a1c7f4ed3328fa308216b27ea66e2" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own start of migrateOlderMessages in the CON and Sanity cards, reached only by the fork's added call line for the Pulp Luck spends; deduping would conflict with each upstream merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/apps/con-check.js", text = "sha256:6d74b219147da253247afb7aef0fbcec8484801d6a55f3a52a91d58de28ab4e8" },
+  { file = "coc7/apps/san-check-card.js", text = "sha256:88bba95be2fc27bbe5c223c8c9cb7d67606ad6aed36dd3392ff87665a164f6ad" },
+]

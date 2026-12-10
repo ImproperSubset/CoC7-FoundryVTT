@@ -2,6 +2,7 @@ import { FOLDER_ID, CHAT_MESSAGE_MODE, DICE_POOL_REASONS, TARGET_ALLOWED } from 
 import CoC7ActorCosts from './actor-costs.js'
 import CoC7DicePool from './dice-pool.js'
 import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
+import CoC7PulpLuckSpends from './pulp-luck-spends.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
@@ -508,14 +509,20 @@ export default class CoC7ChatCombatRanged {
         let totalTaken = 0
         let totalAbsorbed = 0
         const lines = []
+        const conditions = []
         for (const part of this.#damage[offset].parts) {
           const report = {}
           const dealtAmount = await actor.dealDamage(part.total, { taken: true, report })
           totalTaken += dealtAmount
           totalAbsorbed += part.total - dealtAmount
           lines.push(...CoC7ModelsItemTalentSystem.roundBudgetLines(report), ...CoC7ModelsItemTalentSystem.woundLines(report))
+          conditions.push(...(report.conditions ?? []).filter(conditionName => !conditions.includes(conditionName)))
         }
         this.#damage[offset].dealt = true
+        // What the result's parts applied together, which the Pulp Luck spends answer, the result one hit for them (diary decision 2026-12-09: It's Only a Scratch once per ranged damage result)
+        this.#damage[offset].conditions = conditions
+        this.#damage[offset].dealtDamage = totalTaken
+        this.#damage[offset].luckSpent = []
         this.#damage[offset].resultString = [game.i18n.format('CoC7.rangeCombatDamageArmor', {
           name: this.#damage[offset].actorName,
           total: totalTaken,
@@ -526,6 +533,61 @@ export default class CoC7ChatCombatRanged {
     }
     this.#damageDealt = true
     return hits
+  }
+
+  /**
+   * Each damage result with the Pulp Luck spends it offers its target and the lines of those made
+   * @returns {Promise<Array>}
+   */
+  async #damageWithLuckSpends () {
+    const damage = []
+    for (const result of this.#damage) {
+      const actor = (result.dealt && Array.isArray(result.conditions) ? await CoC7Utilities.getActorFromUuid(result.targetUuid) : null)
+      damage.push({
+        ...result,
+        luckSpends: CoC7PulpLuckSpends.offered(actor, CoC7ChatCombatRanged.#luckRecord(result)),
+        luckSpentLines: CoC7PulpLuckSpends.spentLines(result.luckSpent)
+      })
+    }
+    return damage
+  }
+
+  /**
+   * What a damage result applied to its target, which the Pulp Luck spends answer
+   * @param {object} result
+   * @returns {object}
+   */
+  static #luckRecord (result) {
+    return {
+      conditions: result.conditions ?? [],
+      dealt: result.dealtDamage ?? 0,
+      spent: result.luckSpent ?? []
+    }
+  }
+
+  /**
+   * Make a Pulp Luck spend for a damage result's target, once, on a client that can update the card, and record it on the result so its button goes
+   * @param {Document} message
+   * @param {object} request
+   * @param {string} request.actorUuid
+   * @param {string} request.spend
+   * @param {string} request.offset the damage result
+   */
+  static async makeLuckSpend (message, { actorUuid, spend, offset }) {
+    const check = await CoC7ChatCombatRanged.loadFromMessage(message)
+    const result = check.#damage[offset]
+    if (!result?.dealt || !Array.isArray(result.conditions) || result.targetUuid !== actorUuid) {
+      return
+    }
+    const actor = await CoC7Utilities.getActorFromUuid(result.targetUuid)
+    if (CoC7PulpLuckSpends.offered(actor, CoC7ChatCombatRanged.#luckRecord(result)).some(row => row.spend === spend)) {
+      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: result.conditions })
+      if (made !== false) {
+        result.luckSpent = (result.luckSpent ?? []).concat([made])
+      }
+    }
+    // Saved whatever the spend did, so a button the record no longer offers goes
+    await check.updateMessage()
   }
 
   /**
@@ -973,6 +1035,7 @@ export default class CoC7ChatCombatRanged {
         element.addEventListener('change', event => CoC7ChatCombatRanged._onChangeEvent(event, message))
       })
     }
+    await CoC7PulpLuckSpends.activateButtons(message, html, request => CoC7ChatCombatRanged.makeLuckSpend(message, request))
     html.querySelectorAll('.overflowable').forEach((element) => {
       const div = document.createElement('div')
       div.id = 'temporary-measure-' + Math.floor(Math.random() * 100)
@@ -1044,7 +1107,7 @@ export default class CoC7ChatCombatRanged {
       burst: this.#burst,
       canLuckAwayConsequences: game.settings.get(FOLDER_ID, 'pulpRuleLuckMalfunction'),
       costsSpent: this.#costsSpent,
-      damage: this.#damage,
+      damage: await this.#damageWithLuckSpends(),
       damageDealt: this.#damageDealt,
       damageRolled: this.#damageRolled,
       didAnyShotHit: !!this.#shots.find(s => s.dicePool.isSuccess),

@@ -1,0 +1,10 @@
+{{#each luckSpentLines as |line|}}
+  <div class="coc7-chat-gap">{{line}}</div>
+{{/each}}
+{{#if luckSpends.length}}
+  <div class="pulp-luck-spends coc7-card-buttons flexcol" data-actor-uuid="{{luckSpendsActorUuid}}" data-offset="{{luckSpendsOffset}}">
+    {{#each luckSpends as |row|}}
+      <button data-pulp-luck-spend="{{row.spend}}">{{row.label}}</button>
+    {{/each}}
+  </div>
+{{/if}}

@@ -1,6 +1,7 @@
 <div>
   {{#if isRolled}}
     {{~> 'systems/CoC7/templates/chat/roll-result.hbs' checkRevealed=true}}
+    {{> 'systems/CoC7/templates/chat/parts/pulp-luck-spends.hbs' luckSpendsActorUuid=actorUuid}}
   {{else}}
     <div class="owner-and-keeper-block coc7-card-buttons flexrow" data-actor-uuid="{{actorUuid}}">
       <button data-action="rollConCheck">{{localize 'CoC7.ConstitutionCheck'}} ({{actorCon}}%)</button>

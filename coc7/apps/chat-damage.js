@@ -3,6 +3,7 @@ import CoC7ActorPickerDialog from './actor-picker-dialog.js'
 import CoC7ChatCombatMelee from './chat-combat-melee.js'
 import CoC7ModelsItemTalentSystem from '../models/item/talent-system.js'
 import CoC7DicePool from './dice-pool.js'
+import CoC7PulpLuckSpends from './pulp-luck-spends.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 import CoC7WeaponEffectScripts from './weapon-effect-scripts.js'
@@ -13,14 +14,17 @@ export default class CoC7ChatDamage {
   #asyncTarget
   #cardOpen
   #damageRange
+  #dealtDamage
   #ignoreArmor
   #isCritical
   #isDamageInflicted
   #isImpale
+  #luckSpent
   #resultText
   #rollDamage
   #roundBudgetLines
   #targetArmor
+  #woundConditions
   #woundLines
 
   /**
@@ -29,14 +33,17 @@ export default class CoC7ChatDamage {
   constructor () {
     this.#cardOpen = true
     this.#damageRange = 'normal'
+    this.#dealtDamage = 0
     this.#ignoreArmor = false
     this.#isCritical = false
     this.#isDamageInflicted = false
     this.#isImpale = false
+    this.#luckSpent = []
     this.#resultText = ''
     this.#rollDamage = false
     this.#roundBudgetLines = []
     this.#targetArmor = '0'
+    this.#woundConditions = []
     this.#woundLines = []
   }
 
@@ -299,9 +306,11 @@ export default class CoC7ChatDamage {
       check.attacker = load.attackerUuid
       check.#cardOpen = load.cardOpen
       check.#damageRange = load.damageRange
+      check.#dealtDamage = load.dealtDamage ?? 0
       check.#isCritical = load.isCritical
       check.#isDamageInflicted = load.isDamageInflicted
       check.#isImpale = load.isImpale
+      check.#luckSpent = load.luckSpent ?? []
       check.#ignoreArmor = load.ignoreArmor
       check.item = load.itemUuid
       check.#resultText = load.resultText
@@ -309,6 +318,7 @@ export default class CoC7ChatDamage {
       check.#roundBudgetLines = load.roundBudgetLines ?? []
       check.target = load.targetUuid
       check.#targetArmor = load.targetArmor
+      check.#woundConditions = load.woundConditions ?? []
       check.#woundLines = load.woundLines ?? []
       return check
     }
@@ -463,6 +473,41 @@ export default class CoC7ChatDamage {
   }
 
   /**
+   * What the hit applied to the target, which the Pulp Luck spends answer
+   * @returns {object}
+   */
+  get #luckRecord () {
+    return {
+      conditions: this.#woundConditions,
+      dealt: this.#dealtDamage,
+      spent: this.#luckSpent
+    }
+  }
+
+  /**
+   * Make a Pulp Luck spend for the card's target, once, on a client that can update the card, and record it on the card so its button goes
+   * @param {Document} message
+   * @param {object} request
+   * @param {string} request.actorUuid
+   * @param {string} request.spend
+   */
+  static async makeLuckSpend (message, { actorUuid, spend }) {
+    const check = await CoC7ChatDamage.loadFromMessage(message)
+    if (!check || !check.#isDamageInflicted || CoC7Utilities.getActorUuid(await check.target) !== actorUuid) {
+      return
+    }
+    const target = (await check.target)
+    if (CoC7PulpLuckSpends.offered(target, check.#luckRecord).some(row => row.spend === spend)) {
+      const made = await CoC7PulpLuckSpends.make(target, spend, { conditions: check.#woundConditions })
+      if (made !== false) {
+        check.#luckSpent.push(made)
+      }
+    }
+    // Saved whatever the spend did, so a button the record no longer offers goes
+    await check.updateMessage()
+  }
+
+  /**
    * Roll Armor
    * @param {string} messageId
    */
@@ -520,6 +565,8 @@ export default class CoC7ChatDamage {
       itemImg: item?.img,
       itemName: item?.name,
       itemUuid: item?.uuid,
+      luckSpends: (this.#isDamageInflicted ? CoC7PulpLuckSpends.offered(target, this.#luckRecord) : []),
+      luckSpentLines: CoC7PulpLuckSpends.spentLines(this.#luckSpent),
       resultText: this.#resultText,
       rollDamage: this.#rollDamage,
       roundBudgetLines: this.#roundBudgetLines,
@@ -568,16 +615,19 @@ export default class CoC7ChatDamage {
             attackerUuid: data.attackerUuid,
             cardOpen: this.#cardOpen,
             damageRange: this.#damageRange,
+            dealtDamage: this.#dealtDamage,
             ignoreArmor: this.#ignoreArmor,
             isCritical: this.#isCritical,
             isDamageInflicted: this.#isDamageInflicted,
             isImpale: this.#isImpale,
             itemUuid: data.itemUuid,
+            luckSpent: this.#luckSpent,
             resultText: this.#resultText,
             rollDamage: this.#rollDamage,
             roundBudgetLines: this.#roundBudgetLines,
             targetArmor: this.#targetArmor,
             targetUuid: data.targetUuid,
+            woundConditions: this.#woundConditions,
             woundLines: this.#woundLines
           }
         }
@@ -674,10 +724,12 @@ export default class CoC7ChatDamage {
               check.#isDamageInflicted = true
               await check.updateMessage()
               const dealt = await damageTaken
-              // The card was saved before the damage was dealt, so a per combat round talent's part and the wound are added once known
+              // The card was saved before the damage was dealt, so a per combat round talent's part, the wound and what the hit applied, which the Pulp Luck spends answer, are added once known
               check.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
               check.#woundLines = CoC7ModelsItemTalentSystem.woundLines(report)
-              if (check.#roundBudgetLines.length || check.#woundLines.length) {
+              check.#woundConditions = report.conditions ?? []
+              check.#dealtDamage = dealt
+              if (check.#roundBudgetLines.length || check.#woundLines.length || check.#dealtDamage > 0) {
                 await check.updateMessage()
               }
               await check.#weaponHit(dealt)
@@ -769,6 +821,7 @@ export default class CoC7ChatDamage {
         element.addEventListener('change', event => CoC7ChatDamage._onChangeEvent(event, message))
       }
     })
+    await CoC7PulpLuckSpends.activateButtons(message, html, request => CoC7ChatDamage.makeLuckSpend(message, request))
     html.querySelectorAll('.overflowable').forEach((element) => {
       const div = document.createElement('div')
       div.id = 'temporary-measure-' + Math.floor(Math.random() * 100)

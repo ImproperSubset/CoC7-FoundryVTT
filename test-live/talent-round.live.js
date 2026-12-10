@@ -67,7 +67,8 @@ test(NAME, () => {
   // The second hit that round, 4: no dialog, the 2 left take 2, 12 - 2 = 10, no more Luck
   assert.equal(v.secondDialog, false)
   assert.deepEqual(v.afterSecond, { hp: 10, luck: 40 })
-  assert.deepEqual(v.secondLines, ['Damage inflicted: 4', 'Tough Guy reduced this by 2, from its reduction for the round'])
+  // Then the wound line, after the talent's: 2 of 12 maximum is regular damage, Keeper Rulebook p. 119 (diary decision 2026-12-09: the damage card's wound line)
+  assert.deepEqual(v.secondLines, ['Damage inflicted: 4', 'Tough Guy reduced this by 2, from its reduction for the round', 'Regular damage'])
   // The next round's hit of 4 offers Tough Guy afresh; taken: 10 - 4 = 6
   assert.equal(v.thirdOffer.length, 1)
   assert.match(v.thirdOffer[0], /Tough Guy/)

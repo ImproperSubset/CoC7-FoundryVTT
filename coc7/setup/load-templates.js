@@ -37,6 +37,7 @@ export default async function () {
 
     'systems/' + FOLDER_ID + '/templates/chat/roll-result.hbs',
     'systems/' + FOLDER_ID + '/templates/chat/parts/costs-spent.hbs',
+    'systems/' + FOLDER_ID + '/templates/chat/parts/pulp-luck-spends.hbs',
     'systems/' + FOLDER_ID + '/templates/chat/parts/roll-container.hbs',
     'systems/' + FOLDER_ID + '/templates/chat/parts/roll-dice.hbs',
     'systems/' + FOLDER_ID + '/templates/chat/parts/roll-no-formula-dice.hbs',

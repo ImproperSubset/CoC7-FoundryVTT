@@ -27,6 +27,9 @@ export function investigator ({ hp = 15, held = [], luck = 50 } = {}) {
         con: { value: 75 }
       },
       conditions,
+      // The sheet's doubling cost of Avoid Unconsciousness, and the Pulp Luck spends an investigator has, as the investigator's model lists them
+      config: { luckAvoidUnconsciousness: 1 },
+      luckSpendAbilities: ['pulpRuleLuckUnconsciousness', 'pulpRuleLuckHeal', 'pulpRuleLuckAvoidDeath'],
       schema: { getField: () => ({ getField: () => ({}) }) }
     }
   }
@@ -71,4 +74,38 @@ export async function hit (t, actor, damage, { pulp = false } = {}) {
   const report = {}
   const dealt = await actor.dealDamage(damage, { ignoreArmor: true, taken: true, report })
   return { dealt, report, conRolls: conRolls.mock.callCount() }
+}
+
+/**
+ * The face the next heal of a Pulp Luck spend rolls on its 1D6, and the formulas posted to chat
+ */
+export const healDice = { face: 4, posted: [] }
+
+/**
+ * A heal of a Pulp Luck spend rolled, 1D6 or 1D6+1, its die showing healDice.face; null for any other formula
+ * @param {string} formula
+ * @returns {object|null}
+ */
+export function healRoll (formula) {
+  const match = formula.match(/^1D6(\+1)?$/)
+  if (!match) {
+    return null
+  }
+  return {
+    total: healDice.face + (match[1] ? 1 : 0),
+    toMessage: async () => {
+      healDice.posted.push(formula)
+    }
+  }
+}
+
+/**
+ * Turn on the Pulp Luck spends' settings, or off, with status icons off
+ * @param {boolean} on
+ */
+export function pulpLuckSpends (on = true) {
+  settings.enableStatusIcons = false
+  settings.pulpRuleLuckUnconsciousness = on
+  settings.pulpRuleLuckHeal = on
+  settings.pulpRuleLuckAvoidDeath = on
 }

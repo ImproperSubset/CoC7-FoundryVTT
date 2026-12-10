@@ -1,5 +1,6 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE, STATUS_EFFECTS } from '../constants.js'
 import CoC7DicePool from './dice-pool.js'
+import CoC7PulpLuckSpends from './pulp-luck-spends.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 
@@ -14,6 +15,8 @@ export default class CoC7ConCheck {
   #isForced
   #isForcedFailure
   #isForcedSuccess
+  #luckSpent
+  #luckStandingHeld
   #stayAlive
 
   /**
@@ -38,6 +41,8 @@ export default class CoC7ConCheck {
     this.#appliedResult = false
     this.#appliedCondition = ''
     this.#clearedConditions = []
+    this.#luckSpent = []
+    this.#luckStandingHeld = false
   }
 
   /**
@@ -92,6 +97,7 @@ export default class CoC7ConCheck {
     foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedResult', this.#appliedResult)
     foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedCondition', this.#appliedCondition)
     foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.clearedConditions', this.#clearedConditions)
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.luckSpent', this.#luckSpent)
     return chatData
   }
 
@@ -141,20 +147,66 @@ export default class CoC7ConCheck {
   }
 
   /**
-   * Record on the card's message what it applied
+   * Record on the card's message what it applied, and show the Pulp Luck spends the record offers
    * @param {boolean} appliedResult the card's failure is applied
    * @param {string} appliedCondition the condition the card set, empty where the actor already held it
    * @param {Array} clearedConditions the wound conditions setting Dead cleared
+   * @param {Array} luckSpent the Pulp Luck spends made on the card, { spend, luck, lifted } each
    */
-  async #saveApplied (appliedResult, appliedCondition, clearedConditions) {
+  async #saveApplied (appliedResult, appliedCondition, clearedConditions, luckSpent = this.#luckSpent) {
     this.#appliedResult = appliedResult
     this.#appliedCondition = appliedCondition
     this.#clearedConditions = clearedConditions
+    this.#luckSpent = luckSpent
     await this.message.update({
       ['flags.' + FOLDER_ID + '.load.appliedResult']: appliedResult,
       ['flags.' + FOLDER_ID + '.load.appliedCondition']: appliedCondition,
-      ['flags.' + FOLDER_ID + '.load.clearedConditions']: clearedConditions
+      ['flags.' + FOLDER_ID + '.load.clearedConditions']: clearedConditions,
+      ['flags.' + FOLDER_ID + '.load.luckSpent']: luckSpent,
+      content: (await this.getChatData()).content
     })
+  }
+
+  /**
+   * What the card's shown failure applied, which the Pulp Luck spends answer: the condition it set, standing while its record holds it, since the record is saved before the condition is set; given the actor, standing only while the actor also holds it, as at a click, once the condition is set
+   * @param {boolean} isBlind
+   * @param {Document|null} actor
+   * @returns {object}
+   */
+  #luckRecord (isBlind, actor = null) {
+    const conditions = (this.#appliedResult === true && this.#appliedCondition !== '' && this.#dicePool.isRolled && !this.isSuccess && !isBlind ? [this.#appliedCondition] : [])
+    return {
+      conditions,
+      standing: (actor ? conditions.filter(conditionName => actor.holdsCondition(conditionName)) : conditions),
+      spent: this.#luckSpent
+    }
+  }
+
+  /**
+   * Make a Pulp Luck spend for the card's actor, once, on a client that can update the card, and record it through the card's record, emptied of the condition so a later success removes and sets back nothing (diary decision 2026-12-09: a Pulp Luck spend on the CON card empties its record)
+   * @param {Document} message
+   * @param {object} request
+   * @param {string} request.actorUuid
+   * @param {string} request.spend
+   */
+  static async makeLuckSpend (message, { actorUuid, spend }) {
+    const check = await CoC7ConCheck.loadFromMessage(message)
+    if (typeof check.#appliedResult === 'undefined' || message.flags[FOLDER_ID].load.actorUuid !== actorUuid) {
+      return
+    }
+    const actor = (await check.actor)
+    // A condition the Keeper removed by hand no longer stands, so its spend is neither made nor offered again
+    const record = check.#luckRecord(message.blind, actor)
+    if (CoC7PulpLuckSpends.offered(actor, record).some(row => row.spend === spend)) {
+      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: record.conditions })
+      if (made !== false) {
+        await check.#saveApplied(true, '', [], check.#luckSpent.concat([made]))
+        return
+      }
+    }
+    // Saved as it stands, so a button the record no longer offers goes
+    check.#luckStandingHeld = true
+    await check.#saveApplied(check.#appliedResult, check.#appliedCondition, check.#clearedConditions)
   }
 
   /**
@@ -210,6 +262,8 @@ export default class CoC7ConCheck {
       isBlind,
       isRolled: this.#dicePool.isRolled,
       isUnknownDifficulty: false,
+      luckSpends: CoC7PulpLuckSpends.offered(actor, this.#luckRecord(isBlind, (this.#luckStandingHeld ? actor : null))),
+      luckSpentLines: CoC7PulpLuckSpends.spentLines(this.#luckSpent),
       noThreshold: false
     }
     const chatData = {
@@ -271,6 +325,7 @@ export default class CoC7ConCheck {
       check.#appliedResult = load.appliedResult
       check.#appliedCondition = load.appliedCondition ?? ''
       check.#clearedConditions = load.clearedConditions ?? []
+      check.#luckSpent = load.luckSpent ?? []
       return check
     }
     ui.notifications.warn('CoC7.Errors.UnableToLoadMessage', { localize: true })
@@ -428,6 +483,7 @@ export default class CoC7ConCheck {
         element.addEventListener('click', event => CoC7ConCheck._onClickEvent(event, message))
       }
     })
+    await CoC7PulpLuckSpends.activateButtons(message, html, request => CoC7ConCheck.makeLuckSpend(message, request))
   }
 
   /**
