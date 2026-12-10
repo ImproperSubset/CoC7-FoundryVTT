@@ -55,21 +55,21 @@ require it.
 -->
 
 The Burn weapon property is the system's own rule, as Impale's is, and needs no
-script: a hit by a Burn weapon makes the target's Luck check at once, with no
-link to click and no dialog, through a check whose callback is the weapon, an
-NPC's rolled at once and an investigator's a player owns held on its card for
-the player's Roll button, which the Keeper can also press; a failure sets the
-target alight with Foundry's `burning` status, and it burns at the start of each
-of its turns. Its rules and how they are built are in
-`.hh/docs/flame-pistol.md`. Burn's Luck rolls call the weapon back too, with a
-context of Burn's own, so a weapon script acts only on a `callbackContext` it
-made itself. Whether a target can burn is the Keeper's call, who removes Burning
-from one that cannot. Two `game.CoC7` helpers give scripts the same fire:
-`setAlight(actor, amount)` lights an actor not already burning, its first burn
-`amount`, and returns whether it did;
-`requestBurnLuck({ actor, weapon, amount })` makes the actor's Luck check for
-Burn in the same way, with the weapon as its callback, and returns whether the
-check was made or asked of the Keeper; with no weapon there is no check.
+script: a hit by a Burn weapon makes the target's Luck check, with no link to
+click and no dialog, through a check whose callback is the weapon, an NPC's
+rolled at once and an investigator's a player owns held on its card for the
+player's Roll button, which the Keeper can also press; a failure sets the target
+alight with Foundry's `burning` status, and it burns at the start of each of its
+turns. Its rules and how they are built are in `.hh/docs/flame-pistol.md`.
+Burn's Luck rolls call the weapon back too, with a context of Burn's own, so a
+weapon script acts only on a `callbackContext` it made itself. Whether a target
+can burn is the Keeper's call, who removes Burning from one that cannot. Two
+`game.CoC7` helpers give scripts the same fire: `setAlight(actor, amount)`
+lights an actor not already burning, its first burn `amount`, and returns
+whether it did; `requestBurnLuck({ actor, weapon, amount })` makes the actor's
+Luck check for Burn in the same way, with the weapon as its callback, and
+returns whether the check was made or asked of the Keeper; with no weapon there
+is no check.
 
 <!--
 (diary decision 2026-12-06: Burn's Luck rolled at once)
@@ -425,14 +425,16 @@ Versions, releases and taking a new upstream release are in
 (diary decision 2026-12-10: players roll their own investigator's dice)
 -->
 
-- Every number dice make on a chat card can be traced to its dice: its roll is
+- A number dice make on a chat card can be traced to its dice: its roll is
   carried on the message's `rolls`, in the update that carries its result, so
   Dice So Nice shows it, and the card shows the number as its roll,
   `CoC7Utilities.rollAnchor`, core's inline result with the class
   `inline-dsn-hidden`, which opens to the dice on a click and which Dice So Nice
   does not throw a second time. A number shown in a roll block that already
   opens to its dice keeps the block, which the fork's stylesheet marks with the
-  same die.
+  same die. Two are left as they are: the ranged card's armour, a total inside
+  its line of damage armour absorbed, and the bout of madness table's roll,
+  which the Keeper's client makes on a table a player may not see.
 
 <!--
 (diary decision 2026-12-10: dice behind every result as core's inline result)

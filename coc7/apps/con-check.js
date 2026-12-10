@@ -355,8 +355,7 @@ export default class CoC7ConCheck {
           updates: diff
         })
       } else {
-        // Saved before the callback runs, so a Keeper's client the callback sends to reads the result (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
-        await this.message.update(diff)
+        this.message.update(diff)
         this.runCallback()
       }
     }

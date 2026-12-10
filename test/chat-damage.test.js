@@ -103,3 +103,35 @@ test('an armour roll the card carries before its damage roll is shown as its rol
   card.flags.CoC7.load.targetArmor = '1'
   assert.equal((await (await CoC7ChatDamage.loadFromMessage(card)).getTemplateData()).targetArmorRoll, '1')
 })
+
+test('a melee card saved again sets up its damage card while that card holds no damage roll, an armour roll alone included, and leaves a rolled one', async (t) => {
+  const { default: CoC7ChatCombatMelee } = await import('../coc7/apps/chat-combat-melee.js')
+  const damageCards = {
+    // Nothing rolled yet
+    unrolled: { id: 'unrolled', rolls: [] },
+    // The Keeper rolled the target's armour of 1D3 before the damage (diary decision 2026-12-10: an armour roll carried on the card's message)
+    armourOnly: { id: 'armourOnly', rolls: [{ total: 2, options: { reason: 'armor' } }] },
+    // The damage rolled
+    rolled: { id: 'rolled', rolls: [{ total: 2, options: { reason: 'armor' } }, { total: 5, options: {} }] }
+  }
+  const saved = { Hooks: globalThis.Hooks }
+  t.after(() => {
+    delete game.messages
+    delete foundry.utils.diffObject
+    globalThis.Hooks = saved.Hooks
+    delete game.user
+  })
+  game.messages = { get: id => damageCards[id] }
+  game.user = { id: 'keeper', isGM: true }
+  foundry.utils.diffObject = (...objects) => objects[1]
+  globalThis.Hooks = { call: () => {} }
+  const setUp = []
+  t.mock.method(CoC7ChatDamage, 'loadFromMessage', async damageMessage => ({ updateFromCombatMelee: () => setUp.push(damageMessage.id) }))
+  t.mock.method(CoC7ChatCombatMelee.prototype, 'getChatData', async () => ({}))
+  for (const damageMessageId of Object.keys(damageCards)) {
+    const card = new CoC7ChatCombatMelee()
+    card.message = { id: 'melee', flags: { CoC7: { load: { damageMessageId } } }, canUserModify: () => true, toObject: () => ({}), update: async () => {} }
+    await card.updateMessage()
+  }
+  assert.deepEqual(setUp, ['unrolled', 'armourOnly'])
+})

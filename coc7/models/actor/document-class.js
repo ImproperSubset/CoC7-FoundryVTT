@@ -3628,7 +3628,24 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     const development = await this.developSkills(skills, fastForward)
     rolls.push(...development.rolls)
     for (const messageRow of development.messageRows) {
-      message += this.#developmentRowHtml(messageRow)
+      if (messageRow.success) {
+        message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
+          item: messageRow.name,
+          augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
+        }) + '</div>'
+        if (messageRow.master) {
+          message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+            results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
+            sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
+            skill: messageRow.name,
+            skillValue: messageRow.value + messageRow.augment
+          }) + '</div>'
+        }
+      } else {
+        message += '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
+          item: messageRow.name
+        }) + '</div>'
+      }
     }
     const sanityLossEvents = []
     let changed = false
@@ -3661,7 +3678,12 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       }
       ChatMessage.create(messageData)
     }
-    await this.#applyDevelopment(development)
+    if (Object.keys(development.actorUpdate).length > 0) {
+      await this.update(development.actorUpdate)
+    }
+    if (development.updateEmbeddedItems.length > 0) {
+      await this.updateEmbeddedDocuments('Item', development.updateEmbeddedItems)
+    }
     /* // FoundryVTT V15 */
     if (isDeprecated) {
       const failure = []
@@ -3747,7 +3769,24 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     let message = ''
     if (development.messageRows[0]?.success === true || development.messageRows[0]?.success === false) {
       const messageRow = development.messageRows[0]
-      message = this.#developmentRowHtml(messageRow)
+      if (messageRow.success) {
+        message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
+          item: messageRow.name,
+          augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
+        }) + '</div>'
+        if (messageRow.master) {
+          message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+            results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
+            sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
+            skill: messageRow.name,
+            skillValue: messageRow.value + messageRow.augment
+          }) + '</div>'
+        }
+      } else {
+        message = '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
+          item: messageRow.name
+        }) + '</div>'
+      }
       const title = game.i18n.format('CoC7.DevRollTitle', {
         item: messageRow.name,
         die: CoC7Utilities.rollAnchor(messageRow.upgradeRoll, messageRow.roll, { shown: messageRow.roll }),
@@ -3764,40 +3803,6 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       }
       ChatMessage.create(messageData)
     }
-    await this.#applyDevelopment(development)
-  }
-
-  /**
-   * A development row's lines for the chat message, each rolled number shown as its roll, which opens to its dice (diary decision 2026-12-10: the development phase's rolls carried on its messages)
-   * @param {object} messageRow a row developSkills gives
-   * @returns {string} HTML
-   */
-  #developmentRowHtml (messageRow) {
-    if (!messageRow.success) {
-      return '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
-        item: messageRow.name
-      }) + '</div>'
-    }
-    let html = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
-      item: messageRow.name,
-      augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
-    }) + '</div>'
-    if (messageRow.master) {
-      html += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
-        results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
-        sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
-        skill: messageRow.name,
-        skillValue: messageRow.value + messageRow.augment
-      }) + '</div>'
-    }
-    return html
-  }
-
-  /**
-   * Save what a development gave: the actor's Sanity and the skills' points and flags
-   * @param {object} development what developSkills gives
-   */
-  async #applyDevelopment (development) {
     if (Object.keys(development.actorUpdate).length > 0) {
       await this.update(development.actorUpdate)
     }
