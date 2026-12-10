@@ -244,6 +244,30 @@ test('Luck turning the roll into a success leaves an Unconscious the investigato
   assert.deepEqual(held(actor), ['unconscious'])
 })
 
+test('Luck clicked before the failure\'s record was saved, the record landing between the click\'s load of the card and its save, still removes the Unconscious', async (t) => {
+  const { actor, message } = setUp(t)
+  // The roll saved by another client, whose hook has not yet acted on it here
+  message.updater = 'player'
+  await roll(message, 95)
+  message.updater = 'keeper'
+  // The Luck click loads the card as it then stands, with no record
+  const loaded = {
+    ...message,
+    flags: structuredClone(message.flags),
+    toObject: () => message.toObject(),
+    update: changes => message.update(changes)
+  }
+  // The roll's hook then saves the record and sets Unconscious
+  message.pending.push(CoC7UpdateChatMessage(message, {}, {}, 'keeper'))
+  await settle(message)
+  assert.deepEqual(held(actor), ['unconscious'])
+  // The click's save, of the card it loaded
+  await click(loaded, 'luck', { luckSpend: '20' })
+  await settle(message)
+  assert.deepEqual(held(actor), [])
+  assert.equal(message.flags.CoC7.load.appliedResult, false)
+})
+
 test('a later update of a failed card puts back no Unconscious the Keeper removed by hand', async (t) => {
   const { actor, message } = setUp(t)
   await roll(message, 95)

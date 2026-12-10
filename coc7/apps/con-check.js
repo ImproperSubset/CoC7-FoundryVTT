@@ -79,8 +79,20 @@ export default class CoC7ConCheck {
       chatCard.actor = CoC7Utilities.getActorUuid(actor)
     }
     chatCard.#stayAlive = stayAlive
-    const chatData = await chatCard.getChatData()
+    const chatData = chatCard.#withNewRecord(await chatCard.getChatData())
     await ChatMessage.create(chatData)
+  }
+
+  /**
+   * A new card's chat data with its record of what it applied, empty: the record is saved at the card's creation and by #saveApplied alone, never by a handler's update, which could write back a record it loaded before the hook saved a newer one (diary decision 2026-12-09: the CON card's record saved by the card alone)
+   * @param {object} chatData
+   * @returns {object}
+   */
+  #withNewRecord (chatData) {
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedResult', this.#appliedResult)
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.appliedCondition', this.#appliedCondition)
+    foundry.utils.setProperty(chatData, 'flags.' + FOLDER_ID + '.load.clearedConditions', this.#clearedConditions)
+    return chatData
   }
 
   /**
@@ -206,10 +218,7 @@ export default class CoC7ConCheck {
           load: {
             as: 'CoC7ConCheck',
             actorUuid: data.actorUuid,
-            appliedCondition: this.#appliedCondition,
-            appliedResult: this.#appliedResult,
             cardOpen: true,
-            clearedConditions: this.#clearedConditions,
             dicePool: this.#dicePool.toObject(),
             isForced: this.#isForced,
             isForcedFailure: this.#isForcedFailure,
@@ -272,7 +281,7 @@ export default class CoC7ConCheck {
    * Create a Chat Message
    */
   async toMessage () {
-    const chatData = await this.getChatData()
+    const chatData = this.#withNewRecord(await this.getChatData())
     this.message = (await ChatMessage.create(chatData))
     this.runCallback()
   }

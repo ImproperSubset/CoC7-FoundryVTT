@@ -16,6 +16,7 @@ const SCENARIOS = {
   overMax: 'damage more than the maximum hit points, 16 of 15, is death',
   hiddenCon: 'the Keeper\'s hidden CON roll after a Major Wound, failed, leaves the investigator unconscious once revealed',
   luckyCon: 'the player\'s CON roll after a Major Wound, failed then made a success with Luck, leaves the investigator conscious',
+  deathLuck: 'the player\'s check for death on a dying investigator, failed then made a success with Luck, leaves the investigator alive, dying and unconscious, with no new CON roll',
   pulpDying: 'under Pulp\'s Ignore Major Wounds, a wound of half the maximum or more to zero, 8 on 8, leaves the hero dying and unconscious'
 }
 
@@ -63,6 +64,26 @@ const results = await runScenarios([
     await t.waitFor(() => game.messages.get(hit.conCardId).flags.CoC7.load.dicePool.luckSpent === 20)
     await t.waitConditions(target, ['criticalWounds', 'prone'])
     return { luck: game.actors.get(target.id).system.attribs.lck.value, ...t.conditionsOf(target) }
+  }],
+  // p. 120, Dying: a dying character makes a CON roll, and on a failure dies; p. 99: Luck alters the roll 1 for 1, 20 taking 95 to 75, so the character lives, still dying
+  [SCENARIOS.deathLuck, async t => {
+    const hit = await t.woundHit({ name: 'Harvey Dying Lucky', hp: 6, damage: '1D10', damageDice: [[10, 9]], conditions: ['criticalWounds', 'dying', 'prone', 'unconscious'], conRoll: false })
+    const target = { id: hit.targetId, uuid: game.actors.get(hit.targetId).uuid }
+    const conCards = () => t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7ConCheck' && m.flags.CoC7.load.actorUuid === target.uuid)
+    // The player clicks the sheet's check for death, which shows while the investigator is dying
+    await t.clickSheet('Test Player 1', target, '[data-action="dying-check"].item-control')
+    const card = await t.waitFor(() => conCards()[0])
+    await t.rollCon('Test Player 1', card.id, [[10, 9], [10, 5]])
+    await t.waitConditions(target, ['dead', 'prone'])
+    await t.expandRoll('Test Player 1', card.id)
+    await t.clickCard('Test Player 1', card.id, 'button[data-action="luck"][data-luck-spend="20"]')
+    await t.waitFor(() => game.messages.get(card.id).flags.CoC7.load.dicePool.luckSpent === 20)
+    await t.waitConditions(target, ['criticalWounds', 'dying', 'prone', 'unconscious'])
+    // Any CON card the Major Wound set back asked would come from its hook in the player's page, which set it back, once its field is set; a flag that page then sets on the target arrives after the card, the card's template already loaded there by the player's roll
+    const barrier = foundry.utils.randomID()
+    await t.inPage('Test Player 1', ([id, value]) => game.actors.get(id).setFlag('CoC7', 'liveTestBarrier', value), [target.id, barrier])
+    await t.waitFor(() => game.actors.get(target.id).getFlag('CoC7', 'liveTestBarrier') === barrier)
+    return { stayAlive: card.flags.CoC7.load.stayAlive, luck: game.actors.get(target.id).system.attribs.lck.value, ...t.conditionsOf(target), conCards: conCards().length }
   }],
   // Pulp Cthulhu p. 66: Ignore Major Wounds, a single wound of half the maximum hit points or more that reduces them to zero, the hero is dying; Dying and Death, and automatically falls unconscious
   [SCENARIOS.pulpDying, async t => {
@@ -142,6 +163,17 @@ test(SCENARIOS.luckyCon, () => {
   assert.equal(v.luck, 30)
   assert.deepEqual(v.statuses, ['criticalWounds', 'prone'])
   assert.deepEqual(v.conditions, ['criticalWounds', 'prone'])
+})
+
+test(SCENARIOS.deathLuck, () => {
+  const v = scenarioValue(results[SCENARIOS.deathLuck])
+  assert.equal(v.stayAlive, true)
+  // 50 - 20
+  assert.equal(v.luck, 30)
+  assert.deepEqual(v.statuses, ['criticalWounds', 'dying', 'prone', 'unconscious'])
+  assert.deepEqual(v.conditions, ['criticalWounds', 'dying', 'prone', 'unconscious'])
+  // The check for death's card alone
+  assert.equal(v.conCards, 1)
 })
 
 test(SCENARIOS.pulpDying, () => {

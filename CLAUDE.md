@@ -173,17 +173,17 @@ none. A cost paid in hit points follows the same rules and shows no line.
 -->
 
 A CON roll card's condition, Unconscious, or Dead for the sheet's check for
-death, follows the card's result as it stands once the players can see it: an
-open card's failure applies it once rolled, a blind card's only once revealed,
-by its button or Foundry's chat menu, whatever the Keeper forced or stepped
-while it was hidden; a GM-whispered card is not hidden. A failure sets the
-condition where the target does not hold it, and the card records on its message
-what it set; a later success, as Luck makes one, removes only what the card
-recorded, and a death roll's success first sets back the wound conditions
+death, follows the card's result as it stands once the card is no longer a blind
+roll: an open card's failure applies it once rolled, a blind card's only once
+revealed, by its button or Foundry's chat menu, whatever the Keeper forced or
+stepped while it was hidden; a GM-whispered card applies at once. A failure sets
+the condition where the target does not hold it, and the card records on its
+message what it set; a later success, as Luck makes one, removes only what the
+card recorded, and a death roll's success first sets back the wound conditions
 setting Dead cleared, while Dead still stops their CON roll. The card acts only
 on a change of its result, so a condition the Keeper removes by hand stays
-removed, and acts on the client that saved the change. A card with no record,
-one saved by an earlier release, acts on nothing.
+removed. A card with no record, one saved by an earlier release, acts on
+nothing.
 
 <!--
 (diary decision 2026-12-09: the CON card's conditions follow its shown result)
