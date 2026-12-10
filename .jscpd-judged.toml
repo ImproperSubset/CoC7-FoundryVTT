@@ -290,3 +290,14 @@ copies = [
   { file = "coc7/apps/con-check.js", text = "sha256:6d74b219147da253247afb7aef0fbcec8484801d6a55f3a52a91d58de28ab4e8" },
   { file = "coc7/apps/san-check-card.js", text = "sha256:88bba95be2fc27bbe5c223c8c9cb7d67606ad6aed36dd3392ff87665a164f6ad" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own updateMessage, copied across upstream's cards, made identical by the fork's await of the save before the callback in check.js and con-check.js; sharing it would change five upstream files and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/apps/chat-chase-obstacle.js", text = "sha256:fc9a9c32ef5f70dbda5bf0fb924cfb16d7c5baf26ae24a8d1fa2554447b49a46" },
+  { file = "coc7/apps/chat-combat-ranged.js", text = "sha256:feeecacb9559b942f02689ba6e3f09b70039187f656618f8d4300cc990562fee" },
+  { file = "coc7/apps/check.js", text = "sha256:5ade1d60f137e817c7c150ca2e44d30231e0ce93be6c8c8454b227e39980144c" },
+  { file = "coc7/apps/con-check.js", text = "sha256:120b4b5db36209216cd6f57526341c16b8b24c61fa0e7e67ecfdb0405d7a62e5" },
+  { file = "coc7/apps/san-check-card.js", text = "sha256:451286f1dc5853e8e749e95f1fa78bf6b0b5dd26a69873073a3ffd3fba21b856" },
+]
