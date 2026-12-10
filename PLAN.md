@@ -1,5 +1,53 @@
 # Plan
 
+- **Hanging On to consciousness**: under Pulp Cthulhu's Avoiding Unconsciousness
+  (p. 61), a hero keeps paying Luck to stay conscious, but the system offers the
+  spend only once and nothing follows it. Make it a state:
+
+  - Spending Avoid Unconsciousness, on a card or the sheet, removes Unconscious
+    and sets Hanging On, a status effect of its own, as Burn's `burning` is: an
+    entry in the system's status list and an Active Effect on the actor, with no
+    condition field. The round reads first how the sheets show a status with no
+    field, such as Burning, and puts to the advisor whether Hanging On needs
+    more there.
+  - Each spend keeps the hero conscious until the start of their next turn in
+    the combat. At that turn's start, while the hero holds Hanging On, a card
+    offers the hero's owner and the Keeper the doubled cost. Paying keeps
+    Hanging On; where the turn starts and the hero cannot pay, or the card is
+    left unpaid when the turn passes, Hanging On is removed and Unconscious set,
+    with no Avoid Unconsciousness offered on that Unconscious.
+  - Losing Hanging On, by the rule above or the Keeper's hand, resets the cost,
+    so the next knockout costs 1 Luck.
+  - Outside combat there are no turns, and the state is the Keeper's call.
+
+  Checked by unit tests of each step, run on the old code, and live tests on the
+  test server from a player's page, citing Pulp Cthulhu p. 61, with Jake's
+  example (1, 2, 4 Luck) as the expected costs.
+
+  - CC_PLAN_DECISION: Hanging On to consciousness
+    - Operator's words: "It's like there has to be a "Hanging onto
+      Consciousness" state that requires a spend at the end of each round to
+      avoid becoming unconscious."; "Probably, just losing Hanging On resets the
+      counter as long as we don't give them the option to Hang On again when we
+      apply the Unconscious after loosing Hanging On."; "I think each spend buys
+      you consciousness until the beginning of your next turn."
+    - Options considered: a hidden record of the combat and round, the hero set
+      Unconscious at each round's start and offered the spend; a visible Hanging
+      On status the hero keeps by paying; the deadline at the round's start, at
+      the hero's own turn, or a "Let go" button; Hanging On as a new system
+      condition field or as a status effect alone.
+    - Chosen: the visible status, paid for at the start of the hero's own turn,
+      because the table sees who is running on Luck, the Keeper ends it by
+      removing it, and a turn is when the hero acts; a hero hit before their
+      turn pays the book's 1, 2, 4. A status effect alone, as Burn's, because it
+      adds no saved field upstream lacks.
+    - Rejected: the hidden record, which no one sees and the Keeper cannot
+      clear; the round's start, which charges a hero for a round before they act
+      in it; "Let go", a click for no real choice; a condition field, which
+      changes the actor's saved data and more of upstream's code.
+    - Replaces: diary/2026-12-09.md, Avoid Unconsciousness's later rounds left
+      to the sheet
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
