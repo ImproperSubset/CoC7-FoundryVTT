@@ -74,3 +74,15 @@
   `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
   upstream's and stay as they are, since changing them makes upstream's releases
   harder to merge.
+
+- **The Sanity findings against the Keeper Rulebook**: the live Sanity tests,
+  `test-live/sanity.live.js`, found seven points where upstream's code and the
+  Keeper Rulebook v1.9 differ or the book is open, each in
+  `diary/2026-12-10.md`'s session summary: F-dailyLimit, a daily limit of 0
+  until a rest; F-dayBase, the base of the daily fifth; F-boutAtLoss, the Bout
+  of Madness status set before the INT roll; F-summaryBout, a summary bout never
+  ending the status; F-tempUnderlying, temporary insanity's underlying phase not
+  tracked; F-tomeMythos, no Mythos award for a tome's insanity; F-hardenedAuto,
+  Mythos Hardened not automatic. The advisor recommended following the book for
+  all but F-dayBase, in one round, and no change for F-dayBase. Waits on the
+  operator: which of them to fix?
