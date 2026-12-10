@@ -8,6 +8,7 @@ import CoC7ChatCombinedMessage from '../apps/chat-combined-message.js'
 import CoC7ChatOpposedMessage from '../apps/chat-opposed-message.js'
 import CoC7Check from '../apps/check.js'
 import CoC7ConCheck from '../apps/con-check.js'
+import CoC7HangingOn from '../apps/hanging-on.js'
 import CoC7SanCheckCard from '../apps/san-check-card.js'
 import CoC7Utilities from '../apps/utilities.js'
 
@@ -100,6 +101,9 @@ export default async function (message, html, context) {
         break
       case 'CoC7SanCheckCard':
         CoC7SanCheckCard._onRenderMessage(message, html, context, allowed)
+        break
+      case 'CoC7HangingOn':
+        CoC7HangingOn._onRenderMessage(message, html)
         break
     }
   }

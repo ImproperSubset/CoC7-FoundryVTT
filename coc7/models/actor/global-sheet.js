@@ -5,6 +5,7 @@ import CoC7ChatDamage from '../../apps/chat-damage.js'
 import CoC7ConCheck from '../../apps/con-check.js'
 import CoC7ContentLinkDialog from '../../apps/content-link-dialog.js'
 import CoC7DelayedTooltip from '../../apps/delayed-tooltip.js'
+import CoC7HangingOn from '../../apps/hanging-on.js'
 import CoC7Link from '../../apps/link.js'
 import CoC7ModelsItemWeaponSystem from '../item/weapon-system.js'
 import CoC7RollNormalize from '../../apps/roll-normalize.js'
@@ -408,14 +409,7 @@ export default class CoC7ModelsActorGlobalSheet extends foundry.applications.api
           break
         case 'useLuckAvoidUnconsciousness':
           if (event.detail === 1) {
-            (async () => {
-              const newLuck = parseInt(this.document.system.attribs.lck.value ?? 0, 10) - this.document.system.config.luckAvoidUnconsciousness
-              if (newLuck >= 0 && await this.document.spendLuck(this.document.system.config.luckAvoidUnconsciousness) !== false) {
-                this.document.update({ 'system.config.luckAvoidUnconsciousness': this.document.system.config.luckAvoidUnconsciousness * 2 })
-              } else {
-                ui.notifications.warn('CoC7.NotEnoughLuck', { localize: true })
-              }
-            })()
+            CoC7HangingOn.sheetSpend(this.document)
           }
           break
         case 'resetLuckAvoidUnconsciousness':

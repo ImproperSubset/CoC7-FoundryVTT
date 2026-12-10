@@ -1273,6 +1273,25 @@ export default class CoC7Utilities {
   }
 
   /**
+   * Run fn once every earlier run queued under the key has finished, in the order they came, one's failure not stopping the next
+   * @param {Map} queues the end of each key's queue, the caller's own
+   * @param {string} key
+   * @param {Function} fn
+   * @returns {Promise<*>} what fn returns
+   */
+  static async queued (queues, key, fn) {
+    const run = (queues.get(key) ?? Promise.resolve()).then(fn)
+    const queue = run.catch(() => {})
+    queues.set(key, queue)
+    queue.then(() => {
+      if (queues.get(key) === queue) {
+        queues.delete(key)
+      }
+    })
+    return await run
+  }
+
+  /**
    * Get Actor Model from Actor UUID
    * @param {string} actorUuid
    * @returns {Document|null}

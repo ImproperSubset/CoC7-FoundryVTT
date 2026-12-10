@@ -498,7 +498,7 @@ export default class CoC7ChatDamage {
     }
     const target = (await check.target)
     if (CoC7PulpLuckSpends.offered(target, check.#luckRecord).some(row => row.spend === spend)) {
-      const made = await CoC7PulpLuckSpends.make(target, spend, { conditions: check.#woundConditions })
+      const made = await CoC7PulpLuckSpends.make(target, spend, { conditions: check.#woundConditions, spent: check.#luckSpent })
       if (made !== false) {
         check.#luckSpent.push(made)
       }

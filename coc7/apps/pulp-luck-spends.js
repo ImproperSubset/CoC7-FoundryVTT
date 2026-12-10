@@ -1,4 +1,5 @@
 import { FOLDER_ID, STATUS_EFFECTS } from '../constants.js'
+import CoC7HangingOn from './hanging-on.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 
@@ -153,14 +154,16 @@ export default class CoC7PulpLuckSpends {
   }
 
   /**
-   * Make the spend on the actor: its Luck, its hit points and the conditions it answers, as Pulp Cthulhu pp. 60-61 set them. Avoid Unconsciousness removes Unconscious, Dying staying, and doubles its next cost as the sheet's button does (diary decision 2026-12-09: Avoid Unconsciousness's later rounds left to the sheet); It's Only a Scratch heals 1D6, never above the maximum, and where that lifts the actor above zero removes Dying and the Unconscious the card set; Avoid Certain Death spends all Luck, heals 1D6+1 and removes Dead alone (diary decision 2026-12-09: Avoid Certain Death removes Dead alone)
+   * Make the spend on the actor: its Luck, its hit points and the conditions it answers, as Pulp Cthulhu pp. 60-61 set them. Avoid Unconsciousness removes any Unconscious, Dying staying, doubles its next cost and sets Hanging On where the actor lacks it, the hero conscious until the start of their next turn (diary decision 2026-12-09: Hanging On to consciousness), so it pays the turn's card left unpaid (diary decision 2026-12-09: a spend on another card pays the turn's card); It's Only a Scratch heals 1D6, never above the maximum, and where that lifts the actor above zero removes Dying and the Unconscious the card set, and the Hanging On that held off that Unconscious where the card's own Avoid Unconsciousness lifted it (diary decision 2026-12-09: It's Only a Scratch ends the Hanging On of its own hit); Avoid Certain Death spends all Luck, heals 1D6+1 and removes Dead alone (diary decision 2026-12-09: Avoid Certain Death removes Dead alone)
    * @param {Document} actor
    * @param {string} spend
    * @param {object} options
    * @param {Array} options.conditions the conditions the card applied
+   * @param {Array} options.spent the spends the card or result already records, { spend, luck, lifted } each
+   * @param {string} options.paying the id of the Hanging On turn card the spend pays, where it is one
    * @returns {Promise<object|false>} the spend as the card records it, { spend, luck, lifted }, lifted the conditions it removed; false where none was made
    */
-  static async make (actor, spend, { conditions = [] } = {}) {
+  static async make (actor, spend, { conditions = [], spent = [], paying = '' } = {}) {
     if (!CoC7PulpLuckSpends.canAfford(actor, spend)) {
       ui.notifications.warn('CoC7.NotEnoughLuck', { localize: true })
       return false
@@ -174,13 +177,20 @@ export default class CoC7PulpLuckSpends {
     switch (spend) {
       case 'avoidUnconsciousness':
         await actor.update({ 'system.config.luckAvoidUnconsciousness': luck * 2 })
-        lifted = [STATUS_EFFECTS.unconscious]
+        await CoC7HangingOn.hold(actor)
+        // A turn's payment finds the hero conscious
+        if (actor.holdsCondition(STATUS_EFFECTS.unconscious)) {
+          lifted = [STATUS_EFFECTS.unconscious]
+        }
         break
       case 'heal':
         {
           const hp = await CoC7PulpLuckSpends.#heal(actor, '1D6', 'CoC7.Settings.PulpRules.LuckHeal.Name')
           if (hp > 0) {
             lifted = [STATUS_EFFECTS.dying, STATUS_EFFECTS.unconscious].filter(conditionName => (conditionName === STATUS_EFFECTS.dying || conditions.includes(conditionName)) && actor.holdsCondition(conditionName))
+            if (spent.some(row => row.spend === 'avoidUnconsciousness' && (row.lifted ?? []).includes(STATUS_EFFECTS.unconscious))) {
+              await CoC7HangingOn.release(actor)
+            }
           }
         }
         break
@@ -192,7 +202,11 @@ export default class CoC7PulpLuckSpends {
     if (lifted.length) {
       await actor.conditionsUnset(lifted)
     }
-    return { spend, luck, lifted }
+    const made = { spend, luck, lifted }
+    if (spend === 'avoidUnconsciousness') {
+      await CoC7HangingOn.paidElsewhere(actor, made, paying)
+    }
+    return made
   }
 
   /**
@@ -251,7 +265,7 @@ export default class CoC7PulpLuckSpends {
   }
 
   /**
-   * Click on a spend button: a user who can update the card makes the whole spend, Luck, hit points, conditions and the card's record together; any other has the Keeper make it, and with no Keeper connected nothing is spent, so the spend and its record never part (diary decision 2026-12-09: a Pulp Luck spend made by one client that can update the card)
+   * Click on a spend button, asking for its card's spend
    * @param {ClickEvent} event
    * @param {Document} message
    * @param {Document} actor
@@ -259,12 +273,22 @@ export default class CoC7PulpLuckSpends {
    */
   static async _onClickEvent (event, message, actor, make) {
     const block = event.currentTarget?.closest('.pulp-luck-spends')
-    const request = {
+    await CoC7PulpLuckSpends.request(message, actor, {
       messageId: message.id,
       actorUuid: block?.dataset.actorUuid,
       spend: event.currentTarget?.dataset.pulpLuckSpend,
       offset: block?.dataset.offset ?? ''
-    }
+    }, make)
+  }
+
+  /**
+   * Ask for a card's spend: a user who can update the card makes the whole spend, Luck, hit points, conditions and the card's record together; any other has the Keeper make it, and with no Keeper connected nothing is spent, so the spend and its record never part (diary decision 2026-12-09: a Pulp Luck spend made by one client that can update the card)
+   * @param {Document} message
+   * @param {Document} actor
+   * @param {object} request { messageId, actorUuid, spend, offset }
+   * @param {Function} make the card's own
+   */
+  static async request (message, actor, request, make) {
     if (!CoC7PulpLuckSpends.canAfford(actor, request.spend)) {
       ui.notifications.warn('CoC7.NotEnoughLuck', { localize: true })
       return

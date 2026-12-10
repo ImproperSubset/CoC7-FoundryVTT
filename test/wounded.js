@@ -1,9 +1,15 @@
 import { settings } from './foundry-stubs.js'
+import { withEffects } from './active-effects.js'
 import CoC7ConCheck from '../coc7/apps/con-check.js'
 import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
 
+// The system's Hanging On status, as coc7/hooks/setup.js adds it, which Avoid Unconsciousness sets
+if (!('statusEffects' in CONFIG)) {
+  CONFIG.statusEffects = [{ id: 'hangingOn', name: 'CoC7.HangingOn', img: 'systems/CoC7/assets/game-icons/lorc/hand.svg' }]
+}
+
 /**
- * An investigator with 15 maximum hit points, Harvey's of Keeper Rulebook p. 120, CON 75 and SIZ 75, in a world with status icons off, so the conditions and what they set are its own fields
+ * An investigator with 15 maximum hit points, Harvey's of Keeper Rulebook p. 120, CON 75 and SIZ 75, in a world with status icons off, so the conditions and what they set are its own fields; its effects, such as Hanging On, are Foundry's embedded effects
  * @param {object} options
  * @param {int} options.hp hit points now
  * @param {Array} options.held conditions already held
@@ -46,7 +52,7 @@ export function investigator ({ hp = 15, held = [], luck = 50 } = {}) {
       }
     }
   })
-  return actor
+  return withEffects(actor)
 }
 
 /**

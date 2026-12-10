@@ -198,7 +198,7 @@ export default class CoC7ConCheck {
     // A condition the Keeper removed by hand no longer stands, so its spend is neither made nor offered again
     const record = check.#luckRecord(message.blind, actor)
     if (CoC7PulpLuckSpends.offered(actor, record).some(row => row.spend === spend)) {
-      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: record.conditions })
+      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: record.conditions, spent: check.#luckSpent })
       if (made !== false) {
         await check.#saveApplied(true, '', [], check.#luckSpent.concat([made]))
         return

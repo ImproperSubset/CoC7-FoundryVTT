@@ -1,5 +1,6 @@
 import { FOLDER_ID, CHAT_MESSAGE_MODE } from '../constants.js'
 import CoC7SystemSocket from './system-socket.js'
+import CoC7Utilities from './utilities.js'
 
 // The Burn weapon property's rule, the system's own as Impale's is, so no Burn weapon needs a script of its own (diary decision 2026-12-06: the Burn property built into the system)
 export default class CoC7Burn {
@@ -127,6 +128,11 @@ export default class CoC7Burn {
       img: status?.img ?? 'icons/svg/fire.svg',
       statuses: ['burning']
     }
+    // Foundry 14's token draws an effect with no duration only where its icon is shown always (diary decision 2026-12-09: Burning shown on the token in Foundry 14)
+    /* // FoundryVTT V13 */
+    if (typeof CONST.ACTIVE_EFFECT_SHOW_ICON?.ALWAYS !== 'undefined') {
+      data.showIcon = CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS
+    }
     foundry.utils.setProperty(data, 'flags.' + FOLDER_ID + '.burn', { amount, burns: 0, messageId, combatId: null, round: null })
     await actor.createEmbeddedDocuments('ActiveEffect', [data])
     return true
@@ -147,16 +153,7 @@ export default class CoC7Burn {
    * @returns {Promise<boolean>} whether the context was Burn's
    */
   static async checkResult ({ actor, callbackContext, isSuccess, messageId }) {
-    const key = actor?.uuid ?? ''
-    const run = (CoC7Burn.#queues.get(key) ?? Promise.resolve()).then(() => CoC7Burn.#checkResult({ actor, callbackContext, isSuccess, messageId }))
-    const queue = run.catch(() => {})
-    CoC7Burn.#queues.set(key, queue)
-    queue.then(() => {
-      if (CoC7Burn.#queues.get(key) === queue) {
-        CoC7Burn.#queues.delete(key)
-      }
-    })
-    return await run
+    return await CoC7Utilities.queued(CoC7Burn.#queues, actor?.uuid ?? '', () => CoC7Burn.#checkResult({ actor, callbackContext, isSuccess, messageId }))
   }
 
   /**

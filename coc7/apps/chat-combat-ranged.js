@@ -581,7 +581,7 @@ export default class CoC7ChatCombatRanged {
     }
     const actor = await CoC7Utilities.getActorFromUuid(result.targetUuid)
     if (CoC7PulpLuckSpends.offered(actor, CoC7ChatCombatRanged.#luckRecord(result)).some(row => row.spend === spend)) {
-      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: result.conditions })
+      const made = await CoC7PulpLuckSpends.make(actor, spend, { conditions: result.conditions, spent: result.luckSpent ?? [] })
       if (made !== false) {
         result.luckSpent = (result.luckSpent ?? []).concat([made])
       }

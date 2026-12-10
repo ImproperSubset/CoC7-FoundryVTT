@@ -31,6 +31,19 @@ export const settings = {}
 
 // Foundry adds this to Math
 Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+// And this to Set, which an effect's statuses are
+Object.defineProperty(Set.prototype, 'find', {
+  value: function (fn) {
+    for (const value of this) {
+      if (fn(value)) {
+        return value
+      }
+    }
+    return undefined
+  },
+  configurable: true,
+  writable: true
+})
 
 globalThis.CONFIG = strict('CONFIG', {
   ChatMessage: strict('CONFIG.ChatMessage', {
@@ -42,9 +55,10 @@ globalThis.CONFIG = strict('CONFIG', {
     }
   })
 })
-// Foundry 13's effect modes, as its CONST names them
+// Foundry 13's effect modes, as its CONST names them, and its lack of ACTIVE_EFFECT_SHOW_ICON, which Foundry 14 adds
 globalThis.CONST = strict('CONST', {
-  ACTIVE_EFFECT_MODES: strict('CONST.ACTIVE_EFFECT_MODES', { CUSTOM: 0, MULTIPLY: 1, ADD: 2, DOWNGRADE: 3, UPGRADE: 4, OVERRIDE: 5 })
+  ACTIVE_EFFECT_MODES: strict('CONST.ACTIVE_EFFECT_MODES', { CUSTOM: 0, MULTIPLY: 1, ADD: 2, DOWNGRADE: 3, UPGRADE: 4, OVERRIDE: 5 }),
+  ACTIVE_EFFECT_SHOW_ICON: undefined
 })
 globalThis.fromUuid = async (uuid) => {
   if (!(uuid in documents)) {
@@ -78,9 +92,27 @@ globalThis.ActiveEffect = class {}
 globalThis.Actor = class {}
 globalThis.Combat = class {
   /**
+   * Foundry's own: a combat has started once its round is past 0
+   * @returns {boolean}
+   */
+  get started () {
+    return this.round > 0
+  }
+
+  /**
    * Foundry's own does nothing
    */
   async _onStartTurn () {}
+
+  /**
+   * Foundry's own does nothing
+   */
+  async _onEndTurn () {}
+
+  /**
+   * Foundry's own redraws the tracker, which the tests have none of
+   */
+  _onDelete () {}
 }
 globalThis.Item = class {
   /**

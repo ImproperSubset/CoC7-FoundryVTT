@@ -1306,16 +1306,19 @@ export function installLiveTest () {
       }
 
       /**
-       * Wait until an actor holds exactly the conditions given, both as status effects and as their fields, which the status effects' hooks set after them
+       * Wait until an actor holds exactly the conditions given, both as status effects and as their fields, which the status effects' hooks set after them, and exactly the other statuses given, such as Hanging On, which has no field
        * @param {object} actor anything with the actor's id
        * @param {Array} conditions
+       * @param {object} options
+       * @param {Array} options.others the statuses held beside the conditions
        * @returns {Promise}
        */
-      t.waitConditions = (actor, conditions) => {
+      t.waitConditions = (actor, conditions, { others = [] } = {}) => {
         const expected = JSON.stringify([...conditions].sort())
+        const statuses = JSON.stringify([...conditions, ...others].sort())
         return t.waitFor(() => {
           const held = t.conditionsOf(actor)
-          return JSON.stringify(held.statuses) === expected && JSON.stringify(held.conditions) === expected
+          return JSON.stringify(held.statuses) === statuses && JSON.stringify(held.conditions) === expected
         })
       }
 
@@ -1365,6 +1368,62 @@ export function installLiveTest () {
       t.offeredSpends = async (page, messageId) => {
         await t.drawn(page, messageId)
         return t.inPage(page, id => [...document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] button[data-pulp-luck-spend]')].map(button => button.dataset.pulpLuckSpend), messageId)
+      }
+
+      /**
+       * Knock out a Pulp hero, 8 on 8 under Ignore Major Wounds, dying and unconscious, with Avoid Unconsciousness's setting on; Test Player 1 spends its 1 Luck on the damage card, which sets Hanging On; then a combat of the attacker and the hero starts, the attacker's turn first
+       * @param {string} name the hero's name, its own in the scenario
+       * @returns {Promise<object>} { target, combat, card, hangingOn, cost, luck }: the hero; the combat; card(round) waits for the hero's turn card of that round; hangingOn() and cost() and luck() read the hero now
+       */
+      t.hangingOnCombat = async name => {
+        for (const key of ['pulpRuleIgnoreMajorWounds', 'pulpRuleLuckUnconsciousness']) {
+          await t.setting(key, true)
+        }
+        const hit = await t.woundHit({ name, hp: 8, damage: '1D10', damageDice: [[10, 8]], conditions: ['dying', 'unconscious'], conRoll: false })
+        const damageCard = t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7ChatDamage')[0]
+        const target = { id: hit.targetId }
+        await t.luckSpend(damageCard.id, 'avoidUnconsciousness')
+        const actor = () => game.actors.get(target.id)
+        await t.waitConditions(target, ['dying'], { others: ['hangingOn'] })
+        const attacker = game.actors.getName(name + "'s Attacker")
+        const combat = await t.combat([attacker, actor()])
+        // The combat the Keeper's tracker shows, so its controls act on it
+        await combat.activate()
+        await combat.startCombat()
+        return {
+          target,
+          combat,
+          card: round => t.newMessage(m => m.flags.CoC7?.load?.as === 'CoC7HangingOn' && m.flags.CoC7.load.round === round),
+          hangingOn: () => actor().statuses.has('hangingOn'),
+          cost: () => actor().system.config.luckAvoidUnconsciousness,
+          luck: () => actor().system.attribs.lck.value
+        }
+      }
+
+      /**
+       * The Keeper moves the combat the tracker shows to its next turn by the tracker's Next Turn, then goes back to the chat
+       * @param {Document} combat
+       * @returns {Promise}
+       */
+      t.nextTurn = async combat => {
+        const at = { round: combat.round, turn: combat.turn }
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="combat"]')
+        await t.click('Keeper', '#combat .combat-controls button[data-action="nextTurn"]')
+        await t.waitFor(() => combat.round !== at.round || combat.turn !== at.turn)
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
+      }
+
+      /**
+       * The Keeper ends the combat the tracker shows by the tracker's End Combat and its confirmation's Yes, then goes back to the chat
+       * @param {Document} combat
+       * @returns {Promise}
+       */
+      t.endCombat = async combat => {
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="combat"]')
+        await t.click('Keeper', '#combat .combat-controls button[data-action="endCombat"]')
+        await t.click('Keeper', '.application.dialog button[data-action="yes"]')
+        await t.waitFor(() => !game.combats.has(combat.id))
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
       }
 
       return t
