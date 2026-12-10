@@ -1,7 +1,7 @@
 // Live tests of the helpers the fork exposes on game.CoC7 for the operator's modules, CLAUDE.md's first paragraph, read from test/san-check-card.test.js, test/fork-api.test.js and test/actor-importer.test.js: sanCheck posts a Sanity check card with the loss, source and difficulty it is asked for, which the investigator's player then rolls; actorImporterType registers an import type that the Actor Importer dialog offers, with its summary and file picker, and importing calls its importer with the file's JSON and the item source, then opens the actor
 // Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, SAN 50: Hard 25
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0
-// Entered below the control: sanCheck and actorImporterType have no control of their own; the operator's modules call them, so each scenario calls them in the Keeper's page as a module's script would. In the Actor Importer dialog, the import type is a native select, whose options the browser draws outside the page, and the file a native file chooser, which the system draws; fvtt js clicks only what the page draws, so each is set as the choice ends, its value or file set and its change event sent
+// Entered below the control: sanCheck and actorImporterType have no control of their own; the operator's modules call them, so each scenario calls them in the Keeper's page as a module's script would.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runScenarios, scenarioValue } from './lib/scenarios.js'
@@ -52,16 +52,11 @@ const results = await runScenarios([
       const dialog = await t.waitFor(() => document.querySelector('#actor-importer-dialog'))
       const offered = [...dialog.querySelectorAll('select[name="coc-entity-type"] option')].map(option => option.textContent.trim())
       // Picks the type
-      const select = dialog.querySelector('select[name="coc-entity-type"]')
-      select.value = 'liveTestImport'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-      const picker = await t.waitFor(() => document.querySelector('#actor-importer-dialog input[name="actor-importer-json-file-picker"]'))
+      await t.select('Keeper', '#actor-importer-dialog select[name="coc-entity-type"]', { value: 'liveTestImport' })
+      await t.waitFor(() => document.querySelector('#actor-importer-dialog input[name="actor-importer-json-file-picker"]'))
       const shown = { summary: document.querySelector('#actor-importer-dialog').textContent.includes('A summary of the live test import'), pick: document.querySelector('#actor-importer-dialog label[for="actor-importer-json-file-picker"]').textContent.trim() }
       // Chooses a file
-      const files = new DataTransfer()
-      files.items.add(new File([JSON.stringify({ name: 'Imported Ivy' })], 'ivy.json', { type: 'application/json' }))
-      picker.files = files.files
-      picker.dispatchEvent(new Event('change', { bubbles: true }))
+      await t.setFiles('Keeper', '#actor-importer-dialog input[name="actor-importer-json-file-picker"]', { name: 'ivy.json', mimeType: 'application/json', text: JSON.stringify({ name: 'Imported Ivy' }) })
       await t.waitFor(() => foundry.applications.instances.get('actor-importer-dialog')?.coc7Config.characterJSON?.name === 'Imported Ivy')
       const source = document.querySelector('#actor-importer-dialog select[name="source"]').value
       // And clicks Import
