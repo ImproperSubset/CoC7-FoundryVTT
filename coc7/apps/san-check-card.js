@@ -24,12 +24,14 @@ export default class CoC7SanCheckCard {
   #immuneAlreadyInBout
   #immuneToCreature
   #indefinitelyInsane
+  #insaneHours
   #intRolled
   #involuntaryActionPerformed
   #keepCreatureSanData
   #limitedLossToCreature
   #memoryRepressed
   #mythosGained
+  #mythosSource
   #permanentlyInsane
   #preHardenedSanLoss
   #rolledSanLoss
@@ -79,11 +81,13 @@ export default class CoC7SanCheckCard {
     this.#immuneAlreadyInBout = false
     this.#immuneToCreature = false
     this.#indefinitelyInsane = false
+    this.#insaneHours = 0
     this.#intRolled = false
     this.#keepCreatureSanData = false
     this.#limitedLossToCreature = false
     this.#memoryRepressed = false
     this.#mythosGained = 0
+    this.#mythosSource = false
     this.#permanentlyInsane = false
     this.#preHardenedSanLoss = 0
     this.#rolledSanLoss = 0
@@ -185,35 +189,39 @@ export default class CoC7SanCheckCard {
         }
         break
       case 'enterBoutOfMadnessRealTime':
+      case 'enterBoutOfMadnessSummary':
         {
           const check = await CoC7SanCheckCard.loadFromMessage(message)
           if (check) {
-            const actor = (await check.actor)
-            check.#boutDuration = (await new Roll('1D10').roll()).total
-            check.#boutRealTime = true
-            check.#boutSummary = false
-            check.#boutResult = await actor.enterBoutOfMadness(true, check.#boutDuration)
-            check.#boutOfMadnessResolved = true
-            check.#boutOfMadnessOver = false
+            check.#boutRealTime = event.currentTarget.dataset.action === 'enterBoutOfMadnessRealTime'
+            check.#boutSummary = !check.#boutRealTime
+            // The bout's length decides the investigator's fate, so its player rolls it; an NPC's is the Keeper's die, rolled at once (diary decision 2026-12-10: players roll their own investigator's dice)
+            if (!(await check.actor)?.hasPlayerOwner) {
+              await check.rollBoutDuration()
+            }
             check.updateMessage()
           } else {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }
         }
         break
-      case 'enterBoutOfMadnessSummary':
+      case 'roll-bout-duration':
         {
           const check = await CoC7SanCheckCard.loadFromMessage(message)
-          if (check) {
-            const actor = (await check.actor)
-            check.#boutDuration = (await new Roll('1D10').roll()).total
-            check.#boutRealTime = false
-            check.#boutSummary = true
-            check.#boutResult = await actor.enterBoutOfMadness(false, check.#boutDuration)
-            check.#boutOfMadnessResolved = true
-            await check.triggerInsanity()
+          if (check && !check.#boutOfMadnessResolved) {
+            await check.playerRollsBoutDuration()
+          } else if (!check) {
+            ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
+          }
+        }
+        break
+      case 'roll-insane-hours':
+        {
+          const check = await CoC7SanCheckCard.loadFromMessage(message)
+          if (check && !check.#insaneHours) {
+            await check.rollInsaneHours()
             check.updateMessage()
-          } else {
+          } else if (!check) {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }
         }
@@ -406,7 +414,7 @@ export default class CoC7SanCheckCard {
   async applySanLoss () {
     const actor = (await this.actor)
     const report = {}
-    await actor.loseSan(this.#sanReason, this.#sanLossFinal, { report })
+    await actor.loseSan(this.#sanReason, this.#sanLossFinal, { report, card: true })
     this.#roundBudgetLines = CoC7ModelsItemTalentSystem.roundBudgetLines(report)
     // The loss the actor took, once a talent reduced it; the rolled loss where loseSan took none, as for an immunity
     const sanLossTaken = report.taken ?? this.#sanLossFinal
@@ -415,36 +423,35 @@ export default class CoC7SanCheckCard {
       this.#actorLostSan = true
     }
     this.#sanLossApplied = true
-    if (actor.system.attribs.san.value <= 0) {
+    this.#followInsanity(report.insanity ?? {})
+  }
+
+  /**
+   * Set the card's steps after the loss from what the actor's loseSanity found it brings: permanent insanity closes the card, indefinite insanity and a bout ask the bout, a loss of 5 or more the INT roll, anything else closes the card (diary decision 2026-12-10: one Sanity loss function)
+   * @param {object} insanity
+   * @param {boolean} insanity.permanent
+   * @param {boolean} insanity.indefinite
+   * @param {boolean} insanity.bout
+   * @param {boolean} insanity.intRoll
+   */
+  #followInsanity ({ permanent = false, indefinite = false, bout = false, intRoll = false } = {}) {
+    if (permanent) {
       this.#intRolled = true
       this.#boutOfMadnessOver = true
-
       this.#hasInsanity = true
       this.#permanentlyInsane = true
-
       this.#cardOpen = false
-      return
-    }
-
-    if (sanLossTaken < 5) {
-      this.#intRolled = true
-      if (actor.hasIndefInsane) {
-        this.#hasInsanity = true
-        this.#cardOpen = true
-        this.#intRolled = true
-      } else {
-        this.#hasInsanity = false
-        this.#cardOpen = false
-      }
-    } else {
-      this.#intRolled = false
-    }
-
-    if (actor.system.attribs.san.dailyLoss >= actor.system.attribs.san.dailyLimit) {
+    } else if (indefinite || bout) {
       this.#hasInsanity = true
       this.#intRolled = true
-      this.#indefinitelyInsane = true
+      this.#indefinitelyInsane = indefinite
       this.#cardOpen = true
+    } else if (intRoll) {
+      this.#intRolled = false
+    } else {
+      this.#intRolled = true
+      this.#hasInsanity = false
+      this.#cardOpen = false
     }
   }
 
@@ -459,6 +466,14 @@ export default class CoC7SanCheckCard {
     if (this.#diceIntPool.isSuccess || this.#alreadyInsane) {
       this.#hasInsanity = true
       this.#temporaryInsane = true
+      // Keeper Rulebook p. 155, temporary insanity lasts 1D10 hours; it plays as the Insanity status until the Keeper removes it (diary decision 2026-12-10: one Insanity status for temporary and indefinite insanity)
+      if (!this.#alreadyInsane) {
+        await actor.conditionsSet([STATUS_EFFECTS.indefInsane])
+        // The hours are the player's to roll on the card; an NPC's are rolled at once (diary decision 2026-12-10: players roll their own investigator's dice)
+        if (!actor.hasPlayerOwner) {
+          await this.rollInsaneHours()
+        }
+      }
     } else {
       this.#hasInsanity = false
       this.#memoryRepressed = true
@@ -467,14 +482,84 @@ export default class CoC7SanCheckCard {
   }
 
   /**
-   * Trigger Insanity on actor if required
+   * Roll a die on the card, carried on its message so Dice So Nice shows it
+   * @param {string} formula
+   * @returns {Promise<number>} the total
+   */
+  async #rollOnCard (formula) {
+    const roll = await new Roll(formula).roll()
+    this.message?.rolls.push(roll)
+    return roll.total
+  }
+
+  /**
+   * Keeper Rulebook p. 155: temporary insanity lasts 1D10 hours
+   */
+  async rollInsaneHours () {
+    this.#insaneHours = await this.#rollOnCard('1D10')
+  }
+
+  /**
+   * Keeper Rulebook p. 157: the bout lasts 1D10 rounds played out in real time, or 1D10 hours summarized; the Keeper chose which
+   */
+  async rollBoutDuration () {
+    await this.#enterBout(await new Roll('1D10').roll())
+  }
+
+  /**
+   * The user's click rolls the bout's 1D10; the bout table, a world document a player may not see, is rolled and the bout entered on the Keeper's client, which saves the card with the roll on it, so Dice So Nice shows it; with no Keeper connected nothing is rolled and the player is told (diary decision 2026-12-10: the bout table rolled on the Keeper's client)
+   */
+  async playerRollsBoutDuration () {
+    if (game.user.isGM) {
+      await this.rollBoutDuration()
+      this.updateMessage()
+    } else if (!game.users.find(user => user.active && user.isGM)) {
+      ui.notifications.error('CoC7.ErrorMissingKeeperUser', { localize: true })
+    } else {
+      const roll = await new Roll('1D10').roll()
+      CoC7SystemSocket.requestKeeperAction({
+        type: 'sanCheckBoutDuration',
+        messageId: this.message.id,
+        roll: roll.toJSON()
+      })
+    }
+  }
+
+  /**
+   * On the Keeper's client, enter the bout a player rolled the length of, once, and save the card
+   * @param {Document} message
+   * @param {object} rollData the player's evaluated 1D10
+   */
+  static async keeperEntersBout (message, rollData) {
+    const check = await CoC7SanCheckCard.loadFromMessage(message)
+    if (check && !check.#boutOfMadnessResolved) {
+      await check.#enterBout(Roll.fromData(rollData))
+      await check.updateMessage()
+    }
+  }
+
+  /**
+   * Enter the bout with its length rolled, the roll carried on the card's message
+   * @param {Roll} roll the evaluated 1D10
+   */
+  async #enterBout (roll) {
+    const actor = (await this.actor)
+    this.message?.rolls.push(roll)
+    this.#boutDuration = roll.total
+    this.#boutResult = await actor.enterBoutOfMadness(this.#boutRealTime, this.#boutDuration)
+    this.#boutOfMadnessResolved = true
+    if (this.#boutSummary) {
+      await this.triggerInsanity()
+    } else {
+      this.#boutOfMadnessOver = false
+    }
+  }
+
+  /**
+   * The bout is over and the card closes; the Insanity status was set by the loss or the INT roll, and stays until the Keeper removes it
    */
   async triggerInsanity () {
     this.#boutOfMadnessOver = true
-    if (this.#indefinitelyInsane) {
-      const actor = (await this.actor)
-      await actor.conditionsSet([STATUS_EFFECTS.indefInsane])
-    }
     this.#cardOpen = false
   }
 
@@ -520,9 +605,10 @@ export default class CoC7SanCheckCard {
    * @param {integer|false} sanData.difficulty
    * @param {integer} sanData.poolModifier
    * @param {boolean} sanData.skipSanRoll
+   * @param {boolean} sanData.mythosSource the loss is Mythos-related with no named source, as a Mythos tome's, so its insanity offers the Cthulhu Mythos award
    */
   static async create (actorUuid, sanData) {
-    const sanDataNormalized = foundry.utils.mergeObject({ sanMax: '0', sanMin: '0', sanReason: '', sourceUuid: '', difficulty: false, poolModifier: 0, skipSanRoll: false, flavor: null }, sanData)
+    const sanDataNormalized = foundry.utils.mergeObject({ sanMax: '0', sanMin: '0', sanReason: '', sourceUuid: '', difficulty: false, poolModifier: 0, skipSanRoll: false, flavor: null, mythosSource: false }, sanData)
     if (typeof sanDataNormalized.modifier !== 'undefined') {
       deprecated.warningLogger({
         was: 'roll.modifier',
@@ -538,6 +624,7 @@ export default class CoC7SanCheckCard {
     chatCard.#sanMax = sanDataNormalized.sanMax
     chatCard.#sanMin = sanDataNormalized.sanMin
     chatCard.#sanReason = sanDataNormalized.sanReason
+    chatCard.#mythosSource = sanDataNormalized.mythosSource === true
     if (typeof sanDataNormalized.poolModifier !== 'undefined') {
       chatCard.#diceSanPool.poolModifier = sanDataNormalized.poolModifier
     }
@@ -564,6 +651,34 @@ export default class CoC7SanCheckCard {
     }
 
     chatCard.toMessage({ flavor: sanDataNormalized.flavor })
+  }
+
+  /**
+   * Post the card for a loss already applied by another path than this card, such as a spell's cost or a rolled value applied to Sanity, opened at the step the loss brings: the INT roll, the bout, or permanent insanity; no Sanity roll is made (diary decision 2026-12-10: one Sanity loss function)
+   * @param {Document} actor
+   * @param {object} insanity what the actor's loseSanity found
+   * @param {integer} insanity.taken the loss the actor took
+   * @param {object} options
+   * @param {boolean} options.alreadyInsane the actor held the Insanity status before the loss
+   * @param {string|null} options.flavor
+   */
+  static async createAfterLoss (actor, insanity, { alreadyInsane = false, flavor = null } = {}) {
+    const chatCard = new CoC7SanCheckCard()
+    chatCard.actor = CoC7Utilities.getActorUuid(actor)
+    chatCard.#sanMax = String(insanity.taken)
+    chatCard.#sanMin = String(insanity.taken)
+    chatCard.#alreadyInsane = alreadyInsane
+    chatCard.#skipSanRoll = true
+    chatCard.#involuntaryActionPerformed = true
+    chatCard.#sanRolled = true
+    chatCard.#sanLossRolled = true
+    chatCard.#sanLossApplied = true
+    chatCard.#actorLostSan = true
+    chatCard.#rolledSanLoss = insanity.taken
+    chatCard.#preHardenedSanLoss = insanity.taken
+    chatCard.#sanLossFinal = insanity.taken
+    chatCard.#followInsanity(insanity)
+    await chatCard.toMessage({ flavor })
   }
 
   /**
@@ -619,6 +734,7 @@ export default class CoC7SanCheckCard {
       bonusDice: Math.abs(this.#diceSanPool.poolModifier),
       bonusType: game.i18n.localize(this.#diceSanPool.poolModifier < 0 ? 'CoC7.DiceModifierPenalty' : 'CoC7.DiceModifierBonus'),
       boutDuration: this.#boutDuration,
+      boutDurationDue: (this.#boutRealTime || this.#boutSummary) && !this.#boutOfMadnessResolved,
       boutOfMadnessOver: this.#boutOfMadnessOver,
       boutOfMadnessResolved: this.#boutOfMadnessResolved,
       boutRealTime: this.#boutRealTime,
@@ -640,12 +756,15 @@ export default class CoC7SanCheckCard {
       intBonusDice: Math.abs(this.#diceIntPool.poolModifier),
       intBonusType: game.i18n.localize(this.#diceIntPool.poolModifier < 0 ? 'CoC7.DiceModifierPenalty' : 'CoC7.DiceModifierBonus'),
       intDiceGroup: this.#diceIntPool.diceGroups[0],
+      insaneHours: this.#insaneHours,
+      insaneHoursDue: this.#temporaryInsane && !this.#alreadyInsane && !this.#permanentlyInsane && !this.#insaneHours,
       intRolled: this.#intRolled,
       indefinitelyInsane: this.#indefinitelyInsane,
       involuntaryActionPerformed: this.#involuntaryActionPerformed,
       keepCreatureSanData: this.#keepCreatureSanData,
       limitedLossToCreature: this.#limitedLossToCreature,
       memoryRepressed: this.#memoryRepressed,
+      mythosAward: (this.#sanReason !== '' || this.#mythosSource) && this.#hasInsanity && !!this.#sanLossFinal && !this.#cthulhuMythosAwarded,
       mythosGained: this.#mythosGained,
       maxPossibleSanLoss: actor?.maxLossToSanReason(this.#sanReason, this.#sanMax),
       maxRollableSanLoss: new Roll(this.#sanMax.toString()).evaluateSync({ maximize: true }).total,
@@ -671,6 +790,7 @@ export default class CoC7SanCheckCard {
       sourceName: (source ? (source.isToken ? source.token.name : source.name) : ''),
       sourceUuid: CoC7Utilities.getActorUuid(source),
       temporaryInsane: this.#temporaryInsane,
+      temporaryInsaneHours: (this.#insaneHours ? game.i18n.format('CoC7.TemporaryInsaneHours', { hours: this.#insaneHours }) : ''),
       youGainCthulhuMythosString: (this.#mythosGained ? game.i18n.format('CoC7.YouGainedCthulhuMythos', { value: this.#mythosGained }) : '')
     }
     return data
@@ -703,6 +823,7 @@ export default class CoC7SanCheckCard {
             hasInsanity: this.#hasInsanity,
             immuneAlreadyInBout: this.#immuneAlreadyInBout,
             immuneToCreature: this.#immuneToCreature,
+            insaneHours: this.#insaneHours,
             intRolled: this.#intRolled,
             indefinitelyInsane: this.#indefinitelyInsane,
             involuntaryActionPerformed: this.#involuntaryActionPerformed,
@@ -710,6 +831,7 @@ export default class CoC7SanCheckCard {
             limitedLossToCreature: this.#limitedLossToCreature,
             memoryRepressed: this.#memoryRepressed,
             mythosGained: this.#mythosGained,
+            mythosSource: this.#mythosSource,
             permanentlyInsane: this.#permanentlyInsane,
             preHardenedSanLoss: this.#preHardenedSanLoss,
             rolledSanLoss: this.#rolledSanLoss,
@@ -805,6 +927,7 @@ export default class CoC7SanCheckCard {
       check.#hasInsanity = load.hasInsanity
       check.#immuneAlreadyInBout = load.immuneAlreadyInBout
       check.#immuneToCreature = load.immuneToCreature
+      check.#insaneHours = load.insaneHours ?? 0
       check.#intRolled = load.intRolled
       check.#indefinitelyInsane = load.indefinitelyInsane
       check.#involuntaryActionPerformed = load.involuntaryActionPerformed
@@ -812,6 +935,7 @@ export default class CoC7SanCheckCard {
       check.#limitedLossToCreature = load.limitedLossToCreature
       check.#memoryRepressed = load.memoryRepressed
       check.#mythosGained = load.mythosGained
+      check.#mythosSource = load.mythosSource ?? false
       check.#permanentlyInsane = load.permanentlyInsane
       check.#preHardenedSanLoss = load.preHardenedSanLoss
       check.#rolledSanLoss = load.rolledSanLoss

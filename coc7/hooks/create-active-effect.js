@@ -27,7 +27,9 @@ export default function (document, options, userId) {
             const realTime = document.flags[FOLDER_ID]?.realTime
             let duration = null
             if (realTime === true) {
-              duration = document.duration?.rounds
+              /* // FoundryVTT V13 */
+              // Foundry 14 keeps a duration in rounds as its value and units, with no rounds field on the effect
+              duration = document.duration?.rounds ?? (document.duration?.units === 'rounds' ? document.duration.value : undefined)
             } else if (realTime === false) {
               duration = document.duration?.seconds
               if (!isNaN(duration)) {

@@ -19,6 +19,7 @@ import CoC7ModelsItemWeaponSystem from '../item/weapon-system.js'
 import CoC7PickTalentDialog from '../../apps/pick-talent-dialog.js'
 import CoC7PointSelectionDialog from '../../apps/point-selection-dialog.js'
 import CoC7RollNormalize from '../../apps/roll-normalize.js'
+import CoC7SanCheckCard from '../../apps/san-check-card.js'
 import CoC7SkillSelectionDialog from '../../apps/skill-selection-dialog.js'
 import CoC7SkillSpecializationSelectDialog from '../../apps/skill-specialization-select-dialog.js'
 import CoC7Utilities from '../../apps/utilities.js'
@@ -1857,14 +1858,15 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {string} sanReason
    * @param {integer} sanLoss
    * @param {object} options
-   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it, and insanity, what loseSanity found the loss brings
+   * @param {boolean} options.card the Sanity check card calls, and runs the INT roll and the bout itself
    * @returns {integer}
    */
-  async loseSan (sanReason, sanLoss, { report = null } = {}) {
+  async loseSan (sanReason, sanLoss, { report = null, card = false } = {}) {
     const sanityLossEvent = this.getReasonSanLoss(sanReason)
     if (!sanityLossEvent.immunity) {
       const outcome = report ?? {}
-      await this.setSan(parseInt(this.system.attribs.san.value ?? 0, 10) - parseInt(sanLoss, 10), { taken: true, report: outcome })
+      outcome.insanity = await this.loseSanity(sanLoss, { report: outcome, card })
       // The reason keeps the loss the actor took, not the loss before a talent reduced it
       if (outcome.taken > 0) {
         await this.setReasonSanLoss(sanReason, outcome.taken)
@@ -2303,9 +2305,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {object} options
    * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; not a cost or an edit of the value
    * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
+   * @param {boolean} options.daily the decrease is a loss counted in the day's loss, as loseSanity's; an edit of the value is a correction and is not (diary decision 2026-12-10: one Sanity loss function)
    * @returns {integer}
    */
-  async setSan (value, { taken = false, report = null } = {}) {
+  async setSan (value, { taken = false, report = null, daily = false } = {}) {
     if (report !== null) {
       report.budget = []
     }
@@ -2357,19 +2360,60 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           }
         }
       }
-      changes['system.attribs.san.dailyLoss'] = (this.system.attribs.san.dailyLoss ?? 0) - difference
-      if (difference <= -5) {
-        await this.conditionsSet([STATUS_EFFECTS.tempoInsane])
-      }
-      if (changes['system.attribs.san.dailyLoss'] >= (this.system.attribs.san.dailyLimit ?? 0)) {
-        await this.conditionsSet([STATUS_EFFECTS.indefInsane])
+      if (daily) {
+        changes['system.attribs.san.dailyLoss'] = (this.system.attribs.san.dailyLoss ?? 0) - difference
       }
     }
     if (report !== null) {
       report.taken = Math.max(0, -difference)
     }
-    this.update(changes)
+    await this.update(changes)
     return changes['system.attribs.san.value']
+  }
+
+  /**
+   * Lose Sanity, as every loss the investigator takes and Sanity paid as a cost do, an edit of the value being a correction that calls setSan alone: the day's limit is first raised to a fifth of the Sanity the day's losses start from where nothing is lost today yet, the loss is applied through setSan, and the insanity the Keeper Rulebook gives for the loss taken, after any talent, is worked out, pp. 155-158: Sanity at 0 is permanent insanity; the day's loss reaching its limit is indefinite insanity, the Insanity status set and a bout due; an investigator already insane goes into a bout; a loss of 5 or more asks the INT roll. A caller other than the Sanity check card has a card posted for the INT roll or the bout (diary decision 2026-12-10: one Sanity loss function) (diary decision 2026-12-10: the daily limit set at the first loss)
+   * @param {integer} amount
+   * @param {object} options
+   * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; false for a cost
+   * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
+   * @param {boolean} options.card the Sanity check card calls, and runs the INT roll and the bout itself
+   * @param {string|null} options.flavor the posted card's flavor
+   * @returns {object} { value, taken, permanent, indefinite, bout, intRoll } the Sanity left, the loss taken, and what it brings
+   */
+  async loseSanity (amount, { taken = true, report = null, card = false, flavor = null } = {}) {
+    const outcome = report ?? {}
+    const san = parseInt(this.system.attribs.san.value ?? 0, 10)
+    // Keeper Rulebook p. 156, one-fifth or more: the limit is a fifth rounded up, so a loss below a fifth never reaches it (diary decision 2026-12-10: the daily limit a fifth rounded up)
+    if (parseInt(this.system.attribs.san.dailyLoss ?? 0, 10) === 0 && parseInt(this.system.attribs.san.dailyLimit ?? 0, 10) < Math.ceil(san / 5)) {
+      await this.update({ 'system.attribs.san.dailyLimit': Math.ceil(san / 5) })
+    }
+    const alreadyInsane = this.hasIndefInsane
+    const found = {
+      value: await this.setSan(san - parseInt(amount, 10), { taken, report: outcome, daily: true }),
+      taken: outcome.taken ?? 0,
+      permanent: false,
+      indefinite: false,
+      bout: false,
+      intRoll: false
+    }
+    if (found.taken > 0) {
+      if (found.value <= 0) {
+        found.permanent = true
+      } else if (parseInt(this.system.attribs.san.dailyLoss ?? 0, 10) >= parseInt(this.system.attribs.san.dailyLimit ?? 0, 10)) {
+        found.indefinite = true
+        found.bout = true
+        await this.conditionsSet([STATUS_EFFECTS.indefInsane])
+      } else if (found.taken >= 5) {
+        found.intRoll = true
+      } else if (alreadyInsane) {
+        found.bout = true
+      }
+    }
+    if (!card && (found.permanent || found.bout || found.intRoll)) {
+      await CoC7SanCheckCard.createAfterLoss(this, found, { alreadyInsane, flavor })
+    }
+    return found
   }
 
   /**
@@ -4089,7 +4133,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    */
   async resetDailySanity () {
     await this.update({
-      'system.attribs.san.dailyLimit': Math.floor(this.system.attribs.san.value / 5),
+      // Keeper Rulebook p. 156, one-fifth or more (diary decision 2026-12-10: the daily limit a fifth rounded up)
+      'system.attribs.san.dailyLimit': Math.ceil(this.system.attribs.san.value / 5),
       'system.attribs.san.dailyLoss': 0
     })
   }

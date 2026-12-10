@@ -9,6 +9,7 @@ import CoC7ConCheck from '../apps/con-check.js'
 import CoC7HangingOn from './hanging-on.js'
 import CoC7InvestigatorWizard from './investigator-wizard.js'
 import CoC7PulpLuckSpends from './pulp-luck-spends.js'
+import CoC7SanCheckCard from './san-check-card.js'
 import CoC7Utilities from './utilities.js'
 
 export default class CoC7SystemSocket {
@@ -83,6 +84,14 @@ export default class CoC7SystemSocket {
                     await CoC7PulpLuckSpends.once(request, () => CoC7HangingOn.makeLuckSpend(message, request))
                     break
                 }
+              }
+            }
+            break
+          case 'sanCheckBoutDuration':
+            if (typeof data.messageId === 'string' && typeof data.roll === 'object' && data.roll !== null) {
+              const message = game.messages.get(data.messageId)
+              if (message) {
+                await CoC7SanCheckCard.keeperEntersBout(message, data.roll)
               }
             }
             break

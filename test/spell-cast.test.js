@@ -33,34 +33,42 @@ test('a cast with MP enough spends the rolled MP and SAN and asks nothing', asyn
   const actor = investigator({ mp: 10, san: 50 })
   const messages = await castShrivelling(t, actor)
   assert.equal(TestDialog.shown.length, 0)
-  // 10 MP less 7 rolled; 50 SAN less 2 rolled
+  // 10 MP less 7 rolled; 2 SAN rolled
   assert.deepEqual(changes(actor), {
     update: [{ 'system.attribs.mp.value': 3 }],
-    setSan: [48],
+    loseSanity: [[2, false]],
     dealDamage: []
   })
   assert.equal(messages.length, 1)
 })
 
-test('a cast short of MP offers HP, and proceeding takes the rest as HP ignoring armour', async (t) => {
-  setRolls({ '1D6+4': 7, '1D4': 2 }, 'proceed')
+/**
+ * Cast Shrivelling with 5 MP against a cost rolled 7, answering the offer of HP as given; the offer is made once
+ * @param {object} t the test context
+ * @param {string} answer the dialog's button, proceed or cancel
+ * @returns {Promise<object>} { actor, messages }
+ */
+async function castShortOfMp (t, answer) {
+  setRolls({ '1D6+4': 7, '1D4': 2 }, answer)
   const actor = investigator({ mp: 5, san: 50 })
   const messages = await castShrivelling(t, actor)
   assert.equal(TestDialog.shown.length, 1)
+  return { actor, messages }
+}
+
+test('a cast short of MP offers HP, and proceeding takes the rest as HP ignoring armour', async (t) => {
+  const { actor, messages } = await castShortOfMp(t, 'proceed')
   // 7 rolled against 5 MP: all 5 MP spent, the 2 short taken as HP
   assert.deepEqual(changes(actor), {
     update: [{ 'system.attribs.mp.value': 0 }],
-    setSan: [48],
+    loseSanity: [[2, false]],
     dealDamage: [[2, { ignoreArmor: true }]]
   })
   assert.equal(messages.length, 1)
 })
 
 test('a cast short of MP whose HP offer is cancelled spends nothing and posts no card', async (t) => {
-  setRolls({ '1D6+4': 7, '1D4': 2 }, 'cancel')
-  const actor = investigator({ mp: 5, san: 50 })
-  const messages = await castShrivelling(t, actor)
-  assert.equal(TestDialog.shown.length, 1)
-  assert.deepEqual(changes(actor), { update: [], setSan: [], dealDamage: [] })
+  const { actor, messages } = await castShortOfMp(t, 'cancel')
+  assert.deepEqual(changes(actor), { update: [], loseSanity: [], dealDamage: [] })
   assert.equal(messages.length, 0)
 })

@@ -133,14 +133,16 @@ again that round, even with nothing left, and only what remains goes to the
 dialog. A loss in another round or combat finds the record stale and offers the
 talent afresh, so nothing is written when the round changes. Outside combat each
 loss is offered the talent alone, as without the option. A loss is the
-investigator's when its caller passes `taken: true` to `dealDamage` or `setSan`,
-as the damage and ranged cards, a rolled value applied to hit points or Sanity,
-Burn, a chase obstacle and `loseSan` do; a cost paid and an edit of the value on
-the sheet or the token bar pass none, and keep the dialog as it was, leaving the
-budget alone. A loss before the talent was invoked is never reduced. A Sanity
-loss is counted as the actor took it, after any talent reduced it: the Sanity
-check card asks the INT roll for temporary insanity on it, and `loseSan` records
-it against the loss's reason.
+investigator's when its caller passes `taken: true` to `dealDamage`, as the
+damage and ranged cards, a rolled value applied to hit points, Burn and a chase
+obstacle do, and every Sanity loss through `loseSanity` is, the Sanity check
+card's, a tome's and a rolled value applied to Sanity; a cost paid, a Sanity
+cost passing `taken: false` to `loseSanity`, and an edit of the value on the
+sheet or the token bar, which calls `setSan` alone, keep the dialog as it was,
+leaving the budget alone. A loss before the talent was invoked is never reduced.
+A Sanity loss is counted as the actor took it, after any talent reduced it: the
+Sanity check card asks the INT roll for temporary insanity on it, and `loseSan`
+records it against the loss's reason.
 
 <!--
 (diary decision 2026-12-09: Tough Guy's budget once per combat round)
@@ -275,6 +277,58 @@ Hanging On)
 <!--
 (diary decision 2026-12-09: the CON card's conditions follow its shown result)
 (diary decision 2026-12-09: the death roll's success sets back what Dead cleared)
+-->
+
+Sanity follows the Keeper Rulebook, pp. 154-158. Every Sanity loss goes through
+the actor's `loseSanity`: the Sanity check card's, a tome's, a rolled value
+applied to Sanity, and Sanity paid as a cost, a spell's included; an edit on the
+sheet or the token bar is a correction and calls `setSan` alone, which sets no
+status and counts nothing in the day's loss. The daily limit is a fifth of
+Sanity rounded up, so a loss below a fifth, as p. 156's "one-fifth (or more)"
+has it, never reaches it. Before a loss, where nothing has been lost today and
+the daily limit is below a fifth of current Sanity, the limit becomes that
+fifth, so an investigator never rested is not made indefinitely insane by a
+first loss; the fifth is otherwise the one a rest stores, of the Sanity at the
+day's start. After the loss, on what the actor took after any talent: Sanity at
+0 is permanent insanity; the day's loss reaching the limit sets Insanity
+(`indefInsane`) and brings a bout; a loss of 5 or more asks the INT roll; and an
+investigator already insane goes into a bout on any loss. The Sanity check card
+runs these steps itself; any other loss that brings one posts a card already
+past its loss for the investigator's player. An INT success sets Insanity, which
+stands for temporary insanity too and which the Keeper removes by hand, and its
+1D10 hours are the player's to roll on the card. The Bout of Madness status
+(`tempoInsane`) is set only when a bout begins: the Keeper chooses real time or
+a summary, the player rolls its 1D10 rounds or hours on the card, and an actor
+no player owns rolls both at once; a summary bout sets no status. The player's
+roll of the bout's length is sent to the Keeper's client, which rolls the bout
+table, a world document a player may not see, enters the bout and saves the card
+with the roll; with no Keeper connected nothing is rolled and the player is told
+a Keeper is missing. In a started combat, at each of the investigator's turn
+starts, on the active Keeper's client, the rounds left, read from the Bout
+effect's own duration, are whispered to its owners and the Keeper, once a combat
+round, so a turn started again in the same round says nothing a second time, and
+at 0, or when the combat ends, the Bout of Madness is removed and its end
+whispered; outside combat the Keeper ends the bout with the card's button.
+Insanity from a Mythos tome offers the Cthulhu Mythos award, as a creature's
+does (p. 164), with no cap on the tome's losses. Mythos Hardened stays the
+Keeper's tick, not set by the system when Cthulhu Mythos rises above Sanity,
+because the change is permanent and the Keeper approves it.
+
+<!--
+(diary decision 2026-12-10: one Sanity loss function)
+(diary decision 2026-12-10: the daily limit set at the first loss)
+(diary decision 2026-12-10: the daily fifth taken from the Sanity at the last
+rest)
+(diary decision 2026-12-10: one Insanity status for temporary and indefinite
+insanity)
+(diary decision 2026-12-10: the player rolls the bout's length and the hours of
+temporary insanity)
+(diary decision 2026-12-10: the bout counted down in combat)
+(diary decision 2026-12-10: the bout's rounds told once a combat round)
+(diary decision 2026-12-10: the bout table rolled on the Keeper's client)
+(diary decision 2026-12-10: the daily limit a fifth rounded up)
+(diary decision 2026-12-10: the Mythos award for a tome's insanity)
+(diary decision 2026-12-10: Mythos Hardened left the Keeper's tick)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the

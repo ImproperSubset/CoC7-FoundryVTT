@@ -71,7 +71,8 @@ export default class CoC7ActorCosts {
       await actor.update(adjustments)
     }
     if (typeof spent.san !== 'undefined') {
-      await actor.setSan(Number(actor.system.attribs.san.value) - spent.san)
+      // A Sanity cost, a spell's included, is a loss from one source, Keeper Rulebook p. 155, with no per combat round talent budget (diary decision 2026-12-10: one Sanity loss function)
+      await actor.loseSanity(spent.san, { taken: false, flavor: name })
     }
     if (typeof spent.hp !== 'undefined') {
       await actor.dealDamage(spent.hp, { ignoreArmor: true })

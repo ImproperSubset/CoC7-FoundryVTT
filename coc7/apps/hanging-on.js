@@ -161,13 +161,7 @@ export default class CoC7HangingOn {
    * @param {Document} combat
    */
   static async endCombat (combat) {
-    const actors = new Set()
-    for (const combatant of combat.combatants ?? []) {
-      if (combatant.actor) {
-        actors.add(combatant.actor)
-      }
-    }
-    for (const actor of actors) {
+    for (const actor of CoC7Utilities.combatantActors(combat)) {
       const due = actor.effects.filter(e => e.statuses?.has(CoC7HangingOn.STATUS)).map(e => game.messages.get(e.getFlag(FOLDER_ID, 'hangingOn')?.messageId ?? '')).filter(message => message)
       await CoC7HangingOn.release(actor)
       for (const message of due) {

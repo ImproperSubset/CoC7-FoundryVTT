@@ -377,6 +377,8 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
       skipSanRoll: true,
       sanMax: value,
       sanMin: value,
+      // Keeper Rulebook p. 164: insanity from a Mythos tome is Mythos-related and offers the Cthulhu Mythos award, the tome being no named source whose losses are capped (diary decision 2026-12-10: the Mythos award for a tome's insanity)
+      mythosSource: this.type.mythos === true,
       flavor: game.i18n.format('CoC7.ReadingMythosTome', {
         book: this.parent.name
       })

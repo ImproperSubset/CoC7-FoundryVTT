@@ -2,83 +2,14 @@ import { documents, settings } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
-import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
-import CoC7ModelsItemTalentSystem from '../coc7/models/item/talent-system.js'
 import CoC7PickTalentDialog from '../coc7/apps/pick-talent-dialog.js'
+import { investigator, talent } from './investigators.js'
 
 // Pulp Cthulhu, p. 24, the talents table, Tough Guy: "may spend 10 Luck points to shrug off up to 5 hit points worth of damage taken in one combat round"; offered on each loss until invoked, never reaching back to a loss before it (diary decision 2026-12-09: Tough Guy's budget once per combat round)
 settings.pulpRuleIgnoreMajorWounds = false
 settings.pulpRuleLuckHalfSanityLoss = false
 settings.displayActorOnCard = false
 globalThis.ui = { notifications: { warn: () => {} } }
-
-/**
- * A talent with one Luck-for-loss adjustment
- * @param {object} options
- * @param {string} options.id
- * @param {string} options.name
- * @param {string} options.type takingDamage or takingSanityLoss
- * @param {object} options.config the adjustment's config
- * @returns {object}
- */
-function talent ({ id = 'toughGuy', name = 'Tough Guy', type = 'takingDamage', config = { type: 'fixed', luckValue: '10', reductionValue: '5', perRound: true } } = {}) {
-  return {
-    id,
-    name,
-    type: 'talent',
-    link: name,
-    system: Object.assign(Object.create(CoC7ModelsItemTalentSystem.prototype), { adjustments: [{ type, config }] })
-  }
-}
-
-/**
- * An investigator with 15 hit points, 60 Sanity and 50 Luck, holding the given talents
- * @param {Array} talents
- * @returns {CoC7ModelsActorDocumentClass}
- */
-function investigator (talents = [talent()]) {
-  const actor = new CoC7ModelsActorDocumentClass()
-  const items = Object.assign([...talents], { get: id => talents.find(doc => doc.id === id) })
-  const data = {
-    system: {
-      attribs: {
-        hp: { value: 15, max: 15 },
-        armor: { value: '0' },
-        lck: { value: 50 },
-        san: { value: 60, max: 99, dailyLoss: 0, dailyLimit: 12 }
-      },
-      schema: { getField: () => ({ getField: () => ({}) }) }
-    },
-    flags: {}
-  }
-  Object.defineProperties(actor, {
-    uuid: { value: 'Actor.investigator' },
-    system: { value: data.system },
-    flags: { value: data.flags },
-    items: { value: items },
-    updates: { value: [] },
-    update: {
-      value: async function (changes) {
-        this.updates.push(changes)
-        for (const key in changes) {
-          foundry.utils.setProperty(data, key, changes[key])
-        }
-        return this
-      }
-    },
-    getFlag: { value: (scope, key) => key.split('.').reduce((c, k) => c?.[k], data.flags[scope]) },
-    conditionsSet: { value: async () => {} },
-    hasConditionStatus: { value: () => false },
-    reasons: { value: [] },
-    getReasonSanLoss: { value: () => ({ immunity: false }) },
-    setReasonSanLoss: {
-      value: async function (reason, loss) {
-        this.reasons.push([reason, loss])
-      }
-    }
-  })
-  return actor
-}
 
 /**
  * A started combat in the given round holding the actor
@@ -253,6 +184,22 @@ test('Sanity loss in combat takes a per combat round talent\'s budget the same w
   assert.deepEqual(report.budget, [{ name: 'Steady', loss: 2 }])
   assert.equal(actor.system.attribs.san.dailyLoss, 2)
   assert.equal(calls.length, 1)
+})
+
+// Keeper Rulebook, printed p. 155, "Temporary Insanity": 5 or more Sanity points lost in one go calls for an INT roll; the loss counted is the one taken after a talent reduced it (diary decision 2026-12-09: a Sanity loss counted as taken)
+test('a Sanity loss of 6 that a talent\'s round budget cuts to 4 asks no INT roll, and one of 6 with no budget left asks it', async (t) => {
+  const steady = talent({ id: 'steady', name: 'Steady', type: 'takingSanityLoss' })
+  const actor = investigator([steady])
+  inCombats([combat('combat1', 1, actor)])
+  dialog(t, [config => ({ spentLuck: 10, reductionValue: Math.min(2, config.lossMax), talents: [{ id: 'steady', luck: 10, loss: 2, used: Math.min(2, config.lossMax) }] })])
+  const cut = {}
+  await actor.loseSan('Ghoul', 6, { report: cut, card: true })
+  assert.equal(cut.taken, 4)
+  assert.equal(cut.insanity.intRoll, false)
+  const whole = {}
+  await actor.loseSan('Ghoul', 6, { report: whole, card: true })
+  assert.equal(whole.taken, 6)
+  assert.equal(whole.insanity.intRoll, true)
 })
 
 test('the loss a reason keeps is the loss the actor took, once the round\'s budget reduced it', async (t) => {

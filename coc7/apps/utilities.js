@@ -9,6 +9,21 @@ import deprecated from '../deprecated.js'
 
 export default class CoC7Utilities {
   /**
+   * The actors of a combat's combatants, each once
+   * @param {Document} combat
+   * @returns {Set<Document>}
+   */
+  static combatantActors (combat) {
+    const actors = new Set()
+    for (const combatant of combat.combatants ?? []) {
+      if (combatant.actor) {
+        actors.add(combatant.actor)
+      }
+    }
+    return actors
+  }
+
+  /**
    * Get Characteristic Names
    * @param {string} characteristic
    * @returns {object}
@@ -252,7 +267,8 @@ export default class CoC7Utilities {
         const isCriticalWounds = !game.settings.get(FOLDER_ID, 'pulpRuleIgnoreMajorWounds') && actor.hasConditionStatus(STATUS_EFFECTS.criticalWounds)
         const dailySanityLoss = actor.system.attribs.san.dailyLoss
         const currentSanityLimit = actor.system.attribs.san.dailyLimit
-        const dailySanityLimit = Math.floor(actor.system.attribs.san.value / 5)
+        // Keeper Rulebook p. 156, one-fifth or more (diary decision 2026-12-10: the daily limit a fifth rounded up)
+        const dailySanityLimit = Math.ceil(actor.system.attribs.san.value / 5)
         const hpValue = actor.system.attribs.hp.value
         const hpMax = actor.system.attribs.hp.max
         const mpValue = actor.system.attribs.mp.value
