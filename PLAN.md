@@ -123,6 +123,17 @@
     - Rejected: the other readings, for the change they would make with no
       ruling behind it.
 
+- **Players roll their own investigator's dice**: find each die that decides
+  something about a player's investigator but that the system rolls itself, or
+  that Dice So Nice does not show, and make it a button on the card for the
+  investigator's player, which the Keeper can also press, with the dice shown.
+  The candidates are Burn's Luck roll on an investigator, the development
+  phase's 1D10 skill gains and 2D6 Sanity, and a tome's 1D4. Each one's result
+  and where it shows stay as they are. Dice for the Keeper's NPCs stay
+  automatic. Checked by: a live test for each changed roll, clicked by the test
+  player, that the roll is made and its message carries the dice Dice So Nice
+  shows.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the

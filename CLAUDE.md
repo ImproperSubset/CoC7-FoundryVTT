@@ -355,6 +355,18 @@ Versions, releases and taking a new upstream release are in
 (diary decision 2026-12-06: no click the game does not need)
 -->
 
+- Players want to press the button and see the dice roll that decides their own
+  investigator's fate: where a die decides something about a player's
+  investigator, such as their Luck against Burn, the length of their bout of
+  madness or of their temporary insanity, the player rolls it with one button on
+  the card, which the Keeper can also press, and Dice So Nice shows it. The
+  system rolls the Keeper's dice itself, such as those of an NPC, and asks for
+  no other click the game does not need.
+
+<!--
+(diary decision 2026-12-10: players roll their own investigator's dice)
+-->
+
 - The fork guards against a player's mistakes, not against a player who sets out
   to cheat: what a player can bring about only on purpose, such as by editing a
   chat card's data from the browser console, needs no defence.
