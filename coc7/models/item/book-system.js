@@ -150,7 +150,8 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
     if (check) {
       check.flavor = game.i18n.format('CoC7.ReferenceTomeFlavor', {
         book: this.parent.name,
-        hours: roll.total,
+        // The hours shown as their roll, which opens to its dice (diary decision 2026-12-10: dice behind every result as core's inline result)
+        hours: CoC7Utilities.rollAnchor(roll, roll.total),
         flavor: check.flavor
       })
       check.message = { rolls: [roll] }
@@ -222,13 +223,17 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
     }
     if (other.type) {
       for (const skill of other.gains) {
+        let roll
         if (skill.value !== 'development') {
-          skill.value = (await new Roll(skill.value, this.parent.actor.parsedValues()).roll()).total
+          roll = await new Roll(skill.value, this.parent.actor.parsedValues()).roll()
+          skill.value = roll.total
         }
         if (skill.value) {
           developments.push({
             name: skill.name,
-            gain: skill.value
+            gain: skill.value,
+            // The gain's roll, so the table shows it opening to its dice and Dice So Nice shows it (diary decision 2026-12-10: a tome's rolled gains carried on its message)
+            roll
           })
         }
       }
@@ -404,7 +409,7 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
       } else {
         templateData.developments.push({
           name: development.name,
-          gain: '+' + development.gain + ' ' + game.i18n.localize('CoC7.Points')
+          gain: '+' + CoC7Utilities.rollAnchor(development.roll, development.gain) + ' ' + game.i18n.localize('CoC7.Points')
         })
       }
     }
@@ -413,7 +418,8 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
       user: game.user.id,
       speaker: ChatMessage.getSpeaker({ actor: this.parent.actor }),
       flavor: game.i18n.format('CoC7.GainsForReading', { book: this.parent.name }),
-      content: html
+      content: html,
+      rolls: developments.filter(development => development.roll && !development.roll.isDeterministic).map(development => development.roll)
     }
     return await ChatMessage.create(chatData)
   }

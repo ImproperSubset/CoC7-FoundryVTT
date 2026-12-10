@@ -1342,7 +1342,7 @@ export default class CoC7ChatCombatRanged {
           }
         }
       },
-      rolls: (this.message?.rolls ?? []).concat(this.#shots.reduce((c, s) => c.concat(s.dicePool.newRolls), [])),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.newRolls(this.#costsSpent), this.#shots.reduce((c, s) => c.concat(s.dicePool.newRolls), [])),
       content: await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/range-initiator.hbs', data)
     }
     if (typeof this.message?.whisper === 'undefined') {

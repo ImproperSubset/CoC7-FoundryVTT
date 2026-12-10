@@ -84,7 +84,10 @@ const results = await runScenarios([
     await t.sanStep('Test Player 1', card.id, 'roll-bout-duration', [[10, 4]])
     await t.waitFor(() => game.actors.get(harvey.id).system.conditions.tempoInsane.duration === 4)
     const bout = game.actors.get(harvey.id).system.conditions.tempoInsane
-    return { applied, atLoss, hoursDue, remembered, boutDue, boutDueStatuses, rolled: await t.sanShown(card.id), bout: { realTime: bout.realTime, duration: bout.duration }, sanity: t.sanity(harvey) }
+    const rolled = await t.sanShown(card.id)
+    // The hours, a number that opens to its dice in the player's page; the bout's rounds show as one only once the bout is over (diary decision 2026-12-10: dice behind every result as core's inline result)
+    const hours = await t.anchorDice('Test Player 1', card.id, 0)
+    return { applied, atLoss, hoursDue, remembered, boutDue, boutDueStatuses, rolled, hours, bout: { realTime: bout.realTime, duration: bout.duration }, sanity: t.sanity(harvey) }
   }],
   // p. 155-156: if the INT roll is failed, the investigator has repressed the memory and does not become insane; a ghoul's loss of 6 of 45, and an INT roll of 83
   [SCENARIOS.intFailure, async t => {
@@ -113,10 +116,12 @@ const results = await runScenarios([
     await t.bout(first.id, 'RealTime', 3)
     await t.endBout(first.id, harvey)
     const afterBout = t.sanity(harvey)
+    // The bout over, its card shows the hours and the rounds each as a number that opens to its dice (diary decision 2026-12-10: dice behind every result as core's inline result)
+    const anchors = [await t.anchorDice('Test Player 1', first.id, 0), await t.anchorDice('Test Player 1', first.id, 1)]
     const second = await t.sanCard(revenant, harvey)
     await t.sanStep('Test Player 1', second.id, 'rollSanCheck', [[10, 3], [10, 10]])
     await t.applySan(second.id, harvey)
-    return { afterBout, second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
+    return { afterBout, anchors, second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
   }],
   // p. 156: a fifth of current Sanity lost in one game day is indefinite insanity; an investigator never rested has lost nothing today, and 3 of 45 is under its fifth, 9: a ghast's 3 on a successful roll (diary decision 2026-12-10: the daily limit set at the first loss)
   [SCENARIOS.neverRested, async t => {
@@ -413,6 +418,8 @@ test(SCENARIOS.intSuccess, () => {
   // Insanity from the INT roll, the Bout of Madness from the bout
   assert.deepEqual(v.sanity.statuses, ['indefInsane', 'tempoInsane'])
   assert.equal(v.sanity.san, 39)
+  // The hours' 7 opens to its die (diary decision 2026-12-10: dice behind every result as core's inline result)
+  assert.deepEqual(v.hours, { shown: '7', formula: ['1d10'], faces: ['7'] })
 })
 
 test(SCENARIOS.intFailure, () => {
@@ -440,6 +447,8 @@ test(SCENARIOS.temporaryUnderlying, () => {
   const v = scenarioValue(results[SCENARIOS.temporaryUnderlying])
   // The bout over, the temporary insanity stays
   assert.deepEqual(v.afterBout.statuses, ['indefInsane'])
+  // The hours' 7, then the bout's 3 rounds, each opening to its die (diary decision 2026-12-10: dice behind every result as core's inline result)
+  assert.deepEqual(v.anchors, [{ shown: '7', formula: ['1d10'], faces: ['7'] }, { shown: '3', formula: ['1d10'], faces: ['3'] }])
   assertBoutOnLossOfOne(v.second)
   // 45 - 6 - 1
   assert.equal(v.sanity.san, 38)

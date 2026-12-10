@@ -290,3 +290,30 @@ copies = [
   { file = "coc7/apps/con-check.js", text = "sha256:6d74b219147da253247afb7aef0fbcec8484801d6a55f3a52a91d58de28ab4e8" },
   { file = "coc7/apps/san-check-card.js", text = "sha256:88bba95be2fc27bbe5c223c8c9cb7d67606ad6aed36dd3392ff87665a164f6ad" },
 ]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own updateMessage, copied across upstream's cards, made identical by the fork's await of the save before the callback in check.js; sharing it would change five upstream files and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/apps/chat-chase-obstacle.js", text = "sha256:fc9a9c32ef5f70dbda5bf0fb924cfb16d7c5baf26ae24a8d1fa2554447b49a46" },
+  { file = "coc7/apps/chat-combat-ranged.js", text = "sha256:feeecacb9559b942f02689ba6e3f09b70039187f656618f8d4300cc990562fee" },
+  { file = "coc7/apps/check.js", text = "sha256:183e2bddda51fc65fe8ec3078bb0f0a8e446e225dbe2233f8086cb9a7d740d87" },
+  { file = "coc7/apps/con-check.js", text = "sha256:3411ffc9d439bd3a2bd12249b27592e621671d94bc3d3b593b2ae43254ad3877" },
+  { file = "coc7/apps/san-check-card.js", text = "sha256:451286f1dc5853e8e749e95f1fa78bf6b0b5dd26a69873073a3ffd3fba21b856" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own message-row block of developmentPhase and developSkill, each with the fork's anchors for its rolled numbers made in place; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/models/actor/document-class.js", text = "sha256:3277bf9def3ddb24421b65dc09eeac8404f240ed0accf6606a043da593755c22" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:21cd1154a7f8573bbe70f60f2fbfcc026c0b28ec8859f17b4994c2b804508424" },
+]
+
+[[set]]
+verdict = "kept"
+reason = "upstream's own block saving a development's actor and item updates, in developmentPhase and developSkill, newly matched by the fork's lines around it; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+copies = [
+  { file = "coc7/models/actor/document-class.js", text = "sha256:205f088481ad44d349c0b91405ea2bf90d8b69fb0ecdfa350e977e0ee9afa1a1" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:7496c68a969f2998575924fe3a2c37357c8d310d633877258c97f7ce85f525af" },
+]

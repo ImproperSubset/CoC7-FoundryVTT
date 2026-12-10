@@ -414,7 +414,7 @@ export default class CoC7ChatDamage {
   async #inflictDamageText () {
     let value = 0
     if (await this.#isDamageOnlyNumbers()) {
-      const roll = (this.message?.rolls ?? [])[0]
+      const roll = this.#damageRoll
       if (typeof roll !== 'undefined') {
         value = parseInt(roll.total, 10)
       } else {
@@ -437,6 +437,14 @@ export default class CoC7ChatDamage {
   }
 
   /**
+   * The damage roll, the message's roll other than the armour's, which the card carries beside it (diary decision 2026-12-10: an armour roll carried on the card's message)
+   * @returns {Roll|undefined}
+   */
+  get #damageRoll () {
+    return (this.message?.rolls ?? []).find(r => r.options?.reason !== 'armor')
+  }
+
+  /**
    * Is armor formula
    * @returns {boolean}
    */
@@ -450,7 +458,7 @@ export default class CoC7ChatDamage {
    */
   async #isDamageOnlyNumbers () {
     if (this.#rollDamage) {
-      const roll = (this.message?.rolls ?? [])[0]
+      const roll = this.#damageRoll
       if (typeof roll !== 'undefined' || (await this.#damageFormula()).match(/^[+\-\d+]$/)) {
         return true
       }
@@ -517,7 +525,10 @@ export default class CoC7ChatDamage {
     if (typeof newValue !== 'undefined') {
       this.#targetArmor = newValue
     }
-    this.#targetArmor = (await new Roll(this.#targetArmor, target.parsedValues()).roll()).total
+    // Carried on the message so Dice So Nice shows it and the card shows its dice (diary decision 2026-12-10: an armour roll carried on the card's message)
+    const roll = await new Roll(this.#targetArmor, target.parsedValues(), { reason: 'armor' }).roll()
+    this.message.rolls.push(roll)
+    this.#targetArmor = roll.total
   }
 
   /**
@@ -570,8 +581,9 @@ export default class CoC7ChatDamage {
       resultText: this.#resultText,
       rollDamage: this.#rollDamage,
       roundBudgetLines: this.#roundBudgetLines,
-      rollHtml: await (this.message?.rolls ?? [])[0]?.render(),
+      rollHtml: await this.#damageRoll?.render(),
       targetArmor: this.#targetArmor,
+      targetArmorRoll: CoC7Utilities.armorAnchor(this.message?.rolls, this.#targetArmor),
       targetImg: (target ? (target.isToken ? target.token.texture.src : (target instanceof TokenDocument ? target.texture.src : target.img)) : ''),
       targetName: (target ? (target.isToken ? target.token.name : target.name) : ''),
       targetUuid: CoC7Utilities.getActorUuid(target),

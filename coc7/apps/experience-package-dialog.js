@@ -226,6 +226,21 @@ export default class CoC7ExperiencePackageDialog extends foundry.applications.ap
   }
 
   /**
+   * Roll a formula and post it as the characteristic rolls are posted, its flavor naming what it rolls, so Dice So Nice shows it (diary decision 2026-12-10: the experience package's rolls posted)
+   * @param {string} formula
+   * @param {string} label translation key of what is rolled
+   * @returns {Promise<Roll>}
+   */
+  static async #rollToMessage (formula, label) {
+    const roll = await new Roll(formula).roll()
+    await roll.toMessage({
+      flavor: game.i18n.localize(label),
+      'flags.CoC7.plainRoll': true
+    })
+    return roll
+  }
+
+  /**
    * Submit the configuration form.
    * @param {SubmitEvent} event
    * @param {HTMLFormElement} form
@@ -236,13 +251,13 @@ export default class CoC7ExperiencePackageDialog extends foundry.applications.ap
     if (event.submitter.dataset.action === 'roll') {
       if (this.coc7Config.rolledCthulhu === false && this.coc7Config.rolledSan === false) {
         if (this.coc7Config.isCthulhuGain) {
-          this.coc7Config.rolledCthulhu = (await new Roll(this.coc7Config.cthulhuGain).evaluate()).total
+          this.coc7Config.rolledCthulhu = (await CoC7ExperiencePackageDialog.#rollToMessage(this.coc7Config.cthulhuGain, 'CoC7.MythosGain')).total
           if (this.coc7Config.isSanitySame) {
             this.coc7Config.rolledSan = this.coc7Config.rolledCthulhu
           }
         }
         if (this.coc7Config.isSanitySame && this.coc7Config.rolledSan === false) {
-          this.coc7Config.rolledSan = (await new Roll(this.coc7Config.sanityLoss).evaluate()).total
+          this.coc7Config.rolledSan = (await CoC7ExperiencePackageDialog.#rollToMessage(this.coc7Config.sanityLoss, 'CoC7.SANLoss')).total
         }
         this.render({ force: true })
         return

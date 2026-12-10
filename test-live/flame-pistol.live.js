@@ -57,6 +57,8 @@ const results = await runScenarios([
     await t.shoot({ page: 'Test Player 1', attacker: shooter, weapon: pistol, targets: [target], attackDice: [[10, 10], [10, 10], [10, 10], [10, 3], [10, 4], [10, 9], [10, 9]], holdDice: true })
     const explosion = await t.newMessage(m => m.flavor === 'Flame Pistol explodes')
     const luck = await t.newMessage(m => m.flags.CoC7?.load?.callbackContext === 'burn-2-' + shooter.uuid)
+    // The player's own investigator's Luck waits for the player's Roll (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+    await t.clickCard('Test Player 1', luck.id, 'button[data-action="rollCheckCard"]')
     const record = await t.burnResult(shooter, luck.id, 'failure', 'Test Player 1')
     await t.rolled('Test Player 1')
     return {

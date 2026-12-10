@@ -8,22 +8,26 @@ a script for it (diary decision 2026-12-06: the Burn property built into the
 system).
 
 - **A hit rolls the target's Luck.** Each hit by a Burn weapon, one for each
-  shot that hit, rolls the target's Luck at once, with no link to click, no roll
-  dialog and no card held for the Keeper to release, the roll carrying the
-  weapon as its callback and Burn's context, `burn-<amount>-<target uuid>`
-  (diary decision 2026-12-06: Burn's Luck rolled at once) (diary decision
-  2026-12-06: a ranged hit announced for each shot that hit) (diary decision
-  2026-12-06: the burn's amount carried in the check's context). The roll is
-  made on the client that dealt the hit where its user owns the target, and
-  otherwise on the Keeper's, so a player's shot at the Keeper's NPC has the
-  Keeper's client roll the NPC's Luck; with no Keeper connected there is no
-  roll. The card of a target a player owns is public whatever the roller's chat
-  mode, so the player sees their own investigator's roll though the Keeper's
-  client makes it; any other target's card takes the roller's chat mode (diary
-  decision 2026-12-06: an investigator's Burn Luck card public). The `burn`
-  prefix keeps a weapon script that matches a bare uuid, such as the world Flame
-  Pistols', from acting on Burn's result. A hit whose damage armour took whole
-  still rolls.
+  shot that hit, makes the target's Luck check, with no link to click and no
+  roll dialog, the check carrying the weapon as its callback and Burn's context,
+  `burn-<amount>-<target uuid>` (diary decision 2026-12-06: Burn's Luck rolled
+  at once) (diary decision 2026-12-06: a ranged hit announced for each shot that
+  hit) (diary decision 2026-12-06: the burn's amount carried in the check's
+  context). An NPC's Luck is rolled at once, with no card held for the Keeper to
+  release. An investigator a player owns has its card held for the player's Roll
+  button, which the Keeper can also press, whatever the world setting on held
+  rolls and whichever client makes the card, and Burn waits for that roll (diary
+  decision 2026-12-10: Burn's Luck on a player's investigator held for the
+  player's Roll). The check is made on the client that dealt the hit where its
+  user owns the target, and otherwise on the Keeper's, so a player's shot at the
+  Keeper's NPC has the Keeper's client roll the NPC's Luck; with no Keeper
+  connected there is no check. The card of a target a player owns is public
+  whatever the roller's chat mode, so the player sees their own investigator's
+  roll though the Keeper's client makes it; any other target's card takes the
+  roller's chat mode (diary decision 2026-12-06: an investigator's Burn Luck
+  card public). The `burn` prefix keeps a weapon script that matches a bare
+  uuid, such as the world Flame Pistols', from acting on Burn's result. A hit
+  whose damage armour took whole still rolls.
 - **The burn's amount.** The first burn is the least the weapon's normal range
   damage formula can roll, its damage bonus left out: 1 for 1D10, 4 for 1D6+3.
   It is worked out at the hit and carried in the roll's context; each later burn
@@ -93,9 +97,11 @@ the actor:
   effects).
 - **Flame Pistol: explodes on a fumble**: an Effect Macro "When called by
   external methods" script that, on `event: 'fumble'`, rolls 2D10 to chat, deals
-  it to the wielder, armour ignored, then rolls the wielder's Luck for Burn at
-  once through `game.CoC7.requestBurnLuck` at 2, the least 2D10 can roll (diary
-  decision 2026-12-06: a weapon's fumble through Effect Macro).
+  it to the wielder, armour ignored, then asks for the wielder's Luck for Burn
+  through `game.CoC7.requestBurnLuck` at 2, the least 2D10 can roll, held for
+  the player's Roll where a player owns the wielder (diary decision 2026-12-06:
+  a weapon's fumble through Effect Macro) (diary decision 2026-12-10: Burn's
+  Luck on a player's investigator held for the player's Roll).
 
 Its fire is the system's Burn; only the explosion needs Effect Macro. The Flame
 Pistols already in the operator's worlds keep their own on-hit script, which

@@ -105,6 +105,7 @@ export default class CoC7RollNormalize {
       displayName: options.displayName ?? false,
       flatDiceModifier: options.flatDiceModifier ?? 0,
       flatThresholdModifier: options.flatThresholdModifier ?? 0,
+      forceStandby: options.forceStandby ?? false,
       hasPlayerOwner: options.actor?.hasPlayerOwner ?? false,
       isAltKey: options.event?.altKey === true,
       /* // FoundryVTT V13 */
@@ -374,7 +375,8 @@ export default class CoC7RollNormalize {
           check.actor = config.actorUuid
           check.flatDiceModifier = config.flatDiceModifier
           check.flatThresholdModifier = config.flatThresholdModifier
-          check.standby = !config.preventStandby && game.settings.get(FOLDER_ID, 'stanbyGMRolls') && game.user.isGM && config.hasPlayerOwner
+          // forceStandby holds the card whatever the setting and whoever makes it, for a roll the player throws (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+          check.standby = config.forceStandby === true || (!config.preventStandby && game.settings.get(FOLDER_ID, 'stanbyGMRolls') && game.user.isGM && config.hasPlayerOwner)
           check.preventSkillCosts = config.preventSkillCosts
           if (check.standby && config.standbyRightIcon !== '') {
             check.standbyRightIcon = config.standbyRightIcon

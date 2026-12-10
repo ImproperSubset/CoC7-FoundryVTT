@@ -169,7 +169,10 @@ export default class CoC7ChatChaseObstacle {
       if (typeof newValue !== 'undefined') {
         this.#targetArmor = newValue
       }
-      this.#targetArmor = (await new Roll(this.#targetArmor, (participant.actor?.isToken ? participant.actor.token.actor : participant.actor)?.parsedValues() ?? {}).roll()).total
+      // Carried on the message so Dice So Nice shows it and the card shows its dice (diary decision 2026-12-10: an armour roll carried on the card's message)
+      const roll = await new Roll(this.#targetArmor, (participant.actor?.isToken ? participant.actor.token.actor : participant.actor)?.parsedValues() ?? {}, { reason: 'armor' }).roll()
+      this.message.rolls.push(roll)
+      this.#targetArmor = roll.total
     }
   }
 
@@ -763,6 +766,7 @@ export default class CoC7ChatChaseObstacle {
         name: game.i18n.localize('CoC7.ActionCost') + ' :' + this.#totalActionCost
       }],
       targetArmor: this.#targetArmor,
+      targetArmorRoll: CoC7Utilities.armorAnchor(this.message?.rolls, this.#targetArmor),
       totalActionCost: this.#totalActionCost,
       totalCautiousApproach: this.#totalCautiousApproach,
       totalObstacleDamage: this.#totalObstacleDamage,
@@ -1011,7 +1015,7 @@ export default class CoC7ChatChaseObstacle {
           }
         }
       },
-      rolls: (this.message?.rolls ?? []).concat(this.#dicePool.newRolls),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.newRolls(this.#costsSpent), this.#dicePool.newRolls),
       content: await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/chase-obstacle.hbs', data)
     }
     /* // FoundryVTT V13 */

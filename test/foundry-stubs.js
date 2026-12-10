@@ -151,6 +151,11 @@ globalThis.foundry = strict('foundry', {
         async _preparePartContext (partId, context) {
           return context
         }
+
+        /**
+         * Foundry's own does nothing an application's listeners need
+         */
+        async _onRender () {}
       },
       DialogV2: class {},
       DocumentSheetV2: class {},
@@ -196,6 +201,8 @@ globalThis.foundry = strict('foundry', {
   utils: strict('foundry.utils', {
     deepClone: value => structuredClone(value),
     duplicate: value => structuredClone(value),
+    // Foundry's escapes these five characters, as common/utils/helpers.mjs does
+    escapeHTML: value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' })[c]),
     // Foundry's merges nested objects too, no test passes any
     mergeObject: (original, other) => Object.assign(original, other),
     // Foundry's makes each object on the dotted path that is missing

@@ -59,6 +59,8 @@ const results = await runNoKeeperScenarios([
       await t.dice('Test Player 1', [[10, 8], [10, 2]])
       const returned = await t.inPage('Test Player 1', async ({ shooterId, pistolUuid }) => game.CoC7.requestBurnLuck({ actor: game.actors.get(shooterId), weapon: await fromUuid(pistolUuid), amount: 2 }), { shooterId, pistolUuid })
       const card = await t.waitFor(() => game.messages.find(m => m.flags.CoC7?.load?.callbackContext === 'burn-2-' + shooterUuid))
+      // The player's own investigator's Luck waits for the player's Roll (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+      await t.clickCard('Test Player 1', card.id, 'button[data-action="rollCheckCard"]')
       // The callback has run once it has asked for the Keeper and found none
       await t.inPage('Test Player 1', () => globalThis.liveTest.waitFor(() => globalThis.liveTest.notes.some(n => n.message === 'CoC7.ErrorMissingKeeperUser')))
       await t.rolled('Test Player 1')

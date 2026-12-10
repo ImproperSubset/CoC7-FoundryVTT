@@ -822,10 +822,7 @@ export default class CoC7ChatOpposedMessage {
           }
         }
       },
-      rolls: (this.message?.rolls ?? []).concat(Object.keys(this.#actorRolls).reduce((c, k) => {
-        c.concat(this.#actorRolls[k].dicePool.newRolls)
-        return c
-      }, [])),
+      rolls: (this.message?.rolls ?? []).concat(CoC7ActorCosts.actorsNewRolls(this.#actorRolls)),
       speaker: { alias: game.i18n.localize('CoC7.OpposedRollCard') },
       content: await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/opposed-roll.hbs', data)
     }

@@ -67,7 +67,7 @@
                 <div class="tag">{{localize 'CoC7.IndefinitelyInsane'}}</div>
               {{/if}}
               {{#if temporaryInsaneHours}}
-                <div class="tag">{{temporaryInsaneHours}}</div>
+                <div class="tag">{{{temporaryInsaneHours}}}</div>
               {{/if}}
               {{#if insaneHoursDue}}
                 <div class="owner-and-keeper-block coc7-card-buttons flexrow" data-actor-uuid="{{actorUuid}}">
@@ -95,7 +95,7 @@
                 {{/if}}
 
                 {{#if boutOfMadnessOver}}
-                  <div class="tag">{{localize 'CoC7.BoutOfMadnessLasted'}} {{boutDuration}} {{#if boutRealTime}}{{localize 'CoC7.rounds'}}{{/if}}{{#if boutSummary}}{{localize 'CoC7.hours'}}{{/if}}</div>
+                  <div class="tag">{{localize 'CoC7.BoutOfMadnessLasted'}} {{{boutDuration}}} {{#if boutRealTime}}{{localize 'CoC7.rounds'}}{{/if}}{{#if boutSummary}}{{localize 'CoC7.hours'}}{{/if}}</div>
                 {{/if}}
               {{/if}}
             {{/if}}

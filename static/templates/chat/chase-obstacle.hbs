@@ -92,7 +92,7 @@
       {{/if}}
       {{#if (and obstacle.hasDamage (not isSuccess))}}
         <div class="coc7-card-buttons flexrow">
-          <div class="flex-triple">{{localize 'CoC7.DamageInflicted'}}: {{{failedCheckDamageRoll}}}{{#unless ignoreArmor}} - <i class="game-icon game-icon-armor-upgrade"></i>{{targetArmor}}{{/unless}}</div>
+          <div class="flex-triple">{{localize 'CoC7.DamageInflicted'}}: {{{failedCheckDamageRoll}}}{{#unless ignoreArmor}} - <i class="game-icon game-icon-armor-upgrade"></i>{{{targetArmorRoll}}}{{/unless}}</div>
           <input type="text" data-change-set="totalPlayerDamageTaken" value="{{totalPlayerDamageTaken}}" />
         </div>
       {{/if}}

@@ -75,7 +75,7 @@ export default class CoC7Burn {
   }
 
   /**
-   * Roll the actor's Luck against catching fire at once, with no link or dialog, its result passed to the weapon and from it to Burn; a user who does not own the actor has the Keeper's client roll it, where the card's result may change the actor (diary decision 2026-12-06: Burn's Luck rolled at once)
+   * Roll the actor's Luck against catching fire, with no link or dialog, its result passed to the weapon and from it to Burn: an NPC's at once, an investigator's a player owns held on its card for the player's Roll, which the Keeper can also press; a user who does not own the actor has the Keeper's client post it, where the card's result may change the actor (diary decision 2026-12-06: Burn's Luck rolled at once) (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
    * @param {object} options
    * @param {Document} options.actor
    * @param {Document} options.weapon the check's callback
@@ -95,15 +95,18 @@ export default class CoC7Burn {
         amount
       })
     }
-    // A roll the rules make is not held for the Keeper to release, as the Keeper's own roll for an investigator is
     const options = {
       callbackUuid: weapon.uuid,
-      callbackContext: CoC7Burn.context(actor, amount),
-      preventStandby: true
+      callbackContext: CoC7Burn.context(actor, amount)
     }
-    // A player sees their own investigator's Luck roll whatever the Keeper's chat mode, since the Keeper's client makes every hit's roll (diary decision 2026-12-06: an investigator's Burn Luck card public)
     if (actor.hasPlayerOwner) {
+      // The player rolls their own investigator's Luck with the card's Roll button, whatever the world setting and whichever client posts the card
+      options.forceStandby = true
+      // A player sees their own investigator's Luck roll whatever the Keeper's chat mode, since the Keeper's client makes every hit's roll (diary decision 2026-12-06: an investigator's Burn Luck card public)
       options.messageMode = CHAT_MESSAGE_MODE.PUBLIC
+    } else {
+      // An NPC's roll is the Keeper's, made at once and not held for the Keeper to release
+      options.preventStandby = true
     }
     await actor.attributeCheck('lck', true, options)
     return true

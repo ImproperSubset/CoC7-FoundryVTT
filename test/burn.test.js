@@ -149,17 +149,21 @@ function reset () {
 }
 
 /**
- * Burn's Luck roll as the target's attributeCheck is given it: fast-forwarded, with the weapon as its callback, never held for the Keeper to release, and public for an actor a player owns
+ * Burn's Luck roll as the target's attributeCheck is given it: fast-forwarded, with the weapon as its callback; for an actor a player owns, held on its card for the player's Roll and public, and for an NPC never held for the Keeper to release
  * @param {string} callbackContext
  * @param {object} options
  * @param {boolean} options.playerOwned
  * @returns {object}
  */
 function burnRoll (callbackContext, { playerOwned = true } = {}) {
-  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext, preventStandby: true }
+  const options = { callbackUuid: 'Actor.attacker.Item.pistol', callbackContext }
   if (playerOwned) {
+    // CLAUDE.md: the player rolls their own investigator's dice with one button on the card (diary decision 2026-12-10: Burn's Luck on a player's investigator held for the player's Roll)
+    options.forceStandby = true
     // The public chat mode, as the stubbed CONFIG.ChatMessage.modes names it
     options.messageMode = 'publicroll' // cspell:disable-line
+  } else {
+    options.preventStandby = true
   }
   return {
     attributeName: 'lck',
@@ -168,14 +172,33 @@ function burnRoll (callbackContext, { playerOwned = true } = {}) {
   }
 }
 
-test('an investigator\'s Burn Luck card is public whatever the Keeper\'s chat mode, an NPC\'s takes the Keeper\'s', async () => {
+/**
+ * The Keeper's client asks for Burn's Luck of 4 for a player's investigator and for the Keeper's NPC
+ * @returns {Promise<object>} { investigator, npc }, each with the rolls asked of it
+ */
+async function bothRequested () {
   reset()
   const investigator = burnable('Actor.investigator')
   const npc = burnable('Actor.npc', ['keeper'])
   await CoC7Burn.requestLuck({ actor: investigator, weapon: weapon(), amount: 4 })
   await CoC7Burn.requestLuck({ actor: npc, weapon: weapon(), amount: 4 })
+  return { investigator, npc }
+}
+
+test('an investigator\'s Burn Luck card is public whatever the Keeper\'s chat mode, an NPC\'s takes the Keeper\'s', async () => {
+  const { investigator, npc } = await bothRequested()
   assert.equal(investigator.rolled[0].options.messageMode, 'publicroll') // cspell:disable-line
   assert.equal(npc.rolled[0].options.messageMode, undefined)
+})
+
+test('an investigator\'s Burn Luck is held for the player\'s Roll, an NPC\'s rolled at once by the Keeper', async () => {
+  const { investigator, npc } = await bothRequested()
+  assert.deepEqual(investigator.rolled, [burnRoll('burn-4-Actor.investigator')])
+  assert.deepEqual(npc.rolled, [burnRoll('burn-4-Actor.npc', { playerOwned: false })])
+  assert.equal(investigator.rolled[0].options.forceStandby, true)
+  assert.equal(investigator.rolled[0].options.preventStandby, undefined)
+  assert.equal(npc.rolled[0].options.forceStandby, undefined)
+  assert.equal(npc.rolled[0].options.preventStandby, true)
 })
 
 test('a hit by a Burn weapon rolls the target\'s Luck at once, with Burn\'s context at the least the weapon\'s damage can roll, and posts no link', async () => {

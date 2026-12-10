@@ -1,4 +1,4 @@
-// Live tests of game.CoC7.developLuck, CLAUDE.md's sentence on it: it applies actor.developLuck()'s gain to a rolled Luck check card's d100, at most once per card, and returns whether it did
+// Live tests of game.CoC7.developLuck, CLAUDE.md's sentence on it: it applies actor.developLuck()'s gain to a rolled Luck check card's d100, at most once per card, and returns whether it did; and of the development phase's messages, which carry their rolls and show each number opening to its dice
 // Entered below the control: developLuck is a helper the operator's modules call, with no control of its own, so each scenario calls it in a page as a module's script would
 // Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, Luck 50, Firearms (Handgun) 60
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0. A Luck improvement rolls 1D10 where the d100 is over the Luck
@@ -74,6 +74,50 @@ const results = await runScenarios([
     await t.waitFor(() => game.actors.get(lucky.id).system.attribs.lck.value !== 50)
     await t.rolled('Test Player 1')
     return game.actors.get(lucky.id).system.attribs.lck.value
+  }],
+  // Keeper Rulebook v1.9, p. 94, Rewards of Experience: a development roll higher than the skill improves it by 1D10; p. 95, Cecil's example: a skill taken to 90% or more gains 2D6 Sanity points. The message carries every roll so Dice So Nice shows them, and each number opens to its dice (diary decision 2026-12-10: the development phase's rolls carried on its messages) (diary decision 2026-12-10: dice behind every result as core's inline result)
+  ['the development phase message carries its rolls, and its gains open to their dice', async t => {
+    const developer = await t.spawn('Live Shooter', { name: 'Developer', at: { x: 2, y: 2 } })
+    const skill = game.actors.get(developer.id).items.find(i => i.name === 'Firearms (Handgun)')
+    // A check of Firearms (Handgun) passed in play marks it
+    await skill.update({ 'system.flags.developement': true })
+    const before = new Set(game.messages.map(m => m.id))
+    // 82 over 60, a success, and the 1D10's 4
+    await t.developmentPhase(developer, [[10, 8], [10, 2], [10, 4]])
+    const message = game.messages.find(m => !before.has(m.id) && m.speaker.actor === developer.id)
+    return {
+      value: game.actors.get(developer.id).items.get(skill.id).system.value,
+      rolls: t.rollsOf(message.id),
+      augment: await t.anchorDice('Test Player 1', message.id, 0)
+    }
+  }],
+  ['a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice', async t => {
+    await t.setting('developmentEnabled', true)
+    const developer = await t.spawn('Live Shooter', { name: 'Master', at: { x: 2, y: 2 } })
+    const skill = game.actors.get(developer.id).items.find(i => i.name === 'Firearms (Handgun)')
+    // Firearms (Handgun) 60 raised by 25 experience to 85, marked by a check passed in play
+    await skill.update({ 'system.adjustments.experience': skill.system.adjustments.experience + 25, 'system.flags.developement': true })
+    const value = game.actors.get(developer.id).items.get(skill.id).system.value
+    const san = game.actors.get(developer.id).system.attribs.san.value
+    const before = new Set(game.messages.map(m => m.id))
+    await t.clickSheet('Test Player 1', developer, 'a[data-group="primary"][data-tab="development"]')
+    // 95 over 85, a success; the 1D10's 7 takes it to 92; the 2D6's 3 and 4 give 7 Sanity
+    await t.dice('Test Player 1', [[10, 9], [10, 5], [10, 7], [6, 3], [6, 4]])
+    await t.clickSheet('Test Player 1', developer, '[data-tab="development"] .item[data-item-uuid="' + skill.uuid + '"] .skill-name.flagged4dev')
+    const message = await t.waitFor(() => game.messages.find(m => !before.has(m.id) && m.speaker.actor === developer.id))
+    await t.rolled('Test Player 1')
+    await t.waitFor(() => game.actors.get(developer.id).system.attribs.san.value !== san)
+    const anchors = []
+    for (let nth = 0; nth < 3; nth++) {
+      anchors.push(await t.anchorDice('Test Player 1', message.id, nth))
+    }
+    return {
+      value,
+      after: game.actors.get(developer.id).items.get(skill.id).system.value,
+      sanGained: game.actors.get(developer.id).system.attribs.san.value - san,
+      rolls: t.rollsOf(message.id),
+      anchors
+    }
   }]
 ], { players: ['Test Player 1'] })
 
@@ -111,4 +155,29 @@ test('the investigator Luck recovery bonus is added to the gain', () => {
   const v = scenarioValue(results['the investigator Luck recovery bonus is added to the gain'])
   // 50 + 4 + 6
   assert.equal(v, 60)
+})
+
+test('the development phase message carries its rolls, and its gains open to their dice', () => {
+  const v = scenarioValue(results['the development phase message carries its rolls, and its gains open to their dice'])
+  // 60 + 4
+  assert.equal(v.value, 64)
+  // The d100 of tens 80 and units 2, then the gain's 4
+  assert.deepEqual(v.rolls, ['1dt+1d10=82', '1d10=4'])
+  assert.deepEqual(v.augment, { shown: '4', formula: ['1d10'], faces: ['4'] })
+})
+
+test('a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice', () => {
+  const v = scenarioValue(results['a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice'])
+  assert.equal(v.value, 85)
+  // 85 + 7
+  assert.equal(v.after, 92)
+  // 3 + 4
+  assert.equal(v.sanGained, 7)
+  assert.deepEqual(v.rolls, ['1dt+1d10=95', '1d10=7', '2d6=7'])
+  // The flavor's d100 first, then the gain and the Sanity in the content
+  assert.deepEqual(v.anchors, [
+    { shown: '95', formula: ['1dt', '1d10'], faces: ['9', '5'] },
+    { shown: '7', formula: ['1d10'], faces: ['7'] },
+    { shown: '7', formula: ['2d6'], faces: ['3', '4'] }
+  ])
 })
