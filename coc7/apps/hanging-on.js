@@ -83,6 +83,20 @@ export default class CoC7HangingOn {
   }
 
   /**
+   * The combatant's actor where its turn events concern Hanging On: it holds Hanging On, and Avoid Unconsciousness's setting is on
+   * @param {Document} combatant
+   * @returns {object|null} { actor, effect, state }, state the effect's flags
+   */
+  static #turnHolder (combatant) {
+    const actor = combatant?.actor
+    const effect = CoC7HangingOn.effect(actor)
+    if (!effect || !CoC7HangingOn.isOn(actor)) {
+      return null
+    }
+    return { actor, effect, state: effect.getFlag(FOLDER_ID, 'hangingOn') ?? {} }
+  }
+
+  /**
    * A combatant's turn starts, on the active Gamemaster's client: an actor holding Hanging On, the setting on, at most once a combat round, first lapses where its last card is unpaid, a turn skipped or its end not seen; otherwise is posted the card asking the cost, which lapses at once where the actor has not the Luck for it
    * @param {Document} combat
    * @param {Document} combatant
@@ -90,12 +104,11 @@ export default class CoC7HangingOn {
    * @param {int} context.round
    */
   static async startTurn (combat, combatant, { round }) {
-    const actor = combatant?.actor
-    const effect = CoC7HangingOn.effect(actor)
-    if (!effect || !CoC7HangingOn.isOn(actor)) {
+    const held = CoC7HangingOn.#turnHolder(combatant)
+    if (!held) {
       return
     }
-    const state = effect.getFlag(FOLDER_ID, 'hangingOn') ?? {}
+    const { actor, effect, state } = held
     // A turn started again in the same round, by a step back and forward or a change of order, asks no second time
     if (state.combatId === combat.id && state.round >= round) {
       return
@@ -126,14 +139,9 @@ export default class CoC7HangingOn {
     if (skipped || (combat.round === round && combat.turn === turn)) {
       return
     }
-    const actor = combatant?.actor
-    const effect = CoC7HangingOn.effect(actor)
-    if (!effect || !CoC7HangingOn.isOn(actor)) {
-      return
-    }
-    const state = effect.getFlag(FOLDER_ID, 'hangingOn') ?? {}
+    const state = CoC7HangingOn.#turnHolder(combatant)?.state
     // A hero who began Hanging On during this turn had no card at its start
-    if (state.combatId !== combat.id || state.round !== round) {
+    if (!state || state.combatId !== combat.id || state.round !== round) {
       return
     }
     const message = game.messages.get(state.messageId ?? '')
