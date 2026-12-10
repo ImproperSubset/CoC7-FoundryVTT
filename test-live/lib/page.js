@@ -1387,6 +1387,8 @@ export function installLiveTest () {
         await t.waitConditions(target, ['dying'], { others: ['hangingOn'] })
         const attacker = game.actors.getName(name + "'s Attacker")
         const combat = await t.combat([attacker, actor()])
+        // The combat the Keeper's tracker shows, so its controls act on it
+        await combat.activate()
         await combat.startCombat()
         return {
           target,
@@ -1396,6 +1398,32 @@ export function installLiveTest () {
           cost: () => actor().system.config.luckAvoidUnconsciousness,
           luck: () => actor().system.attribs.lck.value
         }
+      }
+
+      /**
+       * The Keeper moves the combat the tracker shows to its next turn by the tracker's Next Turn, then goes back to the chat
+       * @param {Document} combat
+       * @returns {Promise}
+       */
+      t.nextTurn = async combat => {
+        const at = { round: combat.round, turn: combat.turn }
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="combat"]')
+        await t.click('Keeper', '#combat .combat-controls button[data-action="nextTurn"]')
+        await t.waitFor(() => combat.round !== at.round || combat.turn !== at.turn)
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
+      }
+
+      /**
+       * The Keeper ends the combat the tracker shows by the tracker's End Combat and its confirmation's Yes, then goes back to the chat
+       * @param {Document} combat
+       * @returns {Promise}
+       */
+      t.endCombat = async combat => {
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="combat"]')
+        await t.click('Keeper', '#combat .combat-controls button[data-action="endCombat"]')
+        await t.click('Keeper', '.application.dialog button[data-action="yes"]')
+        await t.waitFor(() => !game.combats.has(combat.id))
+        await t.click('Keeper', '#sidebar button[data-action="tab"][data-tab="chat"]')
       }
 
       return t
