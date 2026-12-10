@@ -467,15 +467,17 @@ for the whole file: a Keeper's call runs each scenario's setup, a call with the
 players and no Keeper, which refuses to start where a Gamemaster is connected,
 runs each one's play, and a Keeper's call, made whatever the play call did,
 reads what a player cannot and removes what the scenarios made. `node:test`
-asserts what each scenario saw. A scenario acts as a person does, by a real
-input on the sheet control or card button, a click, typing, a key, a choice or a
-file, through `fvtt js`'s `clickAs`, `fillAs`, `pressAs`, `selectAs` and
-`setFilesAs`, never forced and never an input made in page code, and enters
-below the control only where the file or `test-live/lib/page.js` says why. The
-pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt` arranges
-for every call, and the tests add no stop of their own: canvas animations, such
-as a token's movement, still run, and a scenario whose rule is about something
-drawn calls `canvas.app.render()` itself.
+asserts what each scenario saw. A scenario acts as a person does, on the sheet
+control or card button: a click, typing and a key are the browser's own input,
+through `fvtt js`'s `clickAs`, `fillAs` and `pressAs`, never forced and never an
+input made in page code; a choice in a dropdown and a file go through its
+`selectAs` and `setFilesAs`, whose `input` and `change` events Playwright sends
+from script, untrusted, which the fork's handlers read at once. A scenario
+enters below the control only where the file or `test-live/lib/page.js` says
+why. The pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt`
+arranges for every call, and the tests add no stop of their own: canvas
+animations, such as a token's movement, still run, and a scenario whose rule is
+about something drawn calls `canvas.app.render()` itself.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
