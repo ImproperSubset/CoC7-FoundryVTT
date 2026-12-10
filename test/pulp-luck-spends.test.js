@@ -1,5 +1,6 @@
 import { documents, settings } from './foundry-stubs.js'
 import { savedRangedMessage } from './combat-cards.js'
+import { cardMessage, damageCardMessage } from './chat-cards.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ChatCombatRanged from '../coc7/apps/chat-combat-ranged.js'
@@ -22,8 +23,6 @@ game.user = { id: 'keeper', isGM: true }
 game.users = []
 const emitted = []
 game.socket = { emit: (name, data) => emitted.push(data) }
-const messages = {}
-game.messages = { get: id => messages[id] }
 globalThis.Roll = class {
   /**
    * A heal's roll
@@ -44,40 +43,6 @@ globalThis.Roll = class {
 globalThis.ChatMessage = { getSpeaker: () => ({}) }
 // Foundry's gives what the second object changes of the first; the whole second is enough for the card stubs, which merge it
 foundry.utils.diffObject = (...objects) => objects[1]
-
-/**
- * A card's message as Foundry keeps it, which the user given may update or not, its update merging the card's saved values; registered for the socket
- * @param {string} id
- * @param {object} load
- * @param {object} options
- * @param {Array} options.rolls
- * @returns {object}
- */
-function cardMessage (id, load, { rolls = [] } = {}) {
-  const message = {
-    id,
-    rolls,
-    flags: { CoC7: { load } },
-    updaters: ['keeper'],
-    canUserModify (user) {
-      return this.updaters.includes(user.id)
-    },
-    toObject () {
-      return structuredClone({ flags: this.flags })
-    },
-    async update (changes) {
-      Object.assign(this.flags.CoC7.load, structuredClone(changes.flags?.CoC7?.load ?? {}))
-      for (const key in changes) {
-        if (key.startsWith('flags.CoC7.load.')) {
-          this.flags.CoC7.load[key.substring(16)] = structuredClone(changes[key])
-        }
-      }
-      return this
-    }
-  }
-  messages[id] = message
-  return message
-}
 
 /**
  * A hero, findable by its uuid, which the users given may update
@@ -106,33 +71,6 @@ function setUp (t) {
   healDice.posted.length = 0
   t.mock.method(CoC7ConCheck, 'create', async () => {})
   t.mock.method(CoC7WeaponEffectScripts, 'hit', async () => {})
-}
-
-/**
- * The damage card of a 1D10 hit on the hero, its damage rolled, armour ignored, not yet inflicted
- * @param {object} actor
- * @param {int} total the damage rolled
- * @returns {object}
- */
-function damageCard (actor, total) {
-  documents['Actor.attacker'] = { isToken: false, img: '', name: 'Attacker', uuid: 'Actor.attacker', system: { attribs: { db: { value: '0' } } } }
-  documents['Item.club'] = { name: 'Club', img: '', uuid: 'Item.club', system: { description: { value: '' }, properties: { addb: false, ahdb: false, spcl: false }, range: { normal: { damage: '1D10' } } } }
-  return cardMessage('damage', {
-    as: 'CoC7ChatDamage',
-    actorUuids: ['Actor.attacker', actor.uuid],
-    attackerUuid: 'Actor.attacker',
-    cardOpen: true,
-    damageRange: 'normal',
-    ignoreArmor: true,
-    isCritical: false,
-    isDamageInflicted: false,
-    isImpale: false,
-    itemUuid: 'Item.club',
-    resultText: '',
-    rollDamage: true,
-    targetArmor: '0',
-    targetUuid: actor.uuid
-  }, { rolls: [{ total, render: async () => '' }] })
 }
 
 /**
@@ -174,7 +112,7 @@ async function clickSpend (message, actor, spend, make, offset = '') {
 test('a Pulp hero a wound of half the maximum takes to zero, 8 on 8, is offered Avoid Unconsciousness for 1 Luck and It\'s Only a Scratch on the damage card', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  const message = damageCard(actor, 8)
+  const message = damageCardMessage(actor, 8)
   await inflictPain(message)
   assert.deepEqual(held(actor), ['dying', 'unconscious'])
   assert.deepEqual(await damageCardSpends(message), ['avoidUnconsciousness', 'heal'])
@@ -197,7 +135,7 @@ test('a Pulp hero a wound of half the maximum takes to zero, 8 on 8, is offered 
 test('It\'s Only a Scratch lifting a hero above zero removes the Unconscious the hit set and Dying', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  const message = damageCard(actor, 8)
+  const message = damageCardMessage(actor, 8)
   await inflictPain(message)
   await clickSpend(message, actor, 'heal', CoC7ChatDamage.makeLuckSpend)
   assert.equal(actor.system.attribs.hp.value, 4)
@@ -210,7 +148,7 @@ test('It\'s Only a Scratch never heals above the maximum, and leaves an Unconsci
   setUp(t)
   healDice.face = 6
   const actor = hero({ hp: 15, held: ['unconscious'] })
-  const message = damageCard(actor, 3)
+  const message = damageCardMessage(actor, 3)
   await inflictPain(message)
   // 15 - 3 + 6, held to 15
   await clickSpend(message, actor, 'heal', CoC7ChatDamage.makeLuckSpend)
@@ -221,7 +159,7 @@ test('It\'s Only a Scratch never heals above the maximum, and leaves an Unconsci
 test('a hero healed to the maximum since the hit is not offered It\'s Only a Scratch, and a click spends no Luck', async (t) => {
   setUp(t)
   const actor = hero({ hp: 15 })
-  const message = damageCard(actor, 3)
+  const message = damageCardMessage(actor, 3)
   await inflictPain(message)
   assert.deepEqual(await damageCardSpends(message), ['heal'])
   // Healed back to 15 of 15 before the button is clicked: a 1D6 would give nothing back
@@ -235,7 +173,7 @@ test('a hero healed to the maximum since the hit is not offered It\'s Only a Scr
 test('a hit that kills a Pulp hero, 15 of 15, offers Avoid Certain Death, not It\'s Only a Scratch; it spends all 50 Luck, heals 1D6+1 and removes Dead', async (t) => {
   setUp(t)
   const actor = hero({ hp: 15 })
-  const message = damageCard(actor, 15)
+  const message = damageCardMessage(actor, 15)
   await inflictPain(message)
   assert.deepEqual(held(actor), ['dead'])
   assert.deepEqual(await damageCardSpends(message), ['avoidDeath'])
@@ -252,7 +190,7 @@ test('a hit that kills a Pulp hero, 15 of 15, offers Avoid Certain Death, not It
 test('Avoid Certain Death with 29 Luck, under its 30 minimum, is not offered, and a click spends nothing', async (t) => {
   setUp(t)
   const actor = hero({ hp: 15, luck: 29 })
-  const message = damageCard(actor, 15)
+  const message = damageCardMessage(actor, 15)
   await inflictPain(message)
   assert.deepEqual(await damageCardSpends(message), [])
   await clickSpend(message, actor, 'avoidDeath', CoC7ChatDamage.makeLuckSpend)
@@ -266,7 +204,7 @@ test('Avoid Certain Death with 29 Luck, under its 30 minimum, is not offered, an
 test('It\'s Only a Scratch with 19 Luck is not offered', async (t) => {
   setUp(t)
   const actor = hero({ hp: 15, luck: 19 })
-  const message = damageCard(actor, 3)
+  const message = damageCardMessage(actor, 3)
   await inflictPain(message)
   assert.deepEqual(await damageCardSpends(message), [])
 })
@@ -275,7 +213,7 @@ test('with the spends\' settings off, the damage card offers none', async (t) =>
   setUp(t)
   pulpLuckSpends(false)
   const actor = hero({ hp: 8 })
-  const message = damageCard(actor, 8)
+  const message = damageCardMessage(actor, 8)
   await inflictPain(message)
   assert.deepEqual(await damageCardSpends(message), [])
 })
@@ -283,7 +221,7 @@ test('with the spends\' settings off, the damage card offers none', async (t) =>
 test('a spend clicked twice at once, or again after it is made, is made once', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  const message = damageCard(actor, 8)
+  const message = damageCardMessage(actor, 8)
   await inflictPain(message)
   await Promise.all([
     clickSpend(message, actor, 'avoidUnconsciousness', CoC7ChatDamage.makeLuckSpend),
@@ -297,7 +235,7 @@ test('a spend clicked twice at once, or again after it is made, is made once', a
 test('a player who cannot update the card has the Keeper make the spend; with no Keeper connected nothing is spent', async (t) => {
   setUp(t)
   const actor = hero({ hp: 8 })
-  const message = damageCard(actor, 8)
+  const message = damageCardMessage(actor, 8)
   await inflictPain(message)
   game.user = { id: 'player', isGM: false }
   await clickSpend(message, actor, 'avoidUnconsciousness', CoC7ChatDamage.makeLuckSpend)

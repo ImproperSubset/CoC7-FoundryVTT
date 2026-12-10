@@ -1,5 +1,6 @@
 import { documents, settings } from './foundry-stubs.js'
 import { serverRoundTrip } from './active-effects.js'
+import { cardMessage, damageCardMessage } from './chat-cards.js'
 import assert from 'node:assert/strict'
 import CoC7ChatDamage from '../coc7/apps/chat-damage.js'
 import CoC7ConCheck from '../coc7/apps/con-check.js'
@@ -27,8 +28,6 @@ game.user = keeper
 game.users = [{ id: 'keeper', active: true, isGM: true }]
 export const emitted = []
 game.socket = { emit: (name, data) => emitted.push(data) }
-const messages = {}
-game.messages = { get: id => messages[id] }
 // The key and the data it was given, as name=value
 game.i18n.format = (key, data) => key + ' ' + Object.entries(data).map(([name, value]) => name + '=' + value).join(' ')
 // A card's content is the data its template was given, so a test reads what the card shows
@@ -37,42 +36,6 @@ foundry.utils.diffObject = (...objects) => objects[1]
 let nextId = 0
 foundry.utils.randomID = () => 'card' + (++nextId)
 Hooks.call = () => {}
-
-/**
- * A chat message as Foundry keeps it, which only the Keeper may update, its update merging the card's saved values
- * @param {string} id
- * @param {object} data
- * @returns {object}
- */
-function chatMessage (id, data) {
-  const message = {
-    id,
-    content: data.content ?? '',
-    rolls: data.rolls ?? [],
-    flags: structuredClone(data.flags),
-    canUserModify (user) {
-      return user.isGM
-    },
-    toObject () {
-      return structuredClone({ flags: this.flags })
-    },
-    async update (changes) {
-      await serverRoundTrip()
-      if (typeof changes.content !== 'undefined') {
-        this.content = changes.content
-      }
-      Object.assign(this.flags.CoC7.load, structuredClone(changes.flags?.CoC7?.load ?? {}))
-      for (const key in changes) {
-        if (key.startsWith('flags.CoC7.load.')) {
-          this.flags.CoC7.load[key.substring(16)] = structuredClone(changes[key])
-        }
-      }
-      return this
-    }
-  }
-  messages[id] = message
-  return message
-}
 
 /**
  * Chat messages created, each the message
@@ -100,7 +63,7 @@ globalThis.Roll = class {
 globalThis.ChatMessage = {
   create: async (data, options = {}) => {
     await serverRoundTrip()
-    const message = chatMessage((options.keepId ? data._id : 'message' + (++nextId)), data)
+    const message = cardMessage((options.keepId ? data._id : 'message' + (++nextId)), data.flags?.CoC7?.load ?? {}, { rolls: data.rolls, content: data.content })
     created.push(message)
     return message
   },
@@ -180,31 +143,7 @@ export function setUp (t) {
  * @returns {Promise<object>} the damage card
  */
 export async function damageCard (actor, total) {
-  documents['Actor.attacker'] = { isToken: false, img: '', name: 'Attacker', uuid: 'Actor.attacker', system: { attribs: { db: { value: '0' } } } }
-  documents['Item.club'] = { name: 'Club', img: '', uuid: 'Item.club', system: { description: { value: '' }, properties: { addb: false, ahdb: false, spcl: false }, range: { normal: { damage: '1D10' } } } }
-  const message = chatMessage('damage', {
-    flags: {
-      CoC7: {
-        load: {
-          as: 'CoC7ChatDamage',
-          actorUuids: ['Actor.attacker', actor.uuid],
-          attackerUuid: 'Actor.attacker',
-          cardOpen: true,
-          damageRange: 'normal',
-          ignoreArmor: true,
-          isCritical: false,
-          isDamageInflicted: false,
-          isImpale: false,
-          itemUuid: 'Item.club',
-          resultText: '',
-          rollDamage: true,
-          targetArmor: '0',
-          targetUuid: actor.uuid
-        }
-      }
-    },
-    rolls: [{ total, render: async () => '' }]
-  })
+  const message = damageCardMessage(actor, total)
   await CoC7ChatDamage._onClickEvent({ currentTarget: { dataset: { action: 'dealDamage' } } }, message)
   return message
 }
