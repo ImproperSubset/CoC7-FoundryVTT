@@ -127,6 +127,11 @@ export default class CoC7Burn {
       img: status?.img ?? 'icons/svg/fire.svg',
       statuses: ['burning']
     }
+    // Foundry 14's token draws an effect with no duration only where its icon is shown always (diary decision 2026-12-09: Burning shown on the token in Foundry 14)
+    /* // FoundryVTT V13 */
+    if (typeof CONST.ACTIVE_EFFECT_SHOW_ICON?.ALWAYS !== 'undefined') {
+      data.showIcon = CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS
+    }
     foundry.utils.setProperty(data, 'flags.' + FOLDER_ID + '.burn', { amount, burns: 0, messageId, combatId: null, round: null })
     await actor.createEmbeddedDocuments('ActiveEffect', [data])
     return true

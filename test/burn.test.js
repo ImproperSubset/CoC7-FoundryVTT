@@ -8,6 +8,8 @@ import CoC7SystemSocket from '../coc7/apps/system-socket.js'
 import CoC7WeaponHitCoC7 from '../coc7/hooks/weapon-hit-coc7.js'
 
 CONST.DOCUMENT_OWNERSHIP_LEVELS = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }
+// Foundry 13 has no ACTIVE_EFFECT_SHOW_ICON, which the stub reads as missing rather than throwing
+CONST.ACTIVE_EFFECT_SHOW_ICON = undefined
 CONFIG.statusEffects = [
   { id: 'dead', name: 'EFFECT.StatusDead', img: 'icons/svg/skull.svg' },
   { id: 'burning', name: 'EFFECT.StatusBurning', img: 'icons/svg/fire.svg' }
@@ -442,6 +444,18 @@ test('a fire removed by hand is never relit by its card reported again', async (
   await target.deleteEmbeddedDocuments('ActiveEffect', target.effects.map(e => e.id))
   await report(target, 'card1', false)
   assert.deepEqual(fires(target), [])
+})
+
+test('on Foundry 14, whose token draws an effect with no duration only where it says always, Burning is lit to show on the token always', async () => {
+  // Foundry 14's CONST.ACTIVE_EFFECT_SHOW_ICON; Foundry 13 has none, and draws any effect with a status
+  CONST.ACTIVE_EFFECT_SHOW_ICON = { NEVER: 0, CONDITIONAL: 1, ALWAYS: 2 }
+  try {
+    const target = burnable()
+    await CoC7Burn.light(target, 4)
+    assert.equal(target.effects[0].showIcon, 2)
+  } finally {
+    CONST.ACTIVE_EFFECT_SHOW_ICON = undefined
+  }
 })
 
 test('game.CoC7\'s light helper sets an actor alight at the amount given, once', async () => {
