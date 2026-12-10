@@ -2,7 +2,7 @@
 // Source: Keeper Rulebook v1.9, chapter 8, pp. 154-169, with p. 90's fumble range and p. 94's development roll; each scenario names its page. The printed page is the PDF's page less one
 // Base numbers, from test-live/fixtures: each investigator is the scenario's own, from Live Shooter, owned by Test Player 1, INT 50 and, unless the scenario says, Sanity 45, Harvey's of p. 155; each creature is the scenario's own, from Live Target, given the Sanity loss and Type the scenario names, the Type the kind of monster its losses are recorded against. Each investigator is rested by the Keeper before any loss, so its day starts with a daily limit of a fifth of its Sanity, 9 for 45: the base actors' limit is 0, which no rest has set
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0
-// Entered below the control: the Keeper targets the investigator's token before calling for its Sanity roll, which a person does on the canvas, which the pages do not draw (liveTest.target says how); an investigator's Cthulhu Mythos skill, a skill at 85 marked for development and a record of Sanity lost to deep ones are made with the investigator, as the sheet's edits and earlier play would leave them
+// Entered below the control: the Keeper targets the investigator's token before calling for its Sanity roll, which a person does on the canvas, which the pages do not draw (liveTest.target says how); an investigator's Cthulhu Mythos skill, a skill at 85 marked for development and a record of Sanity lost to deep ones are made with the investigator, as the sheet's edits and earlier play would leave them; the tome scenario's Language (Latin) skill and its tome are made on the investigator in the same way, as a Keeper's handout and the sheet's edits would leave them, the rule under test being the reading's loss and not how the tome came to the investigator
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runScenarios, scenarioValue } from './lib/scenarios.js'
@@ -94,7 +94,7 @@ const results = await runScenarios([
     await t.failSan(second.id, harvey, { sanDice: [[10, 8], [10, 3]] })
     return { second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
   }],
-  // p. 156: on losing a fifth or more of current Sanity points in one game day, the investigator becomes indefinitely insane: of 45, 3 and 3 are under a fifth and 3 more makes it; the losses are numbers left of the slash, lost on successful rolls, so no INT roll and no involuntary action comes between. A fifth of the Sanity at the day's start, before the loss and after it agree at each loss: 3 is under 9, 8.4 and 8.4; 6 under 9, 8.4 and 7.8; 9 reaches 9, 7.8 and 7.2
+  // p. 156: on losing a fifth or more of current Sanity points in one game day, the investigator becomes indefinitely insane: of 45, 3 and 3 are under a fifth and 3 more makes it; the losses are numbers left of the slash, lost on successful rolls, so no INT roll and no involuntary action comes between. A fifth of the Sanity at the day's start, before the loss and after it agree at each loss: 3 is under 9, 9 and 8.4; 6 under 9, 8.4 and 7.8; 9 reaches 9, 7.8 and 7.2
   [SCENARIOS.indefinite, async t => {
     const harvey = await t.investigator({ name: 'Harvey Indefinite' })
     const ghast = await t.creature({ name: 'Day Ghast', type: 'Ghast', passed: '3', failed: '1D10' })
@@ -269,6 +269,7 @@ test(SCENARIOS.intSuccess, () => {
   assert.ok(BOUT_CONTROLS.every(action => v.remembered.actions.includes(action)))
   // 1D10 rounds, rolled 4
   assert.deepEqual(v.bout, { realTime: true, duration: 4 })
+  // The status is set by the loss of 6 itself, before the INT roll, as after a failed one too (F-boutAtLoss), so it is no evidence of the INT result: the card's assertions above carry the rule
   assert.deepEqual(v.sanity.statuses, ['tempoInsane'])
   assert.equal(v.sanity.san, 39)
 })
