@@ -1458,7 +1458,7 @@ export function installLiveTest () {
       }
 
       /**
-       * The Keeper rests investigators with the Keeper's tools' Start Rest: each one's box ticked in its dialog, then Start Rest; waits for the rest's chat message and each one's day restarted, its loss today 0 and its limit a fifth of its Sanity
+       * The Keeper rests investigators with the Keeper's tools' Start Rest: each one's box ticked in its dialog, then Start Rest; waits for the rest's chat message and each one's day restarted, its loss today 0 and its limit a fifth of its Sanity, rounded up
        * @param {Array} actors
        * @returns {Promise}
        */
@@ -1473,7 +1473,7 @@ export function installLiveTest () {
         for (const actor of actors) {
           await waitFor(() => {
             const san = game.actors.get(actor.id).system.attribs.san
-            return san.dailyLoss === 0 && san.dailyLimit === Math.floor(san.value / 5)
+            return san.dailyLoss === 0 && san.dailyLimit === Math.ceil(san.value / 5)
           })
         }
         await t.click('Keeper', '#scene-controls [data-control="tokens"]')

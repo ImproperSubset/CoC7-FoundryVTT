@@ -2305,9 +2305,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {object} options
    * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; not a cost or an edit of the value
    * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
+   * @param {boolean} options.daily the decrease is a loss counted in the day's loss, as loseSanity's; an edit of the value is a correction and is not (diary decision 2026-12-10: one Sanity loss function)
    * @returns {integer}
    */
-  async setSan (value, { taken = false, report = null } = {}) {
+  async setSan (value, { taken = false, report = null, daily = false } = {}) {
     if (report !== null) {
       report.budget = []
     }
@@ -2359,7 +2360,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           }
         }
       }
-      changes['system.attribs.san.dailyLoss'] = (this.system.attribs.san.dailyLoss ?? 0) - difference
+      if (daily) {
+        changes['system.attribs.san.dailyLoss'] = (this.system.attribs.san.dailyLoss ?? 0) - difference
+      }
     }
     if (report !== null) {
       report.taken = Math.max(0, -difference)
@@ -2381,12 +2384,13 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   async loseSanity (amount, { taken = true, report = null, card = false, flavor = null } = {}) {
     const outcome = report ?? {}
     const san = parseInt(this.system.attribs.san.value ?? 0, 10)
-    if (parseInt(this.system.attribs.san.dailyLoss ?? 0, 10) === 0 && parseInt(this.system.attribs.san.dailyLimit ?? 0, 10) < Math.floor(san / 5)) {
-      await this.update({ 'system.attribs.san.dailyLimit': Math.floor(san / 5) })
+    // Keeper Rulebook p. 156, one-fifth or more: the limit is a fifth rounded up, so a loss below a fifth never reaches it (diary decision 2026-12-10: the daily limit a fifth rounded up)
+    if (parseInt(this.system.attribs.san.dailyLoss ?? 0, 10) === 0 && parseInt(this.system.attribs.san.dailyLimit ?? 0, 10) < Math.ceil(san / 5)) {
+      await this.update({ 'system.attribs.san.dailyLimit': Math.ceil(san / 5) })
     }
     const alreadyInsane = this.hasIndefInsane
     const found = {
-      value: await this.setSan(san - parseInt(amount, 10), { taken, report: outcome }),
+      value: await this.setSan(san - parseInt(amount, 10), { taken, report: outcome, daily: true }),
       taken: outcome.taken ?? 0,
       permanent: false,
       indefinite: false,
@@ -4129,7 +4133,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    */
   async resetDailySanity () {
     await this.update({
-      'system.attribs.san.dailyLimit': Math.floor(this.system.attribs.san.value / 5),
+      // Keeper Rulebook p. 156, one-fifth or more (diary decision 2026-12-10: the daily limit a fifth rounded up)
+      'system.attribs.san.dailyLimit': Math.ceil(this.system.attribs.san.value / 5),
       'system.attribs.san.dailyLoss': 0
     })
   }

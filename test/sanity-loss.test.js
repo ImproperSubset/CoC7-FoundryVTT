@@ -35,6 +35,25 @@ test('an investigator never rested, Sanity 45, loses 3 with no insanity, its day
   assert.deepEqual(posted, [])
 })
 
+// p. 156: one-fifth (or more) of current Sanity; a fifth of 47 is 9.4, so a loss of 9 is below it and 10 reaches it (diary decision 2026-12-10: the daily limit a fifth rounded up)
+test('an investigator never rested, Sanity 47, loses 9 with no insanity, its day\'s limit raised to 10, and 1 more is indefinite insanity', async (t) => {
+  const actor = investigator([], { san: { value: 47, dailyLimit: 0 } })
+  const below = await lose(t, actor, 9)
+  assert.equal(actor.system.attribs.san.dailyLimit, 10)
+  assert.equal(below.found.indefinite, false)
+  assert.deepEqual(actor.conditions, [])
+  const reaching = await lose(t, actor, 1)
+  assert.equal(reaching.found.indefinite, true)
+  assert.deepEqual(actor.conditions, ['indefInsane'])
+})
+
+test('a rest stores a fifth of Sanity rounded up, 10 for 47', async () => {
+  const actor = investigator([], { san: { value: 47, dailyLoss: 4, dailyLimit: 0 } })
+  await actor.resetDailySanity()
+  assert.equal(actor.system.attribs.san.dailyLimit, 10)
+  assert.equal(actor.system.attribs.san.dailyLoss, 0)
+})
+
 test('the day\'s limit is not raised once something is lost today', async (t) => {
   const actor = investigator([], { san: { value: 45, dailyLoss: 3, dailyLimit: 0 } })
   const { found } = await lose(t, actor, 1)
@@ -92,9 +111,19 @@ test('a loss to 0 is permanent insanity', async (t) => {
   assert.equal(found.permanent, true)
 })
 
-test('a Sanity value lowered from the sheet is a correction: no insanity and no status', async () => {
+test('a Sanity value lowered from the sheet is a correction: no insanity, no status, and nothing counted in the day\'s loss', async () => {
   const actor = investigator([], { san: { value: 45, dailyLimit: 9 } })
   await actor.setSan(39)
   assert.equal(actor.system.attribs.san.value, 39)
+  assert.equal(actor.system.attribs.san.dailyLoss, 0)
   assert.deepEqual(actor.conditions, [])
+})
+
+test('an investigator never rested whose Sanity was corrected from 50 to 45 still has its limit raised at its first loss', async (t) => {
+  const actor = investigator([], { san: { value: 50, dailyLimit: 0 } })
+  await actor.setSan(45)
+  const { found } = await lose(t, actor, 1)
+  assert.equal(actor.system.attribs.san.dailyLimit, 9)
+  assert.equal(actor.system.attribs.san.dailyLoss, 1)
+  assert.equal(found.indefinite, false)
 })

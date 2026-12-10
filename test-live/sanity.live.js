@@ -16,6 +16,7 @@ const SCENARIOS = {
   summaryBout: 'a bout summarized after temporary insanity leaves the Insanity status and no Bout of Madness',
   temporaryUnderlying: 'temporary insanity outlasts its bout: a loss of 1 after the bout ends brings another bout',
   neverRested: 'an investigator never rested, 45 Sanity, loses 3 with no insanity, the day\'s limit a fifth of 45',
+  fifthRoundedUp: 'an investigator of 47 Sanity loses 9, below a fifth, 9.4, and is not indefinitely insane',
   noLossInBout: 'an investigator in a bout of madness loses no Sanity to a failed Sanity roll',
   indefinite: 'losing a fifth of Sanity in one day, 3, 3 and 3 of 45, is indefinite insanity',
   restNewDay: 'a rest starts a new day: 3 and 3 of 45, a rest, then 3 more, is no indefinite insanity',
@@ -93,7 +94,7 @@ const results = await runScenarios([
     await t.sanStep('Test Player 1', card.id, 'roll-int-check', [[10, 8], [10, 3]])
     return { repressed: await t.sanShown(card.id), sanity: t.sanity(harvey) }
   }],
-  // p. 157: a bout summarized by the Keeper is over when it is told, its 1D10 hours passed off-screen, rolled 4; the temporary insanity, of 1D10 hours rolled 7, stays as the Insanity status
+  // p. 157: a bout summarized by the Keeper is over when it is told, its 1D10 hours passed off-screen, rolled 4; the temporary insanity, of 1D10 hours rolled 7, stays as the Insanity status (diary decision 2026-12-10: one Insanity status for temporary and indefinite insanity), and a summary sets no Bout of Madness (diary decision 2026-12-10: one Sanity loss function)
   [SCENARIOS.summaryBout, async t => {
     const harvey = await t.investigator({ name: 'Harvey Summary' })
     const ghoul = await t.creature({ name: 'Summary Ghoul', type: 'Ghoul', passed: '0', failed: '1D6' })
@@ -125,6 +126,15 @@ const results = await runScenarios([
     await t.sanStep('Test Player 1', card.id, 'rollSanCheck', [[10, 1], [10, 5]])
     await t.applySan(card.id, harvey)
     return { before, applied: await t.sanShown(card.id), sanity: t.sanity(harvey) }
+  }],
+  // p. 156: one-fifth (or more) of current Sanity lost in one game day is indefinite insanity; a fifth of 47 is 9.4, so a loss of 9 is below it: a gug's 9 on a successful roll, which, 5 or more, asks the INT roll (p. 155) (diary decision 2026-12-10: the daily limit a fifth rounded up)
+  [SCENARIOS.fifthRoundedUp, async t => {
+    const harvey = await t.investigator({ name: 'Harvey Fifth', san: 47 })
+    const gug = await t.creature({ name: 'Fifth Gug', type: 'Gug', passed: '9', failed: '1D10' })
+    const card = await t.sanCard(gug, harvey)
+    await t.sanStep('Test Player 1', card.id, 'rollSanCheck', [[10, 1], [10, 5]])
+    await t.applySan(card.id, harvey)
+    return { applied: await t.sanShown(card.id), sanity: t.sanity(harvey) }
   }],
   // p. 156: the investigator cannot lose further Sanity points while experiencing a bout of madness; the bout begun as in the scenario before, then a deep one, 0/1D6, and a failed roll
   [SCENARIOS.noLossInBout, async t => {
@@ -430,6 +440,18 @@ test(SCENARIOS.neverRested, () => {
   assert.deepEqual(v.sanity.statuses, [])
   // 45 - 3
   assert.equal(v.sanity.san, 42)
+})
+
+test(SCENARIOS.fifthRoundedUp, () => {
+  const v = scenarioValue(results[SCENARIOS.fifthRoundedUp])
+  // A fifth of 47, rounded up
+  assert.equal(v.sanity.dailyLimit, 10)
+  assert.equal(v.sanity.dailyLoss, 9)
+  assert.equal(v.applied.load.indefinitelyInsane, false)
+  assert.ok(v.applied.actions.includes('roll-int-check'))
+  assert.deepEqual(v.sanity.statuses, [])
+  // 47 - 9
+  assert.equal(v.sanity.san, 38)
 })
 
 test(SCENARIOS.noLossInBout, () => {

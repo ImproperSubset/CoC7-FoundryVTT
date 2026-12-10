@@ -2,6 +2,7 @@ import { documents, settings } from './foundry-stubs.js'
 import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7SanCheckCard from '../coc7/apps/san-check-card.js'
+import CoC7SystemSocket from '../coc7/apps/system-socket.js'
 
 settings.defaultCheckDifficulty = 'regular'
 settings.rollMode = 'publicroll' // cspell:disable-line
@@ -127,44 +128,90 @@ test('a loss the round\'s budget takes whole costs the actor no Sanity', async (
   assert.equal(load.actorLostSan, false)
 })
 
+const KEEPER = { id: 'keeper', isGM: true, active: true }
+const PLAYER = { id: 'player', isGM: false, active: true }
+
 /**
- * The Keeper chooses a real-time bout on an insane investigator's card, as its button does, and returns the card's saved data and the actor
- * @param {boolean} hasPlayerOwner whether a player owns the actor
- * @returns {Promise<object>} { load, actor, rolls }
+ * A d10 that always rolls 6, saved and restored as Foundry's Roll is
  */
-async function keeperChoosesBout (hasPlayerOwner) {
+class D10 {
+  /**
+   * Roll it
+   * @returns {Promise<D10>} the roll, its total 6
+   */
+  async roll () {
+    this.total = 6
+    return this
+  }
+
+  /**
+   * The roll's data, as sent through the socket
+   * @returns {object}
+   */
+  toJSON () {
+    return { total: this.total }
+  }
+
+  /**
+   * A roll rebuilt from its data
+   * @param {object} data
+   * @returns {D10}
+   */
+  static fromData (data) {
+    return Object.assign(new D10(), data)
+  }
+}
+
+/**
+ * Run a step of an insane investigator's card as the given user, with the d10 rolling 6, and return the card as saved, the actor, the rolls on the message, the Keeper actions asked and the errors shown
+ * @param {Function} step given the card's message, runs the step
+ * @param {object} options
+ * @param {boolean} options.hasPlayerOwner whether a player owns the actor
+ * @param {object} options.user the user running the step
+ * @param {Array} options.users the users connected
+ * @param {object} options.load the card's saved fields over an insane investigator's
+ * @returns {Promise<object>} { load, actor, rolls, requested, errors }
+ */
+async function onCard (step, { hasPlayerOwner = true, user = KEEPER, users = [KEEPER], load = {} } = {}) {
   const card = await sanCheck({ sanMin: '1', sanMax: '1D10', sanReason: 'Ghoul', sourceUuid: '', difficulty: false, poolModifier: 0 })
-  const load = (await card.getChatData()).flags.CoC7.load
+  const base = (await card.getChatData()).flags.CoC7.load
   const actor = { hasPlayerOwner, hasIndefInsane: true, enterBoutOfMadness: mock.fn(async () => ({})) }
   documents['Actor.investigator'] = actor
-  const message = { id: 'message', rolls: [], flags: { CoC7: { load: { ...load, hasInsanity: true, temporaryInsane: true, intRolled: true } } } }
+  const message = { id: 'message', rolls: [], flags: { CoC7: { load: { ...base, hasInsanity: true, temporaryInsane: true, intRolled: true, ...load } } } }
   // The click saves the card without waiting for it, so the card is kept and read once the click is done
-  let saved
+  let saved = null
   const update = mock.method(CoC7SanCheckCard.prototype, 'updateMessage', function () {
     saved = this
   })
+  const requested = mock.method(CoC7SystemSocket, 'requestKeeperAction', () => true)
+  const errors = []
+  globalThis.ui = { notifications: { error: key => errors.push(key), warn: () => {} } }
+  game.user = user
+  game.users = users
   const roll = globalThis.Roll
-  globalThis.Roll = class {
-    /**
-     * A d10 that always rolls 6
-     * @returns {Promise<object>} the roll, its total 6
-     */
-    async roll () {
-      return { total: 6 }
-    }
-  }
+  globalThis.Roll = D10
   try {
-    await CoC7SanCheckCard._onClickEvent({ currentTarget: { dataset: { action: 'enterBoutOfMadnessRealTime' } } }, message)
+    await step(message)
   } finally {
     globalThis.Roll = roll
     update.mock.restore()
+    requested.mock.restore()
   }
-  return { load: (await saved.getChatData()).flags.CoC7.load, actor, rolls: message.rolls }
+  return { load: saved && (await saved.getChatData()).flags.CoC7.load, actor, rolls: message.rolls, requested: requested.mock.calls.map(call => call.arguments[0]), errors }
+}
+
+/**
+ * Click the card's button of the given action
+ * @param {string} action
+ * @returns {Function} the step
+ */
+function click (action) {
+  return message => CoC7SanCheckCard._onClickEvent({ currentTarget: { dataset: { action } } }, message)
 }
 
 // The bout's length decides the investigator's fate, so its player rolls it; an NPC's is the Keeper's die (diary decision 2026-12-10: players roll their own investigator's dice)
 test('the Keeper\'s choice of a real-time bout for a player\'s investigator rolls nothing and leaves the length to the player', async () => {
-  const { load, actor, rolls } = await keeperChoosesBout(true)
+  const { load, actor, rolls } = await onCard(click('enterBoutOfMadnessRealTime'))
   assert.equal(load.boutRealTime, true)
   assert.equal(load.boutOfMadnessResolved, false)
   assert.equal(load.boutDuration, 0)
@@ -173,9 +220,34 @@ test('the Keeper\'s choice of a real-time bout for a player\'s investigator roll
 })
 
 test('the Keeper\'s choice of a real-time bout for an NPC rolls its length at once, on the card', async () => {
-  const { load, actor, rolls } = await keeperChoosesBout(false)
+  const { load, actor, rolls } = await onCard(click('enterBoutOfMadnessRealTime'), { hasPlayerOwner: false })
   assert.equal(load.boutOfMadnessResolved, true)
   assert.equal(load.boutDuration, 6)
   assert.deepEqual(actor.enterBoutOfMadness.mock.calls[0].arguments, [true, 6])
+  assert.equal(rolls.length, 1)
+})
+
+// The bout table is a world document a player may not see, so the player's roll enters the bout on the Keeper's client (diary decision 2026-12-10: the bout table rolled on the Keeper's client)
+test('the player\'s roll of the bout\'s length is sent to the Keeper, who enters the bout; the player\'s client rolls no table', async () => {
+  const { load, actor, requested, errors } = await onCard(click('roll-bout-duration'), { user: PLAYER, users: [KEEPER, PLAYER], load: { boutRealTime: true } })
+  assert.equal(load, null)
+  assert.equal(actor.enterBoutOfMadness.mock.callCount(), 0)
+  assert.deepEqual(requested, [{ type: 'sanCheckBoutDuration', messageId: 'message', roll: { total: 6 } }])
+  assert.deepEqual(errors, [])
+})
+
+test('with no Keeper connected the player\'s roll of the bout\'s length rolls nothing and tells the player', async () => {
+  const { actor, requested, errors } = await onCard(click('roll-bout-duration'), { user: PLAYER, users: [PLAYER], load: { boutRealTime: true } })
+  assert.equal(actor.enterBoutOfMadness.mock.callCount(), 0)
+  assert.deepEqual(requested, [])
+  assert.deepEqual(errors, ['CoC7.ErrorMissingKeeperUser'])
+})
+
+test('the Keeper\'s client enters the bout the player rolled, once, with the roll on the card', async () => {
+  const sent = message => CoC7SanCheckCard.keeperEntersBout(message, { total: 6 }).then(() => CoC7SanCheckCard.keeperEntersBout({ ...message, flags: { CoC7: { load: { ...message.flags.CoC7.load, boutOfMadnessResolved: true } } } }, { total: 4 }))
+  const { load, actor, rolls } = await onCard(sent, { load: { boutRealTime: true } })
+  assert.equal(load.boutOfMadnessResolved, true)
+  assert.equal(load.boutDuration, 6)
+  assert.deepEqual(actor.enterBoutOfMadness.mock.calls.map(call => call.arguments), [[true, 6]])
   assert.equal(rolls.length, 1)
 })

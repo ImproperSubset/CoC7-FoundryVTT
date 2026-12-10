@@ -267,7 +267,8 @@ export default class CoC7Utilities {
         const isCriticalWounds = !game.settings.get(FOLDER_ID, 'pulpRuleIgnoreMajorWounds') && actor.hasConditionStatus(STATUS_EFFECTS.criticalWounds)
         const dailySanityLoss = actor.system.attribs.san.dailyLoss
         const currentSanityLimit = actor.system.attribs.san.dailyLimit
-        const dailySanityLimit = Math.floor(actor.system.attribs.san.value / 5)
+        // Keeper Rulebook p. 156, one-fifth or more (diary decision 2026-12-10: the daily limit a fifth rounded up)
+        const dailySanityLimit = Math.ceil(actor.system.attribs.san.value / 5)
         const hpValue = actor.system.attribs.hp.value
         const hpMax = actor.system.attribs.hp.max
         const mpValue = actor.system.attribs.mp.value

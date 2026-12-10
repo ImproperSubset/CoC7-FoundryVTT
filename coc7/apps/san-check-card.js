@@ -209,8 +209,7 @@ export default class CoC7SanCheckCard {
         {
           const check = await CoC7SanCheckCard.loadFromMessage(message)
           if (check && !check.#boutOfMadnessResolved) {
-            await check.rollBoutDuration()
-            check.updateMessage()
+            await check.playerRollsBoutDuration()
           } else if (!check) {
             ui.notifications.warn('CoC7.Errors.UnparsableMessage', { localize: true })
           }
@@ -504,8 +503,49 @@ export default class CoC7SanCheckCard {
    * Keeper Rulebook p. 157: the bout lasts 1D10 rounds played out in real time, or 1D10 hours summarized; the Keeper chose which
    */
   async rollBoutDuration () {
+    await this.#enterBout(await new Roll('1D10').roll())
+  }
+
+  /**
+   * The user's click rolls the bout's 1D10; the bout table, a world document a player may not see, is rolled and the bout entered on the Keeper's client, which saves the card with the roll on it, so Dice So Nice shows it; with no Keeper connected nothing is rolled and the player is told (diary decision 2026-12-10: the bout table rolled on the Keeper's client)
+   */
+  async playerRollsBoutDuration () {
+    if (game.user.isGM) {
+      await this.rollBoutDuration()
+      this.updateMessage()
+    } else if (!game.users.find(user => user.active && user.isGM)) {
+      ui.notifications.error('CoC7.ErrorMissingKeeperUser', { localize: true })
+    } else {
+      const roll = await new Roll('1D10').roll()
+      CoC7SystemSocket.requestKeeperAction({
+        type: 'sanCheckBoutDuration',
+        messageId: this.message.id,
+        roll: roll.toJSON()
+      })
+    }
+  }
+
+  /**
+   * On the Keeper's client, enter the bout a player rolled the length of, once, and save the card
+   * @param {Document} message
+   * @param {object} rollData the player's evaluated 1D10
+   */
+  static async keeperEntersBout (message, rollData) {
+    const check = await CoC7SanCheckCard.loadFromMessage(message)
+    if (check && !check.#boutOfMadnessResolved) {
+      await check.#enterBout(Roll.fromData(rollData))
+      await check.updateMessage()
+    }
+  }
+
+  /**
+   * Enter the bout with its length rolled, the roll carried on the card's message
+   * @param {Roll} roll the evaluated 1D10
+   */
+  async #enterBout (roll) {
     const actor = (await this.actor)
-    this.#boutDuration = await this.#rollOnCard('1D10')
+    this.message?.rolls.push(roll)
+    this.#boutDuration = roll.total
     this.#boutResult = await actor.enterBoutOfMadness(this.#boutRealTime, this.#boutDuration)
     this.#boutOfMadnessResolved = true
     if (this.#boutSummary) {
