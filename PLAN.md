@@ -16,15 +16,15 @@
   and each award with its own Roll button, which the player or the Keeper
   presses. Each roll posts its result to everyone, its dice on the message so
   Dice So Nice shows them, as `CLAUDE.md` says; a skill roll improves the skill
-  by upstream's rule, as the rules task above corrects it, and clears its tick;
-  a skill reaching 90 for the first time adds a Roll button for its 2D6 Sanity;
-  an award raises or lowers Sanity through `setSan` alone, an adjustment counted
-  in no day's loss and bringing no INT roll or insanity, which `CLAUDE.md`'s
-  Sanity paragraph states as an exception to every loss going through
-  `loseSanity`. `CLAUDE.md` describes the feature; live tests cover the Keeper's
-  dialog, a player's rolls and an award each way. Checked by: `npm test` and the
-  new live tests passing, each shown failing on the old code. Starts once the
-  rules task above is merged, since both change `developSkills`.
+  by the Keeper Rulebook's rule `CLAUDE.md` states, as 9b428a84 brought
+  `developSkills` to it, and clears its tick; a skill reaching 90 for the first
+  time adds a Roll button for its 2D6 Sanity; an award raises or lowers Sanity
+  through `setSan` alone, an adjustment counted in no day's loss and bringing no
+  INT roll or insanity, which `CLAUDE.md`'s Sanity paragraph states as an
+  exception to every loss going through `loseSanity`. `CLAUDE.md` describes the
+  feature; live tests cover the Keeper's dialog, a player's rolls and an award
+  each way. Checked by: `npm test` and the new live tests passing, each shown
+  failing on the old code.
 
   - CC_PLAN_DECISION: the development phase rolled on chat cards
     - Operator's words: "when the Keeper hits the Development Phase button there
