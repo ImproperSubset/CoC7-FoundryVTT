@@ -1,5 +1,5 @@
 // Development, ticks and tomes as the Keeper Rulebook has them: p. 94, a development roll improves a skill where it is higher than the skill or over 95, and no tick is earned if the roll used a bonus die; p. 99, nor if Luck points altered it; p. 175, a tome is a Mythos reference once a full study of it is completed
-import { documents, settings } from './foundry-stubs.js'
+import { documents, settings, unrolledPoolData } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -33,9 +33,7 @@ class TestRoll {
    * @returns {object}
    */
   toJSON () {
-    return {
-      terms: this.formula.split('+').filter(part => part !== '').map(part => ({ class: (part.endsWith('d10') ? 'Die' : 'CoC7DecaderDie'), number: parseInt(part, 10), results: [] }))
-    }
+    return unrolledPoolData(this.formula)
   }
 
   /**

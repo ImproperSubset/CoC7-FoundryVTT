@@ -20,6 +20,17 @@ export function strict (name, values = {}) {
 }
 
 /**
+ * A dice pool formula's Roll data, as Foundry's toJSON gives it before the roll: each term a die, the units d10 or a tens die, unrolled
+ * @param {string} formula such as 1dt+1d10+1dt
+ * @returns {object}
+ */
+export function unrolledPoolData (formula) {
+  return {
+    terms: formula.split('+').filter(part => part !== '').map(part => ({ class: (part.endsWith('d10') ? 'Die' : 'CoC7DecaderDie'), number: parseInt(part, 10), results: [] }))
+  }
+}
+
+/**
  * Documents returned by fromUuid, keyed by uuid
  */
 export const documents = {}
