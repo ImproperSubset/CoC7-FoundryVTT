@@ -238,13 +238,14 @@ if [[ -n "${ran}" ]]; then
     vskip_now="Metrics: Vitest set aside ${vskipped} skipped, ${vtodo} todo."
 fi
 
-# In a fork, the copies upstream's code does not have, as hh-clones lists them,
-# and the coverage of the lines changed since upstream's code: the fork's tests,
+# In a fork, the copies on lines it changed since upstream's code, as hh-clones
+# lists them, and the coverage of those changed lines: the fork's tests,
 # run by its own `npm test` under c8, which collects Node's coverage from any
 # Node command, read by diff-cover against that commit. Whole-file coverage
 # would mostly measure upstream's lines (diary decision 2026-11-14: copies in a
-# fork counted against upstream's release) (diary decision 2026-11-14: coverage
-# in a fork counted on its own changed lines). Both tools are pinned here.
+# fork counted against upstream's release) (diary decision 2026-12-10: a fork's
+# copies told by the lines it changed) (diary decision 2026-11-14: coverage in a
+# fork counted on its own changed lines). Both tools are pinned here.
 here="$(dirname "$0")"
 fork_dup_now=""
 fork_dup_pattern="Metrics: the fork's own duplication [0-9]+ sets from [0-9]+ clones\\."

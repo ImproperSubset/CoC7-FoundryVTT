@@ -18,12 +18,11 @@ path is a link to `bin/hh-clones`), whose header says how it finds and ranks the
 sets. The lines a fix would remove are an upper bound: jscpd matches text, so a
 set's range can run past the code that is really copied.
 
-- Name the test files with `--test` globs from the project root, as the
-  project's rules pack names them: `--test 'tests/**'` for the Python pack,
-  `--test '**/*.test.ts'` for the TypeScript pack. A project without a pack
-  names them in its `CLAUDE.md`; where it does not, read its test runner's
-  config for the pattern, and say which globs were used. A project with no tests
-  passes `--no-tests`.
+- Name the test files with `--test` globs from the project root:
+  `--test 'tests/**'` for the Python pack, `--test '**/*.test.ts'` for the
+  TypeScript pack. A project without a pack names them in its `CLAUDE.md`; where
+  it does not, read its test runner's config for the pattern, and say which
+  globs were used. A project with no tests passes `--no-tests`.
 - Arguments after `--` go to jscpd, such as `-- --min-lines 10`.
 - Exit 2 means it could not run, and its message says why. Stop and report it;
   it never means no duplication.
@@ -118,10 +117,9 @@ written differently, which no clone set shows. It is never run at commit or at a
 wrap, since its pairs need reading and nearly all prove different jobs.
 
 - Run `.hh/shared/hh-clones --similar` with the same `--test` globs as step 1.
-  It lists pairs with their scores, highest first, as its header says. Pairs
-  already judged are skipped, as recorded in `.jscpd-judged.toml`, and the
-  summary counts them; one listed again says why, its score risen. Exit 2 means
-  the check could not run; stop and report it, as in step 1.
+  It lists pairs, and skips those already judged in `.jscpd-judged.toml`, as its
+  header says. Exit 2 means the check could not run; stop and report it, as in
+  step 1.
 - Read both functions of every pair, in full, with their callers. Most pairs at
   these bars are related code, not duplicates: a function and its inverse, two
   parsers of different layouts. Keep a pair only when both do the same job, and

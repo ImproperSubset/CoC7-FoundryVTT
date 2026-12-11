@@ -455,18 +455,21 @@ def check_citation(
     return None
 
 
-def flatten(text: str) -> tuple[str, list[int]]:
+def flatten(text: str, *, markdown: bool) -> tuple[str, list[int]]:
     """Join text's lines into one, for matching citations that wrap.
 
-    Each line loses its leading comment marker, such as `//`, `#` or `*`, and
-    each run of whitespace becomes one space. Returns the joined text and the
-    offset in it where each line starts.
+    Outside Markdown each line loses its leading comment marker, such as `//`,
+    `#` or `*`; a Markdown file has no line comments, so its lines keep a
+    leading `--` or `#` as text (diary decision 2026-12-09: hh-drift strips no
+    comment marker in a Markdown file). Each run of whitespace becomes one
+    space. Returns the joined text and the offset in it where each line starts.
     """
     parts: list[str] = []
     starts: list[int] = []
     offset = 0
     for raw in text.splitlines():
-        part = re.sub(r"\s+", " ", COMMENT_LEADER.sub("", raw)).strip()
+        line = raw if markdown else COMMENT_LEADER.sub("", raw)
+        part = re.sub(r"\s+", " ", line).strip()
         starts.append(offset)
         parts.append(part)
         offset += len(part) + 1
@@ -482,7 +485,7 @@ def check_citations(root: Path, decisions: list[Decision], findings: list[str]) 
         text = read_text(root / rel)
         if text is None:
             continue
-        flat, starts = flatten(text)
+        flat, starts = flatten(text, markdown=rel.endswith(".md"))
         for m in CITE_START.finditer(flat):
             line = bisect.bisect_right(starts, m.start())
             finding = check_citation(rel, line, m[1], flat[m.end() :], by_date)

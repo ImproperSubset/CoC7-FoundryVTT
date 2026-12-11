@@ -39,7 +39,10 @@
 # since a user's push.followTags would send tags too, and the read is written
 # to a file, made under TMPDIR, whose name the commands carry (diary decision
 # 2026-11-23: the wrap's push check sends the branch alone and reads from a
-# file). The file is removed on a refusal after it is made, and the commands
+# file). The read shows what a merge's resolution added with --remerge-diff,
+# which git allows with --output, as it does not --cc (diary decision
+# 2026-12-09: the public-push read shows a merge with `--remerge-diff`).
+# The file is removed on a refusal after it is made, and the commands
 # end with its removal (diary decision 2026-11-23: the wrap's push read removed
 # once done).
 set -uo pipefail
@@ -129,7 +132,7 @@ fi
 
 echo "read first: ${why}"
 echo "  git fetch --prune origin"
-echo "  git log -p --cc ${branch} --not --remotes=origin --output=${read_file}"
+echo "  git log -p --remerge-diff ${branch} --not --remotes=origin --output=${read_file}"
 echo "  wc -l ${read_file}"
 echo "  git push --no-follow-tags origin ${branch}"
 echo "  rm -f ${read_file}"

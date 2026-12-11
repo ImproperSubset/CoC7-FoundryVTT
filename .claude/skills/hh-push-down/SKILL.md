@@ -20,9 +20,7 @@ loads, before it reads a file, only the guidance every piece of work needs, that
 guidance for one kind of work loads when that work's files are touched, and that
 nothing loads that changes no session's action. This skill finds the passages
 that miss that aim and proposes where each goes, or that it be cut. It changes
-nothing until the operator agrees a finding, and then makes only that change. No
-outside tool makes this judgment; the record of what loads is Claude Code's own
-`InstructionsLoaded` hook.
+nothing until the operator agrees a finding, and then makes only that change.
 
 The ladder, from what loads most to what loads least: the shared principles; a
 rules pack's rule; the project's `CLAUDE.md`; a path-scoped rule, which loads
@@ -193,8 +191,7 @@ For each passage placed higher than its reach, give:
 A shared rule's new rule or new scope is written with its patterns twice, as
 `globs` for rulesync and as `paths` for hh-rules' own sessions, as hh-rules'
 `.claude/rules/hh-rules-rule-files.md` says. A client's own rule carries only
-`paths`, and its name is `.claude/rules/<project>-<topic>.md`, as the
-`rule-load-test` rule says.
+`paths`, and is named as the `rule-load-test` rule says.
 
 ## 4. Name stray material
 
@@ -202,13 +199,11 @@ Name each passage that, by the principles' rules for docs in their section "Docs
 and the diary", belongs nowhere in the guidance files: history, dates, counts or
 versions that go stale, save in a reference file under `.hh/docs/` on outside
 work; how the system used to work; a restatement of what the code shows; a
-reason that prevents no future edit and marks no edge of its rule; a passage
-said in two files that load together, as step 2 finds; a citation left in the
-text of a `CLAUDE.md` or a rule, where the principles put it in a comment after
-its passage; anything not yet true, such as behaviour not built or a decision on
-work not done, which belongs in the plan; reference read on demand, which
-belongs in `.hh/docs/`; or material for people, which belongs in the README. Say
-where each would go, or that it is to be cut.
+citation left in the text of a `CLAUDE.md` or a rule, where the principles put
+it in a comment after its passage; anything not yet true, such as behaviour not
+built or a decision on work not done, which belongs in the plan; reference read
+on demand, which belongs in `.hh/docs/`; or material for people, which belongs
+in the README. Say where each would go, or that it is to be cut.
 
 ## 5. Report, and apply what is agreed
 
