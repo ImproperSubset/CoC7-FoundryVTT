@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7Utilities from './utilities.js'
 
 const SETTINGS = {
   pulpRules: {
@@ -21,6 +22,20 @@ const SETTINGS = {
       optional: 'SETTINGS.InitiativeRuleOptional'
     },
     onChange: rule => CoC7SettingsGameRules.setInitiativeOptions(rule)
+  },
+  // The development phase rolled on chat cards the Keeper sends, or upstream's from the sheets (diary decision 2026-12-11: the development phase rolled on chat cards)
+  developmentPhase: {
+    name: 'SETTINGS.DevelopmentPhase',
+    hint: 'SETTINGS.DevelopmentPhaseHint',
+    scope: 'world',
+    config: false,
+    default: 'cards',
+    type: String,
+    choices: {
+      cards: 'SETTINGS.DevelopmentPhaseCards',
+      sheets: 'SETTINGS.DevelopmentPhaseSheets'
+    },
+    onChange: () => CoC7SettingsGameRules.developmentPhaseChanged()
   },
   developmentRollForLuck: {
     name: 'SETTINGS.developmentRollForLuck',
@@ -206,6 +221,14 @@ export default class CoC7SettingsGameRules extends foundry.applications.api.Hand
     footer: {
       template: 'templates/generic/form-footer.hbs'
     }
+  }
+
+  /**
+   * The development phase setting changed: the Keeper's tools drawn again, since they hold the phase's controls, and the open sheets, which show its controls on the sheet or not
+   */
+  static async developmentPhaseChanged () {
+    await ui.controls?.render({ reset: true })
+    await CoC7Utilities.refreshOpenOwnerCharacterSheets()
   }
 
   /**

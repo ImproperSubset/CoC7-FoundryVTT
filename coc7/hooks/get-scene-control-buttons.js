@@ -2,6 +2,7 @@
 import { FOLDER_ID } from '../constants.js'
 import CoC7ActorImporterDialog from '../apps/actor-importer-dialog.js'
 import CoC7InvestigatorWizard from '../apps/investigator-wizard.js'
+import CoC7DevelopmentPhase from '../apps/development-phase.js'
 import CoC7Utilities from '../apps/utilities.js'
 import CoCIDActorUpdateItems from '../apps/coc-id-actor-update-items.js'
 import CoCIDCompendiumPopulate from '../apps/coc-id-compendium-populate.js'
@@ -19,14 +20,23 @@ export default function (controls) {
     activeTool: null,
     visible: game.user.isGM,
     tools: {
-      devphase: {
-        toggle: true,
-        icon: 'fa-solid fa-angle-double-up',
-        name: 'devphase',
-        active: game.settings.get(FOLDER_ID, 'developmentEnabled'),
-        title: 'CoC7.DevPhase',
-        onChange: (event, toggled) => CoC7Utilities.toggleDevPhase(toggled)
-      },
+      // With the phase on chat cards the control is a button opening the Keeper's dialog, not upstream's switch (diary decision 2026-12-11: the development phase rolled on chat cards)
+      devphase: (CoC7DevelopmentPhase.onChatCards()
+        ? {
+          button: true,
+          icon: 'fa-solid fa-angle-double-up',
+          name: 'devphase',
+          title: 'CoC7.DevPhase',
+          onChange: () => CoC7DevelopmentPhase.open()
+        }
+        : {
+          toggle: true,
+          icon: 'fa-solid fa-angle-double-up',
+          name: 'devphase',
+          active: game.settings.get(FOLDER_ID, 'developmentEnabled'),
+          title: 'CoC7.DevPhase',
+          onChange: (event, toggled) => CoC7Utilities.toggleDevPhase(toggled)
+        }),
       charcreate: {
         toggle: true,
         icon: 'fa-solid fa-user-edit',

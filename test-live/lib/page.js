@@ -257,11 +257,12 @@ export function installLiveTest () {
        * @param {boolean} options.shiftKey
        * @param {boolean} options.altKey
        * @param {boolean} options.right a right click
+       * @param {boolean} options.double a double click, two clicks as a person makes them in haste
        * @returns {Promise}
        */
-      const click = async (page, selector, { shiftKey = false, altKey = false, right = false } = {}) => {
+      const click = async (page, selector, { shiftKey = false, altKey = false, right = false, double = false } = {}) => {
         const modifiers = [...(shiftKey ? ['Shift'] : []), ...(altKey ? ['Alt'] : [])]
-        await inputs.clickAs(user(page), selector, { ...(modifiers.length ? { modifiers } : {}), ...(right ? { button: 'right' } : {}) })
+        await inputs.clickAs(user(page), selector, { ...(modifiers.length ? { modifiers } : {}), ...(right ? { button: 'right' } : {}), ...(double ? { clickCount: 2 } : {}) })
       }
       const release = async page => {
         const record = await inPage(page, () => globalThis.liveTest.releaseDice())
@@ -792,6 +793,71 @@ export function installLiveTest () {
           for (const message of game.messages) {
             made.messages.add(message.id)
           }
+        },
+
+        /**
+         * Assign each player the character given by the player's name, and no character to any other player, each set back when the scenario's documents are removed. Entered below the control: the Keeper assigns a character in each player's User Configuration, the rule under test being what the development phase does with the assigned characters and not how they came to be assigned
+         * @param {object} characters { [player's name]: actor }
+         * @returns {Promise}
+         */
+        assignCharacters: async characters => {
+          made.users ??= {}
+          for (const user of game.users.players) {
+            if (!(user.id in made.users)) {
+              made.users[user.id] = user.character?.id ?? null
+            }
+            await user.update({ character: characters[user.name]?.id ?? null })
+          }
+        },
+
+        /**
+         * The Keeper begins the development phase rolled on chat cards, as play does: the Keeper's tools' Development Phase, each award added with the dialog's plus button and typed, then the dialog's confirmation; waits for the public message and one card for each investigator the dialog listed
+         * @param {object} options
+         * @param {Array} options.awards [{ reason, formula }]
+         * @returns {Promise<object>} { listed, begun, cards }: what the dialog listed, each { name, skills }, the skills as shown; the public message; and the cards
+         */
+        beginDevelopment: async ({ awards = [] } = {}) => {
+          // Entered below the control: the phase rolled on chat cards, the Game Rules setting's default, chosen as setup, since a world may hold either
+          await t.setting('developmentPhase', 'cards')
+          // The tools drawn from the settings as they stand: a scenario before set the setting back below the control, which leaves the tool drawn as it was
+          await ui.controls.render({ reset: true })
+          await t.keeperTool('devphase')
+          const dialog = '.application.dialog.development-phase-dialog'
+          await waitFor(() => document.querySelector(dialog))
+          const listed = [...document.querySelectorAll(dialog + ' .development-investigator')].map(fieldset => ({
+            name: fieldset.querySelector('legend').textContent.trim(),
+            skills: [...fieldset.querySelectorAll('.development-skill')].map(skill => skill.textContent.trim())
+          }))
+          for (const [index, award] of awards.entries()) {
+            await t.click('Keeper', dialog + ' [data-development-add-award]')
+            const row = dialog + ' .development-award:nth-child(' + (index + 1) + ')'
+            await t.fill('Keeper', row + ' input[name="reason"]', award.reason)
+            await t.fill('Keeper', row + ' input[name="formula"]', award.formula)
+          }
+          await t.click('Keeper', dialog + ' button[data-action="confirm"]')
+          const begun = await t.newMessage(m => m.content.includes('development-phase-begun'))
+          await waitFor(() => t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7DevelopmentCard').length === listed.length)
+          await t.click('Keeper', '#scene-controls [data-control="tokens"]')
+          return { listed, begun, cards: t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7DevelopmentCard').sort((a, b) => a.timestamp - b.timestamp) }
+        },
+
+        /**
+         * A user presses a development card's Roll for a row, the Keeper's page fixed to the dice given, since a player cannot save the Keeper's card and the Keeper's client makes the roll; waits until the card records the row rolled
+         * @param {string} page 'Keeper' or a player's name, the one pressing
+         * @param {Document} card
+         * @param {string} key the row's
+         * @param {Array} dice
+         * @param {object} options
+         * @param {boolean} options.double pressed twice in haste
+         * @returns {Promise<Array>} the messages the roll posted, other than the card
+         */
+        rollDevelopment: async (page, card, key, dice, { double = false } = {}) => {
+          const before = new Set(game.messages.map(m => m.id))
+          await t.dice('Keeper', dice)
+          await t.clickCard(page, card.id, 'button[data-development-row="' + key + '"]', { double })
+          await waitFor(() => game.messages.get(card.id).flags.CoC7.load.rows.find(row => row.key === key)?.rolled)
+          await release('Keeper')
+          return game.messages.filter(m => !before.has(m.id)).sort((a, b) => a.timestamp - b.timestamp)
         },
 
         /**
@@ -1763,6 +1829,8 @@ export function installLiveTest () {
        * @returns {Promise}
        */
       t.developmentPhase = async (actor, dice) => {
+        // Entered below the control: the phase rolled from the sheets, upstream's, chosen as setup, the rule under test being the sheets' phase and not the Game Rules choice (diary decision 2026-12-11: the development phase rolled on chat cards)
+        await t.setting('developmentPhase', 'sheets')
         if (!game.settings.get('CoC7', 'developmentEnabled')) {
           await t.setting('developmentEnabled', false)
           // The tools drawn from the settings as they stand: a scenario before set the setting back below the control, which leaves the toggle drawn as it was
@@ -1836,6 +1904,9 @@ export function installLiveTest () {
       await Actor.implementation.deleteDocuments(made.actors.filter(id => game.actors.has(id)))
       for (const [key, value] of Object.entries(made.settings ?? {})) {
         await game.settings.set('CoC7', key, value)
+      }
+      for (const [id, character] of Object.entries(made.users ?? {})) {
+        await game.users.get(id)?.update({ character })
       }
       if (kept) {
         await ChatMessage.implementation.deleteDocuments(game.messages.filter(m => !kept.has(m.id)).map(m => m.id))

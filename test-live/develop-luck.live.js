@@ -1,5 +1,5 @@
 // Live tests of game.CoC7.developLuck, CLAUDE.md's sentence on it: it applies actor.developLuck()'s gain to a rolled Luck check card's d100, at most once per card, and returns whether it did; and of the development phase's messages, which carry their rolls and show each number opening to its dice
-// Entered below the control: developLuck is a helper the operator's modules call, with no control of its own, so each scenario calls it in a page as a module's script would
+// Entered below the control: developLuck is a helper the operator's modules call, with no control of its own, so each scenario calls it in a page as a module's script would; and the scenarios that click the sheet's development controls choose the phase rolled from the sheets as setup, the rule under test being the sheets' controls and not the Game Rules choice (diary decision 2026-12-11: the development phase rolled on chat cards)
 // Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, Luck 50, Firearms (Handgun) 60
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0. A Luck improvement rolls 1D10 where the d100 is over the Luck
 import { test } from 'node:test'
@@ -46,6 +46,7 @@ const results = await runScenarios([
   // Source: Pulp Cthulhu v1.7, p. 62, "Luck Recovery": a d100 above current Luck adds 2D10+10, one not above adds 1D10+5, and Luck may never exceed 99
   ['under the Pulp rule a Luck recovery above Luck adds 2D10+10, one not above 1D10+5, and Luck stops at 99', async t => {
     await t.setting('developmentEnabled', true)
+    await t.setting('developmentPhase', 'sheets')
     await t.gameRule('developmentRollForLuck', true)
     await t.gameRule('pulpRuleDevelopmentRollLuck', true)
     const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
@@ -64,6 +65,7 @@ const results = await runScenarios([
   // Source: Keeper Rulebook v1.9, p. 99, the optional Luck recovery: a d100 above current Luck adds 1D10; Pulp Cthulhu v1.7, p. 26, the Lucky talent: an additional +1D10 when Luck Recovery rolls are made, which an effect on the investigator gives as the Luck recovery bonus
   ['the investigator Luck recovery bonus is added to the gain', async t => {
     await t.setting('developmentEnabled', true)
+    await t.setting('developmentPhase', 'sheets')
     await t.gameRule('developmentRollForLuck', true)
     const lucky = await t.spawn('Live Shooter', { name: 'Lucky', at: { x: 2, y: 2 } })
     await game.actors.get(lucky.id).createEmbeddedDocuments('ActiveEffect', [{ name: 'Lucky', transfer: true, disabled: false, changes: [{ key: 'system.config.luckRecovery', mode: 5, type: 'override', value: '1D10' }] }])
@@ -93,6 +95,7 @@ const results = await runScenarios([
   }],
   ['a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice', async t => {
     await t.setting('developmentEnabled', true)
+    await t.setting('developmentPhase', 'sheets')
     const developer = await t.spawn('Live Shooter', { name: 'Master', at: { x: 2, y: 2 } })
     const skill = game.actors.get(developer.id).items.find(i => i.name === 'Firearms (Handgun)')
     // Firearms (Handgun) 60 raised by 25 experience to 85, marked by a check passed in play

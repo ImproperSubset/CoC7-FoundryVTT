@@ -302,38 +302,41 @@ Sanity follows the Keeper Rulebook, pp. 154-158. Every Sanity loss goes through
 the actor's `loseSanity`: the Sanity check card's, a tome's, a rolled value
 applied to Sanity, and Sanity paid as a cost, a spell's included; an edit on the
 sheet or the token bar is a correction and calls `setSan` alone, which sets no
-status and counts nothing in the day's loss. The daily limit is a fifth of
-Sanity rounded up, so a loss below a fifth, as p. 156's "one-fifth (or more)"
-has it, never reaches it. Before a loss, where nothing has been lost today and
-the daily limit is below a fifth of current Sanity, the limit becomes that
-fifth, so an investigator never rested is not made indefinitely insane by a
-first loss; the fifth is otherwise the one a rest stores, of the Sanity at the
-day's start. After the loss, on what the actor took after any talent: Sanity at
-0 is permanent insanity; the day's loss reaching the limit sets Insanity
-(`indefInsane`) and brings a bout; an investigator already insane goes into a
-bout on any loss, 5 or more included, and is asked no INT roll, whose result
-would change nothing (p. 158); and otherwise a loss of 5 or more asks the INT
-roll. The Sanity check card runs these steps itself; any other loss that brings
-one posts a card already past its loss for the investigator's player. An INT
-success sets Insanity, which stands for temporary insanity too and which the
-Keeper removes by hand, and its 1D10 hours are the player's to roll on the card.
-The Bout of Madness status (`tempoInsane`) is set only when a bout begins: the
-Keeper chooses real time or a summary, the player rolls its 1D10 rounds or hours
-on the card, and an actor no player owns rolls both at once; a summary bout sets
-no status. The player's roll of the bout's length is sent to the Keeper's
-client, which rolls the bout table, a world document a player may not see,
-enters the bout and saves the card with the roll; with no Keeper connected
-nothing is rolled and the player is told a Keeper is missing. In a started
-combat, at each of the investigator's turn starts, on the active Keeper's
-client, the rounds left, read from the Bout effect's own duration, are whispered
-to its owners and the Keeper, once a combat round, so a turn started again in
-the same round says nothing a second time, and at 0, or when the combat ends,
-the Bout of Madness is removed and its end whispered; outside combat the Keeper
-ends the bout with the card's button. Insanity from a Mythos tome offers the
-Cthulhu Mythos award, as a creature's does (p. 164), with no cap on the tome's
-losses. Mythos Hardened stays the Keeper's tick, not set by the system when
-Cthulhu Mythos rises above Sanity, because the change is permanent and the
-Keeper approves it.
+status and counts nothing in the day's loss. A development phase's Sanity award,
+and its 2D6 for a skill first reaching 90%, are adjustments, not losses: they
+call `setSan` alone with its `adjust` option, which counts nothing in the day's
+loss and offers no talent or Luck against a decrease, so no award brings an INT
+roll or insanity. The daily limit is a fifth of Sanity rounded up, so a loss
+below a fifth, as p. 156's "one-fifth (or more)" has it, never reaches it.
+Before a loss, where nothing has been lost today and the daily limit is below a
+fifth of current Sanity, the limit becomes that fifth, so an investigator never
+rested is not made indefinitely insane by a first loss; the fifth is otherwise
+the one a rest stores, of the Sanity at the day's start. After the loss, on what
+the actor took after any talent: Sanity at 0 is permanent insanity; the day's
+loss reaching the limit sets Insanity (`indefInsane`) and brings a bout; an
+investigator already insane goes into a bout on any loss, 5 or more included,
+and is asked no INT roll, whose result would change nothing (p. 158); and
+otherwise a loss of 5 or more asks the INT roll. The Sanity check card runs
+these steps itself; any other loss that brings one posts a card already past its
+loss for the investigator's player. An INT success sets Insanity, which stands
+for temporary insanity too and which the Keeper removes by hand, and its 1D10
+hours are the player's to roll on the card. The Bout of Madness status
+(`tempoInsane`) is set only when a bout begins: the Keeper chooses real time or
+a summary, the player rolls its 1D10 rounds or hours on the card, and an actor
+no player owns rolls both at once; a summary bout sets no status. The player's
+roll of the bout's length is sent to the Keeper's client, which rolls the bout
+table, a world document a player may not see, enters the bout and saves the card
+with the roll; with no Keeper connected nothing is rolled and the player is told
+a Keeper is missing. In a started combat, at each of the investigator's turn
+starts, on the active Keeper's client, the rounds left, read from the Bout
+effect's own duration, are whispered to its owners and the Keeper, once a combat
+round, so a turn started again in the same round says nothing a second time, and
+at 0, or when the combat ends, the Bout of Madness is removed and its end
+whispered; outside combat the Keeper ends the bout with the card's button.
+Insanity from a Mythos tome offers the Cthulhu Mythos award, as a creature's
+does (p. 164), with no cap on the tome's losses. Mythos Hardened stays the
+Keeper's tick, not set by the system when Cthulhu Mythos rises above Sanity,
+because the change is permanent and the Keeper approves it.
 
 <!--
 (diary decision 2026-12-10: one Sanity loss function)
@@ -351,6 +354,7 @@ temporary insanity)
 (diary decision 2026-12-10: the Mythos award for a tome's insanity)
 (diary decision 2026-12-10: Mythos Hardened left the Keeper's tick)
 (diary decision 2026-12-11: an investigator already insane asked no INT roll)
+(diary decision 2026-12-11: the development phase rolled on chat cards)
 -->
 
 Development, ticks and tomes follow the Keeper Rulebook too. A development roll
@@ -370,6 +374,35 @@ the tome a reference.
 Rulebook)
 (diary decision 2026-12-11: a tick's bonus die read from the dice the result
 keeps)
+-->
+
+The Game Rules setting "Development phase", `developmentPhase`, is the fork's
+own: "Rolled on chat cards", the default, or "Rolled from the sheets", which
+leaves upstream's phase as it is. With chat cards the Keeper's tools'
+Development phase is a button, not upstream's switch, and the sheets read the
+switch only where the phase is rolled from the sheets, so they show what they
+show with it off: no Development Phase button, no clickable ticked skill and no
+Luck recovery button, while ticks stay shown and set by hand; the table recovers
+Luck with `game.CoC7.developLuck`. The button opens a dialog listing each player
+user's assigned character, `user.character`, once, with its ticked skills, an
+investigator with none included, where the Keeper adds Sanity awards with a plus
+button, each a reason and a dice formula whose sign raises or lowers Sanity; a
+formula that is not dice is refused. Confirming posts a public message naming
+each award and its reason, reduces each listed investigator's records of Sanity
+lost to a kind of monster as upstream's phase does (p. 169), and whispers each
+one card, to its owners and the Keeper, with a Roll button for each ticked skill
+and each award, which the Keeper and the users who can update the investigator
+see. A skill's Roll is the development roll above, which clears its tick and
+posts its result to everyone with its dice; a skill it takes to 90% for the
+first time adds a Roll for its 2D6 Sanity (p. 167); an award's Roll changes
+Sanity by its total, as the Sanity paragraph says. Each row is rolled once, the
+roll, its effect and the card's record made whole by one client that can update
+the card: the pressing user's where it can, otherwise the Keeper's, sent there
+by the system socket; with no Keeper connected nothing is rolled, and the player
+is told a Keeper is missing.
+
+<!--
+(diary decision 2026-12-11: the development phase rolled on chat cards)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the
