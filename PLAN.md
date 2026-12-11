@@ -60,18 +60,6 @@
     - Changes: diary/2026-12-10.md, the development phase's rolls carried on its
       messages: with chat cards, each roll's dice are on its own result message.
 
-- **Review the existing docs**: read the project's existing docs against the
-  principles, as a whole set: `CLAUDE.md`, the project's own rules and the
-  reference files `CLAUDE.md` names. `docs/` and the READMEs are upstream's
-  documentation for people, kept in upstream's form, and not reviewed. Check
-  each for a line wrong or stale against the code, the plan or the diary; a line
-  restating the code; history, dates or counts; a line describing what is not
-  yet built; a passage that belongs where it loads instead; the same thing said
-  twice; one of the project's own rules `CLAUDE.md` does not name; and a line
-  carrying a decision without its citation. Each finding is fixed in the round,
-  or, where it needs the operator, raised with a recommendation. Checked by: the
-  round's report listing each file read and each finding with what was done.
-
 - **Already insane, no INT roll**: a loss of 5 or more to an investigator
   holding Insanity goes straight to the bout, in `loseSanity` and on the Sanity
   check card, with no INT roll asked (Keeper Rulebook p. 155; CLAUDE.md's rule
