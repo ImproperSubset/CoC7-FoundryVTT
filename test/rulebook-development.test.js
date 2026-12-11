@@ -110,22 +110,23 @@ test('a development roll equal to the skill below 95 improves nothing', async (t
 })
 
 /**
- * A rolled d100 against 50, as a card saves it: the tens die, any penalty or bonus die, and the units die
+ * A rolled d100 against 50, as a card saves it: the tens die, the penalty and bonus dice the pool rolled, and the units die; the result keeps the dice its pool modifier names, as a combined card sets it for each of its rolls from the one pool
  * @param {object} options
  * @param {integer} options.tens the base tens die, 10 for 00
  * @param {integer} options.units the units die, 10 for 0
- * @param {integer} options.poolModifier -1 for one penalty die, 1 for one bonus die
- * @param {integer} options.other the penalty or bonus die's tens
+ * @param {integer} options.poolModifier the dice this result keeps: -1 for one penalty die, 1 for one bonus die
+ * @param {Array} options.penaltyDice the penalty dice's tens the pool rolled
+ * @param {Array} options.bonusDice the bonus dice's tens the pool rolled
  * @param {integer} options.luckSpent
  * @returns {CoC7DicePool}
  */
-function rolledPool ({ tens, units, poolModifier = 0, other = null, luckSpent = 0 }) {
+function rolledPool ({ tens, units, poolModifier = 0, penaltyDice = [], bonusDice = [], luckSpent = 0 }) {
   const pool = CoC7DicePool.newPool({ threshold: 50 }).toObject()
   pool.currentPoolModifier = poolModifier
-  pool.penaltyCount = (poolModifier < 0 ? 1 : 0)
-  pool.bonusCount = (poolModifier > 0 ? 1 : 0)
+  pool.penaltyCount = penaltyDice.length
+  pool.bonusCount = bonusDice.length
   pool.luckSpent = luckSpent
-  pool.rolledDice = [{ rolled: true, baseDie: tens, penaltyDice: (poolModifier < 0 ? [other] : []), bonusDice: (poolModifier > 0 ? [other] : []), unitDie: units }]
+  pool.rolledDice = [{ rolled: true, baseDie: tens, penaltyDice, bonusDice, unitDie: units }]
   return CoC7DicePool.fromObject(pool)
 }
 
@@ -137,23 +138,37 @@ test('a success with no die added earns a tick', () => {
 })
 
 test('a success with a penalty die earns a tick: 25 and 35 take 35 against 50', () => {
-  const pool = rolledPool({ tens: 2, units: 5, poolModifier: -1, other: 3 })
+  const pool = rolledPool({ tens: 2, units: 5, poolModifier: -1, penaltyDice: [3] })
   assert.equal(pool.total, 35)
   assert.equal(pool.isSuccess, true)
   assert.equal(pool.isRolledSuccess, true)
 })
 
 test('a failure with a penalty die earns no tick: 25 and 65 take 65 against 50', () => {
-  const pool = rolledPool({ tens: 2, units: 5, poolModifier: -1, other: 6 })
+  const pool = rolledPool({ tens: 2, units: 5, poolModifier: -1, penaltyDice: [6] })
   assert.equal(pool.total, 65)
   assert.equal(pool.isRolledSuccess, false)
 })
 
 test('a success with a bonus die earns no tick: 65 and 35 take 35 against 50', () => {
-  const pool = rolledPool({ tens: 6, units: 5, poolModifier: 1, other: 3 })
+  const pool = rolledPool({ tens: 6, units: 5, poolModifier: 1, bonusDice: [3] })
   assert.equal(pool.total, 35)
   assert.equal(pool.isSuccess, true)
   assert.equal(pool.isRolledSuccess, false)
+})
+
+test('on a combined card, a success that keeps no bonus die earns a tick though another roll\'s bonus die was rolled: 35 against 50, the bonus die\'s 15 not kept', () => {
+  const pool = rolledPool({ tens: 3, units: 5, bonusDice: [1] })
+  assert.equal(pool.total, 35)
+  assert.equal(pool.isSuccess, true)
+  assert.equal(pool.isRolledSuccess, true)
+})
+
+test('on a combined card, a success with a penalty die earns a tick though another roll\'s bonus die was rolled: 25 and 35 take 35 against 50', () => {
+  const pool = rolledPool({ tens: 2, units: 5, poolModifier: -1, penaltyDice: [3], bonusDice: [1] })
+  assert.equal(pool.total, 35)
+  assert.equal(pool.isSuccess, true)
+  assert.equal(pool.isRolledSuccess, true)
 })
 
 test('a success Luck made earns no tick: 55 less 5 Luck is 50 against 50', () => {
