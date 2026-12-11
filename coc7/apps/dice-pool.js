@@ -692,7 +692,8 @@ export default class CoC7DicePool {
                   value: this.#difficulty - successLevel
                 })
               }
-              output.isRolledSuccess = (output.isSuccess && this.#luckSpent === 0 && this.#bonusCount === 0 && this.#penaltyCount === 0)
+              // Keeper Rulebook p. 94, no tick if the roll used a bonus die, and p. 99, nor if Luck altered it; a penalty die stops none
+              output.isRolledSuccess = (output.isSuccess && this.#luckSpent === 0 && this.#bonusCount === 0)
               if (this.#setSuccess === true || this.#setSuccess === false) {
                 output.isSuccess = this.#setSuccess
               }

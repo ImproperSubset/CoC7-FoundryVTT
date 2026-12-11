@@ -1,19 +1,5 @@
 # Plan
 
-- **Development, ticks and tomes brought to the Keeper Rulebook**: three places
-  where upstream's code differs from the book. A development roll improves a
-  skill only when it is higher than the skill or over 95 (Keeper Rulebook p.
-  94), so a roll of exactly 95 fails for a skill of 95 or more, where
-  `developSkills` counts any roll of 95 or more. A successful roll earns a tick
-  unless it used a bonus die (p. 94) or Luck (p. 99); a penalty die does not
-  stop it, where the dice pool's rolled success now also needs no penalty dice.
-  A tome is used as a Mythos reference only once a full study of it is completed
-  (p. 175), where the tome sheet offers Reference after the initial reading.
-  Each change is the smallest to upstream's lines that brings it to the book;
-  `CLAUDE.md` states the three rules, and each gets its tests as `CLAUDE.md`'s
-  Tests section asks, each shown failing on the old code. Checked by:
-  `npm test`, and the live tests for the rules, passing.
-
 - **The development phase rolled on chat cards**: a Game Rules setting,
   "Development phase", with the choices "Rolled on chat cards", the default, and
   "Rolled from the sheets", upstream's flow left exactly as it is. With chat

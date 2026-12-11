@@ -3841,7 +3841,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           // Each number's roll, so the message shows it opening to its dice
           upgradeRoll: upgradeRoll.newRolls[0]
         }
-        if (upgradeRoll.total > item.system.value || upgradeRoll.total >= alwaysSuccessThreshold) {
+        // Keeper Rulebook p. 94: higher than the skill or over 95, so 95 fails for a skill of 95 or more
+        if (upgradeRoll.total > item.system.value || upgradeRoll.total > alwaysSuccessThreshold) {
           const augmentRoll = await new Roll('1D10').evaluate()
           if (!fastForward) {
             rolls.push(augmentRoll)
