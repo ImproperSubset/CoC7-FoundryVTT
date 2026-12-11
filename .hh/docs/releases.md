@@ -68,9 +68,10 @@ gh release create "${tag}" --target hh-main --title "${tag}" --notes "..."
 version plus `.hh.<build>`, installs with `npm ci` from `package-lock.json`, not
 `npm install`, so a release is built from the dependencies that were tested. The
 fork tracks `package-lock.json`, which upstream ignores, so the workflow has it
-(diary decision 2026-11-16: releases built from the tracked lock file).
-`gh release create` publishes before the workflow runs, so a stopped wait still
-leaves the release published.
+(diary decision 2026-11-16: releases built from the tracked lock file). The
+release attaches `system.json` and `system.zip`, which the game servers install
+from through the manifest. `gh release create` publishes before the workflow
+runs, so a stopped wait still leaves the release published.
 
 ## Taking a new upstream release
 

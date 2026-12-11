@@ -95,13 +95,13 @@ its own sheet hides the magazine field.
 -->
 
 A weapon's own Active Effects, enabled and with "apply to actor" unchecked,
-apply to the weapon itself, as no other item type's do: an Add to
-`system.bonusDice` gives its attacks bonus or penalty dice, and an Override of
-`system.attackCost.<key>`, `<key>` one of the costs the spell cost picker lists,
-to a formula sets a cost each attack roll spends before its d100: each ranged
-shot, a burst and a full-auto volley once each, and the melee attacker's roll,
-never the defender's. A cost not spent stops that shot and those after it. The
-weapon sheet has an Effects tab to add one.
+apply to the weapon itself: an Add to `system.bonusDice` gives its attacks bonus
+or penalty dice, and an Override of `system.attackCost.<key>`, `<key>` one of
+the costs the spell cost picker lists, to a formula sets a cost each attack roll
+spends before its d100: each ranged shot, a burst and a full-auto volley once
+each, and the melee attacker's roll, never the defender's. A cost not spent
+stops that shot and those after it. The weapon sheet has an Effects tab to add
+one.
 
 <!--
 (diary decision 2026-11-23: a weapon's own Active Effects)
@@ -422,11 +422,13 @@ own cost)
 - A pull request to upstream targets `develop`, so a branch going into one
   carries only its own commits, rebased onto upstream's `develop`.
   `actor-importer-types` is such a candidate: the importer commits alone on the
-  8.16 release, not yet rebased.
+  8.16 release.
 
 <!--
 (diary decision 2026-12-11: the fork's develop and master stated as copies
 behind upstream)
+(diary decision 2026-12-11: the importer candidate stated without a pending
+rebase)
 -->
 
 - A pushed branch is never rewritten in place: rename it on GitHub, or push its
@@ -522,10 +524,10 @@ beside it; a rule of the fork's own takes them from where this file, the
 `.hh/docs/` files it names or the diary state it, and cites its diary decision;
 a rule neither book states, or a book the code disagrees with, is a finding for
 the operator. Such a rule added to this file or those docs gets its live test in
-the round that adds it. `npm run test-live` runs them, how is in
-`.hh/docs/releases.md`, before a release and in any round that changes a feature
-they cover, never as a commit check, since they need a running server. How a
-live test file is built is in the fork's own path-scoped rule
+the round that adds it. `npm run test-live` runs them, as `.hh/docs/releases.md`
+describes, before a release and in any round that changes a feature they cover,
+never as a commit check, since they need a running server. How a live test file
+is built is in the fork's own path-scoped rule
 `.claude/rules/coc7-foundryvtt-live-tests.md`, which loads when a file under
 `test-live/` is read or edited; read it before writing a live test.
 
