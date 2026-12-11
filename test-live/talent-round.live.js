@@ -60,8 +60,8 @@ const results = await runScenarios([
   }],
   // The fork's own rule, CLAUDE.md's talent paragraph: only a loss taken counts against a per combat round talent's budget, and an edit of the value on the sheet, which calls setSan alone, keeps the dialog as it was, leaving the budget alone, since a Keeper's correction undercut by a budget would be a mistake the fork made (diary decision 2026-12-09: Tough Guy's budget once per combat round) (diary decision 2026-12-09: the per combat round budget's design). The Keeper types into the sheet and leaves the field with Tab, which saves it (diary decision 2026-12-10: the live tests type, choose and pick files through fvtt js). Steady Nerves is the test's own talent, 10 Luck for up to 5 Sanity loss once a combat round; a ghast's 2 on a successful roll is invoked against, leaving 3 of the round's 5, then the Keeper types Sanity 2 lower, which counted as taken the 3 left would take with no dialog
   [EDIT, async t => {
-    // Pulp's halving of Sanity loss for Luck off, so the dialog lists the talents alone
-    await t.setting('pulpRuleLuckHalfSanityLoss', false)
+    // The Keeper turns Pulp's halving of Sanity loss for Luck off in the game rules, so the dialog lists the talents alone
+    await t.gameRule('pulpRuleLuckHalfSanityLoss', false)
     const harvey = await t.investigator({ name: 'Harvey Steady' })
     const [talent] = await game.actors.get(harvey.id).createEmbeddedDocuments('Item', [{ name: 'Steady Nerves', type: 'talent', system: { adjustments: [{ type: 'takingSanityLoss', config: { type: 'fixed', luckValue: '10', reductionValue: '5', perRound: true } }] } }])
     const ghast = await t.creature({ name: 'Steady Ghast', type: 'Ghast', passed: '2', failed: '1D10' })
@@ -77,6 +77,7 @@ const results = await runScenarios([
     const card = await t.sanCard(ghast, harvey)
     await t.sanStep('Test Player 1', card.id, 'rollSanCheck', [[10, 1], [10, 5]])
     await t.drawn('Keeper', card.id)
+    const unapplied = game.messages.get(card.id)._stats.modifiedTime
     await t.clickCard('Keeper', card.id, '[data-action="sanLossApplied"]')
     await t.waitFor(() => dialog())
     const firstOffer = offer()
@@ -84,6 +85,9 @@ const results = await runScenarios([
     await t.waitFor(() => document.querySelector('.talent-order[data-index="0"] button.switched-on'))
     await t.click('Keeper', 'footer.form-footer button[data-action="validate"]')
     await t.waitFor(() => !dialog() && luck() === 40 && stamp() !== null)
+    // The Apply is finished once the card is saved again, after the actor's last update of the loss, which would otherwise redraw the sheet and drop the value typed in it
+    await t.waitFor(() => game.messages.get(card.id)._stats.modifiedTime > unapplied)
+    await t.drawn('Keeper', card.id)
     const before = { san: san(), luck: luck(), stamp: stamp() }
     // The Keeper types 43 in the sheet's Sanity box and leaves it, which saves it; counted as taken, the budget would take the 2 and the dialog would not open
     const box = await globalThis.liveTest.showSheet(harvey.uuid) + ' input[name="system.attribs.san.value"]'
