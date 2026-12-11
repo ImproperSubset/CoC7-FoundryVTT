@@ -30,12 +30,23 @@ builds from that commit's tree. The wrap
 uses it with the commit the last wrap started from.
 
 In a fork, a project with an `upstream` remote, only the fork's own copies are
-listed, with or without --since: those with a clone that upstream's code, where
-the branch last met it as hh-upstream-base beside this script finds it, does
-not have. Upstream's copies are upstream's to keep or remove, and a merge
+listed, with or without --since: the clones either of whose two places holds a
+line the fork changed since where its branch last met upstream, the commit
+hh-upstream-base beside this script prints. A changed line is one `git diff`
+of that commit against the working tree adds or changes, renames read as
+renames, or any line of a file git neither tracks nor ignores, since jscpd
+scans the working tree. The sets are joined from those clones alone, so a
+block the fork copied is listed as its copy and the one upstream place jscpd
+paired it with. Upstream's copies are upstream's to keep or remove, and a merge
 would otherwise bring each of its new ones into the plan (diary decision
-2026-11-14: copies in a fork counted against upstream's release). --similar
-lists every pair, upstream's too.
+2026-11-14: copies in a fork counted against upstream's release). A clone is
+not told by jscpd's comparison with a scan of upstream's tree, which matches
+clones by their text: where the fork edits one copy of a block upstream has
+three or more of, jscpd pairs two unchanged copies anew and calls that pair
+new. An upstream clone with a line the fork edited inside it counts as the
+fork's, as does upstream code moved to a file git does not read as a rename
+(diary decision 2026-12-10: a fork's copies told by the lines it changed).
+A failure of git stops the run. --similar lists every pair, upstream's too.
 
 With --similar it lists pairs of functions that may do the same job without
 being copies, for Claude to read, instead of the sets. jscpd's shape check
@@ -72,6 +83,7 @@ record cannot be read.
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -662,13 +674,119 @@ def upstream_base() -> str | None:
     return done.stdout.strip() or None
 
 
-def forks_own(
-    clones: Sequence[Clone], jscpd_args: Sequence[str], base: str
-) -> list[Clone]:
-    """Keep the clones that upstream's code at `base` does not have."""
-    against_upstream = read_report(run_jscpd(jscpd_args, base))
-    new = {(c.first, c.second) for c in against_upstream if c.new}
-    return [c for c in clones if (c.first, c.second) in new]
+def run_git(args: Sequence[str]) -> str:
+    """Run git in the project root and return its output; stop where it fails."""
+    exe = shutil.which("git")
+    if exe is None:
+        msg = "git is not on PATH"
+        raise CannotRunError(msg)
+    done = subprocess.run([exe, *args], capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        msg = f"git {' '.join(args)} exited {done.returncode}:\n{done.stderr}"
+        raise CannotRunError(msg)
+    return done.stdout
+
+
+# A hunk's header, `@@ -a,b +c,d @@`: each side's first line and count.
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def counted(group: str | None) -> int:
+    """Give a hunk side's count, which git leaves out where it is 1."""
+    return 1 if group is None else int(group)
+
+
+def new_file(line: str) -> str | None:
+    """Give the file a `+++ ` header names, or None for one deleted."""
+    name = line[len("+++ ") :]
+    if name == "/dev/null":
+        return None
+    if not name.startswith("b/"):
+        msg = f"git diff named a file as hh-clones cannot read: {name}"
+        raise CannotRunError(msg)
+    return name[len("b/") :]
+
+
+def hunk_lines(line: str) -> tuple[range, int]:
+    """Give a hunk header's new lines, and how many body lines follow it."""
+    hunk = HUNK.match(line)
+    if hunk is None:
+        msg = f"git diff gave a hunk hh-clones cannot read: {line}"
+        raise CannotRunError(msg)
+    start, count = int(hunk.group(2)), counted(hunk.group(3))
+    return range(start, start + count), counted(hunk.group(1)) + count
+
+
+def read_diff(diff: str) -> dict[str, set[int] | None]:
+    """Give each file's new lines a `git diff --unified=0` adds or changes.
+
+    A hunk's body, the old count and the new count of lines after its header,
+    is passed over, so a line of the file's own is never read as a header.
+    """
+    changed: dict[str, set[int] | None] = {}
+    lines: set[int] | None = None
+    body = 0
+    for line in diff.split("\n"):
+        if body > 0:
+            # git's "\ No newline at end of file" follows a body line and is
+            # not counted in the hunk.
+            body -= 0 if line.startswith("\\") else 1
+        elif line.startswith("+++ "):
+            name = new_file(line)
+            lines = None if name is None else changed.setdefault(name, set())
+        elif line.startswith("@@"):
+            added, body = hunk_lines(line)
+            if lines is not None:
+                lines.update(added)
+    return changed
+
+
+def changed_lines(base: str) -> dict[str, set[int] | None]:
+    """Give the lines of the working tree the fork changed since `base`.
+
+    Each file's added or changed lines, from `git diff` of `base` against the
+    working tree, uncommitted changes included, renames read as renames; and
+    each untracked file git does not ignore, given as None, every line its own.
+    The path prefixes and paths are named, never left to the git config.
+    """
+    diff = run_git(
+        [
+            "-c",
+            "core.quotePath=false",
+            "diff",
+            "--no-color",
+            "--no-ext-diff",
+            "--find-renames",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            "--no-relative",
+            "--unified=0",
+            base,
+            "--",
+        ]
+    )
+    changed = read_diff(diff)
+    untracked = run_git(["ls-files", "-z", "--others", "--exclude-standard"])
+    for name in untracked.split("\0"):
+        if name:
+            changed[name] = None
+    return changed
+
+
+def touches(p: Place, changed: dict[str, set[int] | None]) -> bool:
+    """Say whether a place holds a line the fork changed."""
+    if p.file not in changed:
+        return False
+    lines = changed[p.file]
+    return lines is None or any(n in lines for n in range(p.start, p.end + 1))
+
+
+def forks_own(clones: Sequence[Clone], base: str) -> list[Clone]:
+    """Keep the clones either of whose places holds a line changed since `base`."""
+    changed = changed_lines(base)
+    return [
+        c for c in clones if touches(c.first, changed) or touches(c.second, changed)
+    ]
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -721,7 +839,7 @@ def main(argv: Sequence[str]) -> int:
         base = upstream_base()
         if base is not None:
             upstream_count = len(clones)
-            clones = forks_own(clones, jscpd_args, base)
+            clones = forks_own(clones, base)
             print(
                 f"In a fork: {upstream_count - len(clones)} of {upstream_count} "
                 f"clones are upstream's, at {base[:12]}, and left out.",

@@ -17,12 +17,12 @@ The diary, the plan, the docs and every other tracked file the wrap writes or
 changes are written with the Write and Edit tools, never with a shell command
 such as `cat >>`, `sed -i` or `echo >`, so the format hook runs on them. Each
 command a step acts on, the scripts of sections 1 and 8 among them, gets a Bash
-call to itself, except the two pairs sections 4 and 6 run in one call, each
-command followed by `echo "rc=$?"`, which gives its exit status. Its output is
-read whole, never cut by `| tail` or `| head`, whose status would stand in for
-the command's; the next step's command waits for a later response, once that
-result has been read. In a project the scripts are in `.hh/shared/`, and in
-hh-rules itself in `bin/`.
+call to itself, except the two pairs `checks.md` runs in one call, each command
+followed by `echo "rc=$?"`, which gives its exit status. Its output is read
+whole, never cut by `| tail` or `| head`, whose status would stand in for the
+command's; the next step's command waits for a later response, once that result
+has been read. In a project the scripts are in `.hh/shared/`, and in hh-rules
+itself in `bin/`.
 
 ## 1. Find this session's changes
 
@@ -35,8 +35,7 @@ hh-rules itself in `bin/`.
   working branch, which is the base, and `start:`, the current commit, where the
   wrap starts. On any other answer it names the command that failed, with git's
   message: report that, and wrap no further, since the changes cannot be found
-  without a base. The last `Wrapped at` line in the diary is not its base: where
-  sessions' entries were joined by a merge, that line can be another session's.
+  without a base.
 
 - Any other session, on the project's checkout, takes as the base the commit of
   the last wrap made on the checkout's branch itself:
@@ -55,23 +54,24 @@ hh-rules itself in `bin/`.
   and for any other the current commit, `git rev-parse --short HEAD`.
 
 - This session's changes are `git diff <base>` (committed and uncommitted) plus
-  any new untracked files outside the sandbox placeholder paths.
+  any new untracked files outside the sandbox placeholder paths. In an advisor's
+  own wrap they are only its own commits since the base: of those
+  `git log --first-parent --no-merges -p <base>..HEAD` gives, the commits pushed
+  straight to `main`, without the merged pull requests, which its clients' wraps
+  read, the ones this session made, as its conversation shows, since other
+  advisors push there too.
 
 ## 2. Flush to the diary
 
 - From this conversation and the changes, list the progress and decisions not
   already in the diary since the base commit.
-- Append a session summary entry: what was worked on and what came of it, what
-  was tried and failed, problems found, test results and numbers worth keeping.
-  History and statistics that would tempt a doc edit go here. The entry records
-  what was done: it names no next task, nothing owed and no change proposed,
-  which sections 4 and 5 settle, putting in the plan only what they leave for
-  the operator.
+- Append a session summary entry, as the `diary` rule gives it. History and
+  statistics that would tempt a doc edit go here. It names nothing owed and no
+  change proposed, which sections 4 and 5 settle, putting in the plan only what
+  they leave for the operator.
 - Append one `CC_DIARY_DECISION` entry per decision about work done or a rule
   now in force, with the options considered and why each rejected one was
-  rejected. A decision that reverses one still in force carries `Replaces`, or
-  `Changes` where it changes only part, as the `diary` rule says; a note beside
-  the old decision is not enough.
+  rejected.
 - An agreed design for work not yet done that its plan task does not hold yet is
   a loose end for section 5.
 
@@ -101,15 +101,14 @@ conversation; anything that needs a choice is for the operator, or, where the
 hh-advise session answers for the operator, for hh-advise, as the end of this
 section says.
 
-- Run the mechanical checks, `hh-drift` and `hh-drift --carried`, in one Bash
-  call:
-  `.hh/shared/hh-drift; echo "rc=$?"; .hh/shared/hh-drift --carried; echo "rc=$?"`
-  in a project, `bin/` in place of `.hh/shared/` in hh-rules. Each prints one
-  finding per line and exits 1 when there are any, and 2 when it cannot run,
-  which goes in the report as a check not made, never read as clean. If the
-  script is missing, say so in the report. In a project, the rules and skills
-  hh-rules provides cite hh-rules' diary, and are not read against the
-  project's.
+- Every wrap but an advisor's own, as `/hh-wrap-supervised` defines that case,
+  reads `.claude/skills/hh-wrap/checks.md` by its path, in full, and makes its
+  section 4's **Mechanical checks** here; nothing of that file is done without
+  that read, and where it is missing the wrap stops and reports it. An advisor's
+  own wrap leaves out what that file holds, and says so in its report:
+  `hh-drift`, which the commit checks run on its commits; the list of uncited
+  exceptions, since an advisor adds none; and the metrics, which its clients'
+  wraps recorded for the work its round merged.
 
 - For each diary decision this session added (in `git diff <base> -- diary/`),
   check that the line citing it says what was decided and any reason a later
@@ -144,32 +143,13 @@ section says.
   diary), and each task outside the list, `## Waiting` or `## Later`. A task
   under `## Waiting` whose text does not open with `Trigger:`, or whose trigger
   names no event that the operator or an hh-advise session could tell has
-  happened, is a finding too, since a waiting task nothing can release is never
-  taken up again. A choice in a task's design not written as a provisional
-  decision is a finding too. A provisional decision whose work is done, by
-  commits this check names, belongs in the diary, and is moved below. Nothing
-  else is moved here.
+  happened, is a finding too. A choice in a task's design not written as a
+  provisional decision is a finding too. A provisional decision whose work is
+  done, by commits this check names, belongs in the diary, and is moved below.
+  Nothing else is moved here.
 
-- List each exception to a check added since the base that cites no diary
-  decision, since an exception needs the operator's agreement and the diary is
-  where that shows. Read the lines `git diff -U0 <base>` adds to `prek.toml`,
-  for its `exclude` values, and to the files where each rules pack the project
-  installs puts its exceptions, as its rule says: for `python`, ruff's
-  `extend-per-file-ignores` and `ignore` in `ruff.toml` and pyright's
-  `executionEnvironments` in `pyproject.toml`; for `typescript`,
-  `eslint.config.js`, `tsconfig.json` and the knip config. A line the diff adds
-  is not always a new exception, since a line rewritten for another reason shows
-  as added: compare each exception's value with the same hook's or setting's at
-  the base (`git show <base>:<file>`), and leave out one whose value is
-  unchanged. Leave out too an `exclude` equal to the same hook's in hh-rules'
-  own file at the project's pinned tag, the tag in `rulesync.jsonc`:
-  `git -C ~/git/hh-rules show <tag>:prek/base.toml`, or `prek/format.toml`,
-  `prek/fork.toml` or `prek/<pack>.toml` for a hook of theirs. In a git
-  worktree, as a background session's, write the `~` out as the home directory's
-  full path and the tag out in full, with no shell variable, since Claude Code
-  there refuses a git command aimed at a folder it must work out, or one in a
-  Bash call holding a shell variable. Report each one left with no
-  `(diary decision …)` beside it as a finding.
+- Every wrap but an advisor's own makes `checks.md`'s section 4 **Uncited
+  exceptions** here.
 
 - Fix these, with any diary entry in today's file:
 
@@ -195,7 +175,8 @@ section says.
   not yet true, every uncited exception, and every test set aside that section 6
   finds, is left too.
 
-- After fixing, run the mechanical checks again.
+- Every wrap but an advisor's own makes `checks.md`'s section 4 **The checks
+  again** here.
 
 - Where the hh-advise session answers for the operator, each finding left for
   the operator is decided by hh-advise instead, and is not put in the plan for
@@ -212,13 +193,14 @@ section says.
   agrees to keep, recorded where the rule on it says. Only a finding whose
   answer stays the operator's under `/hh-supervise`, such as a change to a
   project's rules packs, goes into the plan as below. Once the answers are done,
-  run the mechanical checks again, since a fix they call for can change docs and
-  the diary after the run above.
+  every wrap but an advisor's own runs `checks.md`'s **Mechanical checks**
+  again, since a fix they call for can change docs and the diary after that run.
 
 - Put every finding in the session summary entry, each with where it is and
   whether it was fixed, or, where hh-advise answered it, what it decided and
-  what the wrap did; with none, the entry says the check found nothing. The
-  change proposed for a finding left in the plan goes in its plan line alone.
+  what the wrap did; with none, the entry says the check found nothing, and an
+  advisor's own wrap's names the checks it left out, as above. The change
+  proposed for a finding left in the plan goes in its plan line alone.
 
 - Each finding left for the operator, and not decided by hh-advise as above,
   goes into the plan, with no agreement asked: one that belongs to a task
@@ -274,89 +256,11 @@ section says.
 
 ## 6. Record the metrics
 
-- Run `hh-metrics` and the duplication listing below, `hh-clones`, in one Bash
-  call, each followed by `echo "rc=$?"`. For each metric `hh-metrics` prints a
-  `Metrics:` line and a `Change:` line, and it lists what is excluded from
-  duplication, and prints a `Not measured:` line for each test hook left out of
-  the commit checks, which it passes over. If the script is missing, or it
-  fails, say so in the report and record no figures.
-
-- Add each `Metrics:` line to the session summary entry as a paragraph of its
-  own, exactly as printed. The next run finds it there to report the change.
-
-- Put the `Change:` lines first in the report, ahead of everything else, each
-  with its `Metrics:` line beside it, and the exclusions and `Not measured:`
-  lines after them.
-
-- Find the tests set aside in the whole project, not only those this session
-  touched. Each rules pack the project installs whose test runner is among the
-  project's commit checks gives its `Metrics:` line the runner's count of them,
-  which its rule names, with what the runner counts and does not, and the
-  command that lists each such test. That count takes in every hook of the
-  runner's prek group as well as the pack's own, so the rule also gives the
-  command that lists the tests set aside in each hook `prek list --group` names
-  in the root project, its full id opening `.:`, as `hh-metrics` counts them,
-  and each of those commands is run too, its lines listed with the pack hook's.
-  Read each such pack's rule by its path, `.claude/rules/<pack>.md`, for those
-  commands, since it loads only once a file it covers is read. Wherever the
-  tests set aside were counted, the session summary entry carries a
-  `Tests set aside:` line, so the next wrap can compare: where a count is above
-  0, run every such command, and list under it each line they give for a test
-  set aside, as the status or mark and the name it prints, a subtest's name
-  included, and nothing else: no reason, duration, line number or progress
-  figure, so a test keeps its entry when its line moves or its reason is
-  reworded. The list is a fenced code block marked `text`, one entry to a line,
-  which the commit's Markdown formatter and linter leave as written, so the next
-  wrap reads back the text the command printed, a name's underscores and a
-  `<subtest>` included. A line given several times, as by several subtests with
-  no name in one test, is listed as often as it is given. A command that fails
-  lists nothing for its hook, and the report says so, with its error. Where
-  every count is 0, the line is `Tests set aside: none`, so a test set aside
-  again after a wrap with none is raised again. The list to compare with is the
-  last such line in the diary as it stood at section 1's base, so the base and
-  the list come from the same history, and an entry joined in from another
-  branch is not taken for the last: the last line
-  `git grep -n '^Tests set aside:' <base> -- diary/` prints gives its file and
-  line, and the tests listed under it are read there with
-  `git show <base>:<file>`. Where that `git grep` prints nothing and its result
-  shows no `Exit code` line, the diary holds no earlier list, and every entry is
-  compared with an empty one; where it shows an `Exit code` line, it failed, and
-  the report says the list was not compared, with its error. Each entry on this
-  wrap's list that it does not hold, or holds fewer times, is a finding, left
-  for the operator as section 4 says and put in the plan the same way, or
-  decided by hh-advise where it answers, unless a line in the plan already holds
-  it; an entry the last list holds as often was raised before, and is listed
-  again but not raised, so a test the operator agreed to keep is raised once. A
-  test set aside is never changed here unless hh-advise's answer says so:
-  whether it is fixed, deleted or kept as it is, is the operator's to decide, or
-  hh-advise's where it answers. Where such a pack's line is missing, or
-  `hh-metrics` failed, the report says the tests set aside were not counted, and
-  the entry has no `Tests set aside:` line.
-
-- List the duplication new since step 1's base: `hh-clones`, run with
-  `hh-metrics` above, with `--since <base>` and the `--test` globs `/hh-dedupe`
-  names in its step 1. When the base is the empty tree, leave out `--since`:
-  every set is new. Exit 2 means it could not run: say so in the report and add
-  nothing to the plan.
-
-- Where hh-advise answers for the operator, each set it lists goes to it with
-  section 4's findings, and the wrap does as it answers, as section 4 says: a
-  plan task to remove the copies, or the copies kept in `.jscpd-judged.toml`
-  with hh-advise's agreement standing for the operator's. Otherwise, for each
-  set it lists, add a line at the top of the plan's list of work, below any
-  `Wrap finding` lines and above every other item, with no agreement asked,
-  since the commit check never fails on a copy and a new one otherwise goes
-  unseen. An earlier wrap's lines stay. The commit that removes the copies, or
-  that records the operator's agreement to keep them in `.jscpd-judged.toml`,
-  removes the line.
-
-  ```markdown
-  - **New duplication**: <each place, file:start-end>, a <case> set new since
-    <base>. Remove it with `/hh-dedupe`, or keep it with the operator's
-    agreement.
-  ```
-
-- Put the new sets in the report after the exclusions, each with its places.
+Every wrap but an advisor's own makes `checks.md`'s section 6, read as section 4
+says of that file. An advisor's own wrap records no figures, since its clients'
+wraps recorded them for the work its round merged: its summary entry carries no
+`Metrics:` paragraph and no `Tests set aside:` line, and its report has no
+`Change:` lines and says the metrics were left to its clients' wraps.
 
 ## 7. Review the whole plan
 
@@ -397,33 +301,33 @@ section says.
     public, as the principles say: the commits the remote lacks with their
     changes, for secrets and infrastructure details the hooks do not know, such
     as a secret in a format gitleaks lacks or a server not in the operator's
-    patterns. Read them with the three commands it prints, each in a call of its
-    own: `git fetch --prune origin`,
-    `git log -p --cc <branch> --not --remotes=origin --output=<file>` and
-    `wc -l <file>`. Then read the file with the Read tool, in parts with
-    `offset` and `limit` where it is long, until the line `wc` counts has been
-    read, since the Bash tool gives a long output only as a short preview, the
-    rest in a file it names, and the preview can be taken for the read. Run the
-    push it prints only where the three commands exit 0, every line of the file
-    was read, and the read shows no secret and no infrastructure detail;
+    patterns. Run the first three commands it prints, each in a call of its own:
+    a fetch, a `git log` that writes the commits to a file, and a `wc -l` that
+    counts the file's lines. Then read the file with the Read tool, in parts
+    with `offset` and `limit` where it is long, until the line `wc` counts has
+    been read, since the Bash tool gives a long output only as a short preview,
+    the rest in a file it names, and the preview can be taken for the read. Run
+    the push it prints only where the three commands exit 0, every line of the
+    file was read, and the read shows no secret and no infrastructure detail;
     otherwise do not push. A Read that refuses or fails is a read not done. Once
     the read is done, pushed or not, run the `rm -f <file>` it prints last, by
     the literal path, since the file holds every change the push would publish,
     a secret the read found among them.
   - `not pushed`, with exit 2: the push check refused, its `no push:` line above
     naming why, or the push failed, its message above. Push nothing, and report
-    it; a push the remote refused is not tried again another way.
+    it.
 
   Any other last line or exit, or a missing script, is no answer: do not push.
-  The script is not run again once it has printed `committed:`. Push nothing
-  else: no tag, and never with force.
+  The script is not run again once it has printed `committed:`.
 
 - Report: the metrics from step 6 and the tests set aside it found, or that it
-  could not count them, then entries written, docs cleaned, the commit hash,
-  step 4's findings, each with where it is and whether it was fixed or added to
-  the plan, or, where hh-advise answered it, what it decided and what the wrap
-  did, step 5's loose ends, each with what was decided and done, or that it went
-  under `## Later`, or what hh-advise decided and what was done, and step 7's
-  tasks that may be moot, each removed with why or moved under `## Later` with
-  its question; or, for each, that it found none; and what was pushed, or why
-  nothing was, with what the read found where it stopped the push.
+  could not count them, or, in an advisor's own wrap, that they were left to its
+  clients' wraps, then entries written, docs cleaned, the commit hash, step 4's
+  findings, in an advisor's own wrap with the checks of `checks.md` it left out,
+  each with where it is and whether it was fixed or added to the plan, or, where
+  hh-advise answered it, what it decided and what the wrap did, step 5's loose
+  ends, each with what was decided and done, or that it went under `## Later`,
+  or what hh-advise decided and what was done, and step 7's tasks that may be
+  moot, each removed with why or moved under `## Later` with its question; or,
+  for each, that it found none; and what was pushed, or why nothing was, with
+  what the read found where it stopped the push.

@@ -1,5 +1,18 @@
 # Plan
 
+- **Migrate to hh-rules v0.37.0**: the next work to start.
+  `.hh/shared/hh-clones` now lists a copy as the fork's only where one of its
+  places holds a line the fork changed since where it last met upstream, so the
+  fork's own count, and `hh-metrics`' figure for it, may fall, and a set may be
+  listed with fewer or other copies. Run `.hh/shared/hh-clones` with the fork's
+  `--test` globs, `--test 'test/**' --test 'test-live/**'`; a set it lists that
+  `.jscpd-judged.toml` kept under other copies is judged again through
+  `/hh-dedupe`, and an entry for a set no longer listed whose every copy
+  `git blame` against the fork's base shows as upstream's is taken out.
+  `.jscpd-judged.toml` holds 37 entries, all kept. Checked by: `hh-clones`
+  listing no set whose kept entry names other copies, and no entry left for a
+  set made only of upstream's lines.
+
 - **A walkthrough of the new features on the dev server**: a one-off setup, with
   no change to the repository, so the operator can drive the live test scenarios
   by hand. A client session builds `hh-main` into the dev runtime, world

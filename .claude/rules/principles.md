@@ -409,11 +409,11 @@ file, with ~/.aws denied)
 - A session uses AWS only in sandboxed commands, under the narrow profile its
   project's `CLAUDE.md` records, never the operator's sign-in in `~/.aws`, and
   runs no `aws sso login`, nor, unless it is an hh-advise session,
-  `hh-aws-session`; its project's `CLAUDE.md` says the rest.
+  `hh-aws-session`; the AWS rules pack, which such a project installs, says the
+  rest.
 
 <!--
-(diary decision 2026-12-03: the AWS rule's detail in each AWS project's
-CLAUDE.md)
+(diary decision 2026-12-08: an AWS rules pack)
 (diary decision 2026-12-02: a session's AWS access a narrow role's credentials
 file, with ~/.aws denied)
 -->
