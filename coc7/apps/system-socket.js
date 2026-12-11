@@ -6,6 +6,7 @@ import CoC7ChatDamage from './chat-damage.js'
 import CoC7ChatOpposedMessage from './chat-opposed-message.js'
 import CoC7Check from './check.js'
 import CoC7ConCheck from '../apps/con-check.js'
+import CoC7DevelopmentPhase from './development-phase.js'
 import CoC7HangingOn from './hanging-on.js'
 import CoC7InvestigatorWizard from './investigator-wizard.js'
 import CoC7PulpLuckSpends from './pulp-luck-spends.js'
@@ -46,6 +47,12 @@ export default class CoC7SystemSocket {
             break
           case 'chatOpposedMessageNew':
             CoC7ChatOpposedMessage.newGroupMessage(data.config)
+            break
+          case 'developmentRoll':
+            // A player's Roll on a development card, made whole on the Keeper's client, which can save the card (diary decision 2026-12-11: the development phase rolled on chat cards)
+            if (typeof data.messageId === 'string' && typeof data.key === 'string' && game.messages.get(data.messageId)) {
+              await CoC7DevelopmentPhase.once(data.messageId, data.key)
+            }
             break
           case 'gmTradeItemTo':
             if (typeof data.itemFrom === 'string' && typeof data.actorTo === 'string') {

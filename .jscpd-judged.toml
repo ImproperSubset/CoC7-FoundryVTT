@@ -306,14 +306,14 @@ copies = [
 verdict = "kept"
 reason = "upstream's own message-row block of developmentPhase and developSkill, each with the fork's anchors for its rolled numbers made in place; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
 copies = [
-  { file = "coc7/models/actor/document-class.js", text = "sha256:3277bf9def3ddb24421b65dc09eeac8404f240ed0accf6606a043da593755c22" },
-  { file = "coc7/models/actor/document-class.js", text = "sha256:21cd1154a7f8573bbe70f60f2fbfcc026c0b28ec8859f17b4994c2b804508424" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:d9cc3e35026681ad754d13604ec5f1870b2b7905e342b5aaca74aed12854004e" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:bdcb72cf4cd1b2ee8c3786f9b6c4210a92314baa65d7dda7e5d3cc7e1d92fcf6" },
 ]
 
 [[set]]
 verdict = "kept"
 reason = "upstream's own block saving a development's actor and item updates, in developmentPhase and developSkill, newly matched by the fork's lines around it; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
 copies = [
-  { file = "coc7/models/actor/document-class.js", text = "sha256:205f088481ad44d349c0b91405ea2bf90d8b69fb0ecdfa350e977e0ee9afa1a1" },
-  { file = "coc7/models/actor/document-class.js", text = "sha256:7496c68a969f2998575924fe3a2c37357c8d310d633877258c97f7ce85f525af" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:d60d3cbdb016dfe51e6782507125707b68ed9acaa7ea98a95f0de0217c63fc9e" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:7ec2a66e4b1c5832158fe26819c7c12cc5421e18a07da1d25540d915c77ac870" },
 ]

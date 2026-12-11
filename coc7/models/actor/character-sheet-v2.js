@@ -1,5 +1,6 @@
 import { FOLDER_ID, MONETARY_FORMATS, MONETARY_TYPES } from '../../constants.js'
 import CoC7CreateMythosEncounter from '../../apps/create-mythos-encounter.js'
+import CoC7DevelopmentPhase from '../../apps/development-phase.js'
 import CoC7ModelsActorGlobalSheet from './global-sheet.js'
 import CoC7SystemSocket from '../../apps/system-socket.js'
 import CoC7Utilities from '../../apps/utilities.js'
@@ -97,7 +98,8 @@ export default class CoC7ModelsActorCharacterSheetV2 extends CoC7ModelsActorGlob
 
     context.hasDevelopmentPhase = context.document.hasDevelopmentPhase
 
-    context.allowDevelopment = game.settings.get(FOLDER_ID, 'developmentEnabled')
+    // Upstream's switch, read only where the phase is rolled from the sheets: with chat cards the sheets show what they show with it off (diary decision 2026-12-11: the development phase rolled on chat cards)
+    context.allowDevelopment = CoC7DevelopmentPhase.sheetsOfferPhase()
     context.allowCharCreation = game.settings.get(FOLDER_ID, 'charCreationEnabled')
     context.developmentRollForLuck = game.settings.get(FOLDER_ID, 'developmentRollForLuck')
     context.showDevPanel = context.allowDevelopment || context.allowCharCreation

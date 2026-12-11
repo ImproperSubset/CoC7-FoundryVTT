@@ -302,8 +302,12 @@ Sanity follows the Keeper Rulebook, pp. 154-158. Every Sanity loss goes through
 the actor's `loseSanity`: the Sanity check card's, a tome's, a rolled value
 applied to Sanity, and Sanity paid as a cost, a spell's included; an edit on the
 sheet or the token bar is a correction and calls `setSan` alone, which sets no
-status and counts nothing in the day's loss. The daily limit is a fifth of
-Sanity rounded up, so a loss below a fifth, as p. 156's "one-fifth (or more)"
+status and counts nothing in the day's loss. On chat cards, a development
+phase's Sanity award, and its 2D6 for a skill first reaching 90%, are
+adjustments, not losses: they call `setSan` alone with its `adjust` option,
+which counts nothing in the day's loss and offers no talent or Luck against a
+decrease, so no award brings an INT roll or insanity. The daily limit is a fifth
+of Sanity rounded up, so a loss below a fifth, as p. 156's "one-fifth (or more)"
 has it, never reaches it. Before a loss, where nothing has been lost today and
 the daily limit is below a fifth of current Sanity, the limit becomes that
 fifth, so an investigator never rested is not made indefinitely insane by a
@@ -351,6 +355,7 @@ temporary insanity)
 (diary decision 2026-12-10: the Mythos award for a tome's insanity)
 (diary decision 2026-12-10: Mythos Hardened left the Keeper's tick)
 (diary decision 2026-12-11: an investigator already insane asked no INT roll)
+(diary decision 2026-12-11: the development phase rolled on chat cards)
 -->
 
 Development, ticks and tomes follow the Keeper Rulebook too. A development roll
@@ -370,6 +375,39 @@ the tome a reference.
 Rulebook)
 (diary decision 2026-12-11: a tick's bonus die read from the dice the result
 keeps)
+-->
+
+The Game Rules setting "Development phase", `developmentPhase`, is the fork's
+own: "Rolled on chat cards", the default, or "Rolled from the sheets", which
+leaves upstream's phase as it is. With chat cards the Keeper's tools'
+Development phase is a button, not upstream's switch, and the sheets read the
+switch only where the phase is rolled from the sheets, so they show what they
+show with it off: no Development tab, so no Development Phase button, clickable
+ticked skill, Luck recovery button or Experience total, while ticks stay shown
+and set by hand on the skills tab; the table recovers Luck with
+`game.CoC7.developLuck`. The button opens a dialog listing each player user's
+assigned character, `user.character`, once, with its ticked skills, an
+investigator with none included, where the Keeper adds Sanity awards with a plus
+button, each a reason and a dice formula whose sign raises or lowers Sanity; a
+formula Foundry cannot roll is refused, and a constant is a fixed award.
+Confirming posts a public message naming each award and its reason, reduces each
+listed investigator's records of Sanity lost to a kind of monster as upstream's
+phase does (p. 169), and whispers each one card, to its owners and the Keeper,
+with a Roll button for each ticked skill and each award, which the Keeper and
+the users who can update the investigator see. A skill's Roll is the development
+roll above, which clears its tick and posts its result to everyone with its
+dice; a skill it takes to 90% for the first time adds a Roll for its 2D6 Sanity
+(p. 167); an award's Roll changes Sanity by its total, a fraction rounded down,
+as the Sanity paragraph says. Each row is rolled once, the roll, its effect and
+the card's record made whole by one client that can update the card: the
+pressing user's where it can, otherwise the Keeper's, sent there by the system
+socket; with no Keeper connected nothing is rolled, and the player is told a
+Keeper is missing.
+
+<!--
+(diary decision 2026-12-11: the development phase rolled on chat cards)
+(diary decision 2026-12-11: a development award rounded down to whole points)
+(diary decision 2026-12-11: a constant development award allowed)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the

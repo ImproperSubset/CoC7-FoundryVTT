@@ -1,0 +1,33 @@
+<div class="development-phase">
+  {{#each investigators as |investigator|}}
+    <fieldset class="development-investigator">
+      <legend>{{investigator.name}}</legend>
+      {{#each investigator.skills as |skill|}}
+        <div class="development-skill">{{skill.name}} ({{skill.value}}%)</div>
+      {{else}}
+        <div class="development-skill">{{localize 'CoC7.DevelopmentPhaseNoTicks'}}</div>
+      {{/each}}
+    </fieldset>
+  {{else}}
+    <p class="development-none">{{localize 'CoC7.DevelopmentPhaseNoCharacters'}}</p>
+  {{/each}}
+  {{#if investigators.length}}
+    <fieldset>
+      <legend>{{localize 'CoC7.DevelopmentPhaseAwards'}}</legend>
+      <div class="development-awards flexcol">
+        {{#each awards as |award|}}
+          <div class="development-award flexrow">
+            <input type="text" name="reason" value="{{award.reason}}" placeholder="{{localize 'CoC7.DevelopmentPhaseAwardReason'}}" />
+            <input type="text" name="formula" value="{{award.formula}}" placeholder="{{localize 'CoC7.DevelopmentPhaseAwardFormula'}}" />
+          </div>
+        {{/each}}
+      </div>
+      <button type="button" data-development-add-award><i class="fa-solid fa-plus"></i> {{localize 'CoC7.DevelopmentPhaseAddAward'}}</button>
+      {{!-- The empty row the plus button copies: the dialog's content keeps no template element --}}
+      <div class="development-award-blank flexrow" hidden>
+        <input type="text" name="reason" value="" placeholder="{{localize 'CoC7.DevelopmentPhaseAwardReason'}}" />
+        <input type="text" name="formula" value="" placeholder="{{localize 'CoC7.DevelopmentPhaseAwardFormula'}}" />
+      </div>
+    </fieldset>
+  {{/if}}
+</div>

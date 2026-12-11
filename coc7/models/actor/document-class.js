@@ -2306,9 +2306,10 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    * @param {boolean} options.taken Sanity loss the actor takes, which per combat round talents reduce; not a cost or an edit of the value
    * @param {object|null} options.report given budget, each per combat round talent's part of this loss, and taken, the loss the actor took once the talents reduced it
    * @param {boolean} options.daily the decrease is a loss counted in the day's loss, as loseSanity's; an edit of the value is a correction and is not (diary decision 2026-12-10: one Sanity loss function)
+   * @param {boolean} options.adjust a plain adjustment, as a development phase's Sanity award is, offered no talent or Luck against a decrease (diary decision 2026-12-11: the development phase rolled on chat cards)
    * @returns {integer}
    */
-  async setSan (value, { taken = false, report = null, daily = false } = {}) {
+  async setSan (value, { taken = false, report = null, daily = false, adjust = false } = {}) {
     if (report !== null) {
       report.budget = []
     }
@@ -2317,7 +2318,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
       'system.attribs.san.value': Math.min(sanMax, Math.max(0, value))
     }
     let difference = changes['system.attribs.san.value'] - (this.system.attribs.san.value ?? 0)
-    if (difference < 0) {
+    if (difference < 0 && !adjust) {
       const combat = (taken ? this.talentRoundCombat() : undefined)
       let invoked = []
       if (combat) {
@@ -3648,23 +3649,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         }) + '</div>'
       }
     }
-    const sanityLossEvents = []
-    let changed = false
-    for (const sanityLossEvent of this.system.sanityLossEvents) {
-      if (sanityLossEvent.immunity) {
-        // Don't change
-        sanityLossEvents.push(sanityLossEvent)
-      } else if (sanityLossEvent.totalLoss > 1) {
-        // Reduce by one
-        sanityLossEvent.totalLoss--
-        sanityLossEvents.push(sanityLossEvent)
-        changed = true
-      } else {
-        // Zero so remove
-        changed = true
-      }
-    }
-    if (changed) {
+    const sanityLossEvents = this.reducedSanityLossEvents()
+    if (sanityLossEvents) {
       development.actorUpdate['system.sanityLossEvents'] = sanityLossEvents
       message += '<p>' + game.i18n.format('CoC7.ReduceSanityLimits') + '</p>'
     }
@@ -3701,6 +3687,29 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         success
       }
     }
+  }
+
+  /**
+   * The records of Sanity lost to each kind of monster as a development phase leaves them, shared by the sheets' phase and the chat cards' (diary decision 2026-12-11: the development phase rolled on chat cards): an immunity kept, a loss above 1 lowered by one, any other removed
+   * @returns {Array|null} the records, null where none changes
+   */
+  reducedSanityLossEvents () {
+    const sanityLossEvents = []
+    let changed = false
+    for (const sanityLossEvent of this.system.sanityLossEvents) {
+      if (sanityLossEvent.immunity) {
+        // Don't change
+        sanityLossEvents.push(sanityLossEvent)
+      } else if (sanityLossEvent.totalLoss > 1) {
+        // Reduce by one, in a new record: one lowered in place on the actor's own data would leave the update nothing to save (diary decision 2026-12-11: the monster records reduced in new records)
+        sanityLossEvents.push({ ...sanityLossEvent, totalLoss: sanityLossEvent.totalLoss - 1 })
+        changed = true
+      } else {
+        // Zero so remove
+        changed = true
+      }
+    }
+    return (changed ? sanityLossEvents : null)
   }
 
   /**
@@ -3767,42 +3776,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
    */
   async developSkill (skillId, fastForward = false) {
     const development = await this.developSkills([skillId], fastForward)
-    let message = ''
     if (development.messageRows[0]?.success === true || development.messageRows[0]?.success === false) {
-      const messageRow = development.messageRows[0]
-      if (messageRow.success) {
-        message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
-          item: messageRow.name,
-          augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
-        }) + '</div>'
-        if (messageRow.master) {
-          message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
-            results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
-            sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
-            skill: messageRow.name,
-            skillValue: messageRow.value + messageRow.augment
-          }) + '</div>'
-        }
-      } else {
-        message = '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
-          item: messageRow.name
-        }) + '</div>'
-      }
-      const title = game.i18n.format('CoC7.DevRollTitle', {
-        item: messageRow.name,
-        die: CoC7Utilities.rollAnchor(messageRow.upgradeRoll, messageRow.roll, { shown: messageRow.roll }),
-        score: messageRow.value
-      })
-      const messageData = {
-        flavor: title,
-        speaker: {
-          actor: this.id
-        },
-        // The rolls the development made, so Dice So Nice shows them (diary decision 2026-12-10: the development phase's rolls carried on its messages)
-        rolls: development.rolls,
-        content: message
-      }
-      ChatMessage.create(messageData)
+      ChatMessage.create(this.developSkillMessageData(development.messageRows[0], development.rolls))
     }
     if (Object.keys(development.actorUpdate).length > 0) {
       await this.update(development.actorUpdate)
@@ -3813,12 +3788,57 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
+   * The chat message of one skill's development roll, shared by the sheet's click on a ticked skill and the development card's Roll (diary decision 2026-12-11: the development phase rolled on chat cards)
+   * @param {object} messageRow the skill's row developSkills gives
+   * @param {Array} rolls the rolls the development made
+   * @returns {object} the message's data
+   */
+  developSkillMessageData (messageRow, rolls) {
+    let message = ''
+    if (messageRow.success) {
+      message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
+        item: messageRow.name,
+        augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
+      }) + '</div>'
+      // A mastery whose 2D6 is left to its own roll has no Sanity here
+      if (messageRow.master && typeof messageRow.sanityRoll !== 'undefined') {
+        message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+          results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
+          sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
+          skill: messageRow.name,
+          skillValue: messageRow.value + messageRow.augment
+        }) + '</div>'
+      }
+    } else {
+      message = '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
+        item: messageRow.name
+      }) + '</div>'
+    }
+    const title = game.i18n.format('CoC7.DevRollTitle', {
+      item: messageRow.name,
+      die: CoC7Utilities.rollAnchor(messageRow.upgradeRoll, messageRow.roll, { shown: messageRow.roll }),
+      score: messageRow.value
+    })
+    return {
+      flavor: title,
+      speaker: {
+        actor: this.id
+      },
+      // The rolls the development made, so Dice So Nice shows them (diary decision 2026-12-10: the development phase's rolls carried on its messages)
+      rolls,
+      content: message
+    }
+  }
+
+  /**
    * Develop skills
    * @param {Array} uuids
    * @param {bool} fastForward
+   * @param {object} options
+   * @param {boolean} options.rollMastery roll a first mastery's 2D6 Sanity at once, as the sheets do; the development card leaves it to its own Roll, marking the row master with no Sanity (diary decision 2026-12-11: the development phase rolled on chat cards)
    * @returns {object}
    */
-  async developSkills (uuids, fastForward = false) {
+  async developSkills (uuids, fastForward = false, { rollMastery = true } = {}) {
     const skillMasteringThreshold = 90
     const alwaysSuccessThreshold = 95
     const messageRows = []
@@ -3856,7 +3876,9 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
             'system.adjustments.experience': item.system.adjustments.experience + messageRow.augment,
             'system.flags.developement': false
           })
-          if (item.system.value < skillMasteringThreshold && item.system.value + augmentRoll.total >= skillMasteringThreshold) {
+          if (!rollMastery && item.system.value < skillMasteringThreshold && item.system.value + augmentRoll.total >= skillMasteringThreshold) {
+            messageRow.master = true
+          } else if (item.system.value < skillMasteringThreshold && item.system.value + augmentRoll.total >= skillMasteringThreshold) {
             const sanityRoll = await new Roll('2D6').evaluate()
             if (!fastForward) {
               rolls.push(sanityRoll)
