@@ -60,15 +60,6 @@
     - Changes: diary/2026-12-10.md, the development phase's rolls carried on its
       messages: with chat cards, each roll's dice are on its own result message.
 
-- **Already insane, no INT roll**: a loss of 5 or more to an investigator
-  holding Insanity goes straight to the bout, in `loseSanity` and on the Sanity
-  check card, with no INT roll asked (Keeper Rulebook p. 155; CLAUDE.md's rule
-  that a needless click is a fault to fix). `loseSanity` in
-  `coc7/models/actor/document-class.js` tests a loss of 5 or more before
-  `alreadyInsane`, so the card offers an INT roll whose result
-  `san-check-card.js`'s `rollInt` ignores. Checked by a unit test and the sanity
-  live test.
-
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the

@@ -310,28 +310,30 @@ fifth, so an investigator never rested is not made indefinitely insane by a
 first loss; the fifth is otherwise the one a rest stores, of the Sanity at the
 day's start. After the loss, on what the actor took after any talent: Sanity at
 0 is permanent insanity; the day's loss reaching the limit sets Insanity
-(`indefInsane`) and brings a bout; a loss of 5 or more asks the INT roll; and an
-investigator already insane goes into a bout on any loss. The Sanity check card
-runs these steps itself; any other loss that brings one posts a card already
-past its loss for the investigator's player. An INT success sets Insanity, which
-stands for temporary insanity too and which the Keeper removes by hand, and its
-1D10 hours are the player's to roll on the card. The Bout of Madness status
-(`tempoInsane`) is set only when a bout begins: the Keeper chooses real time or
-a summary, the player rolls its 1D10 rounds or hours on the card, and an actor
-no player owns rolls both at once; a summary bout sets no status. The player's
-roll of the bout's length is sent to the Keeper's client, which rolls the bout
-table, a world document a player may not see, enters the bout and saves the card
-with the roll; with no Keeper connected nothing is rolled and the player is told
-a Keeper is missing. In a started combat, at each of the investigator's turn
-starts, on the active Keeper's client, the rounds left, read from the Bout
-effect's own duration, are whispered to its owners and the Keeper, once a combat
-round, so a turn started again in the same round says nothing a second time, and
-at 0, or when the combat ends, the Bout of Madness is removed and its end
-whispered; outside combat the Keeper ends the bout with the card's button.
-Insanity from a Mythos tome offers the Cthulhu Mythos award, as a creature's
-does (p. 164), with no cap on the tome's losses. Mythos Hardened stays the
-Keeper's tick, not set by the system when Cthulhu Mythos rises above Sanity,
-because the change is permanent and the Keeper approves it.
+(`indefInsane`) and brings a bout; an investigator already insane goes into a
+bout on any loss, 5 or more included, and is asked no INT roll, whose result
+would change nothing (p. 158); and otherwise a loss of 5 or more asks the INT
+roll. The Sanity check card runs these steps itself; any other loss that brings
+one posts a card already past its loss for the investigator's player. An INT
+success sets Insanity, which stands for temporary insanity too and which the
+Keeper removes by hand, and its 1D10 hours are the player's to roll on the card.
+The Bout of Madness status (`tempoInsane`) is set only when a bout begins: the
+Keeper chooses real time or a summary, the player rolls its 1D10 rounds or hours
+on the card, and an actor no player owns rolls both at once; a summary bout sets
+no status. The player's roll of the bout's length is sent to the Keeper's
+client, which rolls the bout table, a world document a player may not see,
+enters the bout and saves the card with the roll; with no Keeper connected
+nothing is rolled and the player is told a Keeper is missing. In a started
+combat, at each of the investigator's turn starts, on the active Keeper's
+client, the rounds left, read from the Bout effect's own duration, are whispered
+to its owners and the Keeper, once a combat round, so a turn started again in
+the same round says nothing a second time, and at 0, or when the combat ends,
+the Bout of Madness is removed and its end whispered; outside combat the Keeper
+ends the bout with the card's button. Insanity from a Mythos tome offers the
+Cthulhu Mythos award, as a creature's does (p. 164), with no cap on the tome's
+losses. Mythos Hardened stays the Keeper's tick, not set by the system when
+Cthulhu Mythos rises above Sanity, because the change is permanent and the
+Keeper approves it.
 
 <!--
 (diary decision 2026-12-10: one Sanity loss function)
@@ -348,6 +350,7 @@ temporary insanity)
 (diary decision 2026-12-10: the daily limit a fifth rounded up)
 (diary decision 2026-12-10: the Mythos award for a tome's insanity)
 (diary decision 2026-12-10: Mythos Hardened left the Keeper's tick)
+(diary decision 2026-12-11: an investigator already insane asked no INT roll)
 -->
 
 Development, ticks and tomes follow the Keeper Rulebook too. A development roll

@@ -22,6 +22,7 @@ const SCENARIOS = {
   indefinite: 'losing a fifth of Sanity in one day, 3, 3 and 3 of 45, is indefinite insanity',
   restNewDay: 'a rest starts a new day: 3 and 3 of 45, a rest, then 3 more, is no indefinite insanity',
   underlying: 'an investigator in underlying indefinite insanity, after the bout, goes into another bout on a loss of 1',
+  underlyingLargeLoss: 'an investigator in underlying indefinite insanity goes into another bout on a loss of 6, with no INT roll',
   permanent: 'Sanity reduced to 0 is permanent insanity',
   maximum: 'Sanity never rises above 99 less Cthulhu Mythos: with Cthulhu Mythos 10, 85 plus a 2D6 of 7 stops at 89',
   mastery: 'a skill raised to 90% or more in the development phase gives 2D6 Sanity, 7 on 45',
@@ -217,6 +218,20 @@ const results = await runScenarios([
     await t.failSan(second.id, harvey, { sanDice: [[10, 8], [10, 3]], lossDice: [[6, 1]] })
     return { insane, afterBout, second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
   }],
+  // p. 158: while in underlying insanity any further loss of Sanity points results in another bout of madness, so a loss of 5 or more asks no INT roll, whose result would change nothing (diary decision 2026-12-11: an investigator already insane asked no INT roll); the insanity is indefinite, p. 156, from a dimensional shambler, 0/1D10, rolling 9 of 45; the bout played out and ended, a rest, whose fifth of 36 is 8, then a ghoul's loss of 6, below it
+  [SCENARIOS.underlyingLargeLoss, async t => {
+    const harvey = await t.investigator({ name: 'Harvey Underlying Six' })
+    const shambler = await t.creature({ name: 'Six Shambler', type: 'Dimensional Shambler', passed: '0', failed: '1D10' })
+    const ghoul = await t.creature({ name: 'Six Ghoul', type: 'Ghoul', passed: '0', failed: '1D6', row: 4 })
+    const first = await t.sanCard(shambler, harvey)
+    await t.failSan(first.id, harvey, { sanDice: [[10, 8], [10, 3]], lossDice: [[10, 9]] })
+    await t.bout(first.id, 'RealTime', 3)
+    await t.endBout(first.id, harvey)
+    await t.rest([harvey])
+    const second = await t.sanCard(ghoul, harvey)
+    await t.failSan(second.id, harvey, { sanDice: [[10, 8], [10, 3]], lossDice: [[6, 6]] })
+    return { second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
+  }],
   // p. 156: when Sanity points are reduced to zero the investigator is permanently and incurably insane; an investigator of 3 Sanity fails a ghoul's roll and loses 5 of 1D6
   [SCENARIOS.permanent, async t => {
     const harvey = await t.investigator({ name: 'Harvey Lost', san: 3 })
@@ -253,7 +268,7 @@ const results = await runScenarios([
     await t.failSan(second.id, harvey, { sanDice: [[10, 8], [10, 3]] })
     return { immune, developed, second: await t.sanShown(second.id), sanity: t.sanity(harvey) }
   }],
-  // pp. 163-164: each time an investigator reels from Mythos-induced trauma, such as seeing a Mythos monster; p. 164: the first instance of Mythos-related insanity always adds 5 points to Cthulhu Mythos, further episodes each add 1; Harvey's 3 rises to 8 at his first, as p. 164's nightgaunt, and his maximum Sanity to 91. Each insanity is a loss of 6 of 45, then 5, and an INT roll of 23, the first's temporary insanity of 7 hours; the bout of the first played out and ended, and a rest, before the second, of which underlying insanity rolls no hours
+  // pp. 163-164: each time an investigator reels from Mythos-induced trauma, such as seeing a Mythos monster; p. 164: the first instance of Mythos-related insanity always adds 5 points to Cthulhu Mythos, further episodes each add 1; Harvey's 3 rises to 8 at his first, as p. 164's nightgaunt, and his maximum Sanity to 91. The first insanity is a loss of 6 of 45 and an INT roll of 23, temporary insanity of 7 hours; its bout played out and ended, and a rest, before the second, a loss of 5 in underlying insanity, which p. 158 makes a bout with no INT roll and no hours (diary decision 2026-12-11: an investigator already insane asked no INT roll)
   [SCENARIOS.mythosGain, async t => {
     const harvey = await t.investigator({ name: 'Harvey Mythos', cthulhuMythos: 3 })
     const nightgaunt = await t.creature({ name: 'Nightgaunt', type: 'Nightgaunt', passed: '0', failed: '1D6' })
@@ -268,10 +283,10 @@ const results = await runScenarios([
     await t.rest([harvey])
     const second = await t.sanCard(deepOne, harvey)
     await t.failSan(second.id, harvey, { sanDice: [[10, 8], [10, 3]], lossDice: [[6, 5]] })
-    await t.sanStep('Test Player 1', second.id, 'roll-int-check', [[10, 2], [10, 3]])
+    const secondShown = await t.sanShown(second.id)
     await t.sanStep('Keeper', second.id, 'cthulhuMythosAwarded')
     await t.waitFor(() => mythos() === 9)
-    return { afterFirst, mythos: mythos(), sanity: t.sanity(harvey) }
+    return { afterFirst, second: secondShown, mythos: mythos(), sanity: t.sanity(harvey) }
   }],
   // p. 155: 5 or more lost from a single source of Sanity loss, such as a Sanity roll or reading a tome, asks an INT roll; the player reads the tome with Language (Latin) 60, rolling 20, and its loss of 1D10 rolls 7; the INT roll of 23 and 7 hours. p. 164: insanity from a Mythos tome is Mythos-related, which offers the Cthulhu Mythos award (diary decision 2026-12-10: the Mythos award for a tome's insanity)
   [SCENARIOS.tome, async t => {
@@ -349,14 +364,16 @@ const MYTHOS_CONTROLS = ['cthulhuMythosAwarded', 'noMythosGained']
 const KEEPER_AND_OWNER = ['Test Player 1', 'claude']
 
 /**
- * Asserts a Sanity check card whose loss of 1 brought a bout of madness, offering the Keeper its controls, p. 158
+ * Asserts a Sanity check card whose loss in underlying insanity brought a bout of madness, offering the Keeper its controls and no INT roll, p. 158
  * @param {object} card the card as the Keeper's page shows it
+ * @param {integer} loss the loss the card shows
  */
-function assertBoutOnLossOfOne (card) {
-  assert.equal(card.load.sanLossFinal, 1)
+function assertBoutOnLoss (card, loss) {
+  assert.equal(card.load.sanLossFinal, loss)
   assert.equal(card.load.hasInsanity, true)
   assert.ok(card.tags.includes(BOUT))
   assert.ok(BOUT_CONTROLS.every(action => card.actions.includes(action)))
+  assert.ok(!card.actions.includes('roll-int-check'))
 }
 
 test(SCENARIOS.failure, () => {
@@ -449,7 +466,7 @@ test(SCENARIOS.temporaryUnderlying, () => {
   assert.deepEqual(v.afterBout.statuses, ['indefInsane'])
   // The hours' 7, then the bout's 3 rounds, each opening to its die (diary decision 2026-12-10: dice behind every result as core's inline result)
   assert.deepEqual(v.anchors, [{ shown: '7', formula: ['1d10'], faces: ['7'] }, { shown: '3', formula: ['1d10'], faces: ['3'] }])
-  assertBoutOnLossOfOne(v.second)
+  assertBoutOnLoss(v.second, 1)
   // 45 - 6 - 1
   assert.equal(v.sanity.san, 38)
 })
@@ -527,9 +544,18 @@ test(SCENARIOS.underlying, () => {
   assert.equal(v.insane.load.indefinitelyInsane, true)
   // The bout over, the underlying insanity stays
   assert.deepEqual(v.afterBout.statuses, ['indefInsane'])
-  assertBoutOnLossOfOne(v.second)
+  assertBoutOnLoss(v.second, 1)
   // 45 - 9 - 1
   assert.equal(v.sanity.san, 35)
+})
+
+test(SCENARIOS.underlyingLargeLoss, () => {
+  const v = scenarioValue(results[SCENARIOS.underlyingLargeLoss])
+  assertBoutOnLoss(v.second, 6)
+  // 45 - 9 - 6
+  assert.equal(v.sanity.san, 30)
+  // 6 is below the day's limit of 8, so the insanity stays the underlying one
+  assert.equal(v.second.load.indefinitelyInsane, false)
 })
 
 test(SCENARIOS.permanent, () => {
@@ -568,6 +594,9 @@ test(SCENARIOS.mythosGain, () => {
   // 3 + 5, and 99 - 8
   assert.equal(v.afterFirst.mythos, 8)
   assert.equal(v.afterFirst.sanity.max, 91)
+  // The second, in underlying insanity, a bout with no INT roll, still offering the award
+  assertBoutOnLoss(v.second, 5)
+  assert.ok(MYTHOS_CONTROLS.every(action => v.second.actions.includes(action)))
   // 8 + 1, and 99 - 9
   assert.equal(v.mythos, 9)
   assert.equal(v.sanity.max, 90)
