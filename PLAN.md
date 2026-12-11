@@ -1,5 +1,31 @@
 # Plan
 
+- **A walkthrough of the new features on the dev server**: a one-off setup, with
+  no change to the repository, so the operator can drive the live test scenarios
+  by hand. A client session builds `hh-main` into the dev runtime, world
+  `coc7e`, while the world is stopped, as `.hh/docs/releases.md` says, then
+  starts it. In `coc7e` it makes one folder per feature, each holding the
+  investigators the chosen scenarios start from, built as the live tests build
+  them (skills, ticks, Sanity, talents, tomes and records of Sanity lost to a
+  kind of monster), owned by a player user of `coc7e` and assigned to that user
+  where the scenario needs it. It adds a journal entry, "Walkthrough", with one
+  line per scenario: what to press, and what the rulebook or the fork's diary
+  decision says should happen, taken from the scenario's comment. The dice are
+  not fixed and nothing is asserted. The operator plays the Keeper in one
+  browser window and the player in a second. The scenarios:
+
+  - `development-cards.live.js`, all 6;
+  - `development.live.js`, all 4;
+  - `sanity.live.js`: the fumble whose loss asks the INT roll, the INT success
+    and its bout rolled by the player, indefinite insanity from three losses in
+    a day, the investigator already insane going into a bout on a loss of 6, the
+    tome's loss and its Cthulhu Mythos award, and the development phase lowering
+    a kind of monster's loss.
+
+  Checked by: the operator opening `coc7e`, finding each folder and the journal,
+  and each scenario's first step working as its line says. The client lists in
+  its report any scenario it could not set up, and why.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
