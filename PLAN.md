@@ -72,6 +72,15 @@
   or, where it needs the operator, raised with a recommendation. Checked by: the
   round's report listing each file read and each finding with what was done.
 
+- **Already insane, no INT roll**: a loss of 5 or more to an investigator
+  holding Insanity goes straight to the bout, in `loseSanity` and on the Sanity
+  check card, with no INT roll asked (Keeper Rulebook p. 155; CLAUDE.md's rule
+  that a needless click is a fault to fix). `loseSanity` in
+  `coc7/models/actor/document-class.js` tests a loss of 5 or more before
+  `alreadyInsane`, so the card offers an INT roll whose result
+  `san-check-card.js`'s `rollInt` ignores. Checked by a unit test and the sanity
+  live test.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
