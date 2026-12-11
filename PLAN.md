@@ -60,23 +60,6 @@
     - Changes: diary/2026-12-10.md, the development phase's rolls carried on its
       messages: with chat cards, each roll's dice are on its own result message.
 
-- **Deletions on Foundry 14.369**: why did deletions fail when restoring the
-  local runtime's `coc7e` world after the Burn Luck live check? An actor update
-  with `ownership.-=<user id>` and `flags.CoC7.-=burnResults`, the same keys
-  nested, and the same keys with `ForcedDeletion` values, left every key in
-  place. So did a token's `delta.update` with `system.-=attribs`,
-  `system.-=conditions` and `flags.-=CoC7`. Foundry 14.369's own code
-  (`common/data/fields.mjs`, `common/utils/helpers.mjs`) deletes through
-  `ForcedDeletion`. It still turns a `-=` key with a null value into one, with a
-  compatibility warning, until v16. One update on the local runtime, made both
-  through `fvtt js` and in a page's own console, settles where the cause lies. A
-  cause in `fvtt js` goes to foundry-dev as an issue, and one in Foundry goes to
-  the operator. The system's own `-=` deletions, such as those in
-  `coc7/apps/updater.js` and `coc7/apps/chat-combined-message.js`, are
-  upstream's and stay as they are, since changing them makes upstream's releases
-  harder to merge. Checked by: the diary recording both updates' results and the
-  cause.
-
 - **Review the existing docs**: read the project's existing docs against the
   principles, as a whole set: `CLAUDE.md`, the project's own rules and the
   reference files `CLAUDE.md` names. `docs/` and the READMEs are upstream's
