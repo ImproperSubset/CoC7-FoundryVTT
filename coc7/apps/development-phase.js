@@ -320,18 +320,12 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollMastery (actor, row) {
-    const roll = await new Roll('2D6').evaluate()
-    await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + roll.total, { adjust: true })
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      rolls: [roll],
-      content: '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
-        results: roll.dice[0].values.join(' + '),
-        sanGained: CoC7Utilities.rollAnchor(roll, roll.total),
-        skill: row.name,
-        skillValue: row.value
-      }) + '</div>'
-    })
+    await CoC7DevelopmentPhase.#adjustSanity(actor, '2D6', roll => '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+      results: roll.dice[0].values.join(' + '),
+      sanGained: CoC7Utilities.rollAnchor(roll, roll.total),
+      skill: row.name,
+      skillValue: row.value
+    }) + '</div>')
   }
 
   /**
@@ -340,16 +334,26 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollAward (actor, row) {
-    const roll = await new Roll(row.formula).evaluate()
+    await CoC7DevelopmentPhase.#adjustSanity(actor, row.formula, roll => '<div class="coc7-chat-gap">' + game.i18n.format((roll.total < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
+      name: foundry.utils.escapeHTML(actor.name),
+      reason: foundry.utils.escapeHTML(row.name),
+      amount: CoC7Utilities.rollAnchor(roll, Math.abs(roll.total), { shown: Math.abs(roll.total) })
+    }) + '</div>')
+  }
+
+  /**
+   * Roll a formula, change Sanity by its total through setSan's plain adjustment, and post the result to everyone with its roll
+   * @param {Document} actor
+   * @param {string} formula
+   * @param {Function} content given the roll, the message's content
+   */
+  static async #adjustSanity (actor, formula, content) {
+    const roll = await new Roll(formula).evaluate()
     await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + roll.total, { adjust: true })
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       rolls: [roll],
-      content: '<div class="coc7-chat-gap">' + game.i18n.format((roll.total < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
-        name: foundry.utils.escapeHTML(actor.name),
-        reason: foundry.utils.escapeHTML(row.name),
-        amount: CoC7Utilities.rollAnchor(roll, Math.abs(roll.total), { shown: Math.abs(roll.total) })
-      }) + '</div>'
+      content: content(roll)
     })
   }
 }
