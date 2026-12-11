@@ -151,3 +151,12 @@ test('a player\'s Roll with a Keeper connected is sent to the Keeper\'s client, 
   assert.deepEqual(emitted, [{ type: 'developmentRoll', messageId: 'card', key: 'award.0', listener: 'keeper' }])
   assert.deepEqual(errors, [])
 })
+
+// Keeper Rulebook p. 169: each development phase lowers the limit of Sanity lost to a kind of monster by 1; the records come back new, so the actor's own are left for the update to change (diary decision 2026-12-11: the monster records reduced in new records)
+test('the monster records a phase reduces come back new, a record only lowered among them, the actor\'s own left as they were', () => {
+  const actor = investigator([])
+  actor.system.sanityLossEvents = [{ type: 'Ghoul', totalLoss: 3, immunity: false }, { type: 'Byakhee', totalLoss: 5, immunity: true }]
+  const reduced = actor.reducedSanityLossEvents()
+  assert.deepEqual(reduced, [{ type: 'Ghoul', totalLoss: 2, immunity: false }, { type: 'Byakhee', totalLoss: 5, immunity: true }])
+  assert.deepEqual(actor.system.sanityLossEvents, [{ type: 'Ghoul', totalLoss: 3, immunity: false }, { type: 'Byakhee', totalLoss: 5, immunity: true }])
+})

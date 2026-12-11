@@ -3701,9 +3701,8 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         // Don't change
         sanityLossEvents.push(sanityLossEvent)
       } else if (sanityLossEvent.totalLoss > 1) {
-        // Reduce by one
-        sanityLossEvent.totalLoss--
-        sanityLossEvents.push(sanityLossEvent)
+        // Reduce by one, in a new record: one lowered in place on the actor's own data would leave the update nothing to save (diary decision 2026-12-11: the monster records reduced in new records)
+        sanityLossEvents.push({ ...sanityLossEvent, totalLoss: sanityLossEvent.totalLoss - 1 })
         changed = true
       } else {
         // Zero so remove
