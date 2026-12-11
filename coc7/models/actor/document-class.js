@@ -2404,10 +2404,11 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         found.indefinite = true
         found.bout = true
         await this.conditionsSet([STATUS_EFFECTS.indefInsane])
+      } else if (alreadyInsane) {
+        // Keeper Rulebook p. 158: in underlying insanity any further loss brings a bout, so a loss of 5 or more asks no INT roll whose result would change nothing (diary decision 2026-12-11: an investigator already insane asked no INT roll)
+        found.bout = true
       } else if (found.taken >= 5) {
         found.intRoll = true
-      } else if (alreadyInsane) {
-        found.bout = true
       }
     }
     if (!card && (found.permanent || found.bout || found.intRoll)) {

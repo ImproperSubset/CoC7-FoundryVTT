@@ -103,6 +103,14 @@ test('an investigator holding Insanity goes into a bout on a loss of 1', async (
   assert.deepEqual(posted, [found])
 })
 
+// p. 158: the bout follows any further loss whatever an INT roll would show, so a loss of 5 or more asks none (diary decision 2026-12-11: an investigator already insane asked no INT roll)
+test('an investigator holding Insanity goes into a bout on a loss of 6, with no INT roll', async (t) => {
+  const actor = investigator([], { san: { value: 50, dailyLimit: 10 }, conditions: ['indefInsane'] })
+  const { found, posted } = await lose(t, actor, 6)
+  assert.deepEqual(found, { value: 44, taken: 6, permanent: false, indefinite: false, bout: true, intRoll: false })
+  assert.deepEqual(posted, [found])
+})
+
 // p. 156: Sanity reduced to zero is permanent insanity
 test('a loss to 0 is permanent insanity', async (t) => {
   const actor = investigator([], { san: { value: 3, dailyLimit: 0 } })
