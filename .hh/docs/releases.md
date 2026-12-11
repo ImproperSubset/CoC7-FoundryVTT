@@ -12,8 +12,7 @@
   upstream's updates. `static/system.json` on the branch stays upstream's; the
   release workflow writes the fork's values.
 - Foundry instances install the system from the fork's release manifest URL and
-  get new releases as Foundry updates. A build from a clone never goes into a
-  server instance in place of a release.
+  get new releases as Foundry updates.
 - A local Foundry runtime used for testing runs a build of the branch, so the
   fork's changes can be tried without a release (diary decision 2026-11-16:
   local runtimes run the branch). Its upstream manifest offers upstream's
@@ -22,9 +21,9 @@
 
 ## Releasing
 
-A release is made only when the operator asks for one, once the change has been
-tried on a local Foundry runtime running a build of the branch (diary decision
-2026-11-16: releases only when asked, after a trial).
+The trial a release waits for, as the principles have it, is on a local Foundry
+runtime running a build of the branch (diary decision 2026-11-16: releases only
+when asked, after a trial).
 
 There are two such runtimes, on one Foundry licence, so only one runs at a time:
 `fvtt launch <name>` starts one and stops the other (diary decision 2026-12-07:
@@ -38,16 +37,16 @@ selects the one `npm run build` writes into.
   login, `claude`, and Test Player 1 and 2. The live tests wipe its world at
   each run.
 
-Before a release, and in any round that changes a feature the live tests cover,
-`npm run test-live` runs them, outside the Claude Code sandbox, while no one is
-connected to the dev server, and passes by its own exit status. It stops the
-test server, runs `npm run compendiums-build`, `npm run manuals-build`,
-`npm run roll-requests-build` and `npm run build` with `fvtt.config.json`
-selecting test for the build alone, starts the test server, rebuilds its world
-from the base files (diary decision 2026-12-07: the test world rebuilt from
-exported files at each run) and runs `test-live/*.live.js` one file at a time.
-File names given after `--` run only those files. It leaves the dev server
-stopped; `fvtt launch dev` starts it again.
+`npm run test-live` runs the live tests, outside the Claude Code sandbox, while
+no one is connected to the dev server, and passes by its own exit status. It
+stops the test server, runs `npm run compendiums-build`,
+`npm run manuals-build`, `npm run roll-requests-build` and `npm run build` with
+`fvtt.config.json` selecting test for the build alone, starts the test server,
+rebuilds its world from the base files (diary decision 2026-12-07: the test
+world rebuilt from exported files at each run) and runs the files that `FILES`
+in `test-live/run.js` lists, one at a time in that order, so a new live test
+file is added there. File names given after `--` run only those files. It leaves
+the dev server stopped; `fvtt launch dev` starts it again.
 
 A base file, in `test-live/fixtures/`, is a Foundry export of an actor or scene
 made on the dev server: build or change it in `coc7e`, in a folder named "CoC7
@@ -70,10 +69,9 @@ version plus `.hh.<build>`, installs with `npm ci` from `package-lock.json`, not
 `npm install`, so a release is built from the dependencies that were tested. The
 fork tracks `package-lock.json`, which upstream ignores, so the workflow has it
 (diary decision 2026-11-16: releases built from the tracked lock file). The
-release builds the system and its packs, points `version`, `url`, `manifest` and
-`download` in `system.json` at the fork, and attaches `system.json` and
-`system.zip`. `gh release create` publishes before the workflow runs, so a
-stopped wait still leaves the release published.
+release attaches `system.json` and `system.zip`, which the game servers install
+from through the manifest. `gh release create` publishes before the workflow
+runs, so a stopped wait still leaves the release published.
 
 ## Taking a new upstream release
 

@@ -56,20 +56,20 @@ require it.
 
 The Burn weapon property is the system's own rule, as Impale's is, and needs no
 script: a hit by a Burn weapon makes the target's Luck check, with no link to
-click and no dialog, through a check whose callback is the weapon, an NPC's
-rolled at once and an investigator's a player owns held on its card for the
-player's Roll button, which the Keeper can also press; a failure sets the target
-alight with Foundry's `burning` status, and it burns at the start of each of its
-turns. Its rules and how they are built are in `.hh/docs/flame-pistol.md`.
-Burn's Luck rolls call the weapon back too, with a context of Burn's own, so a
-weapon script acts only on a `callbackContext` it made itself. Whether a target
-can burn is the Keeper's call, who removes Burning from one that cannot. Two
-`game.CoC7` helpers give scripts the same fire: `setAlight(actor, amount)`
-lights an actor not already burning, its first burn `amount`, and returns
-whether it did; `requestBurnLuck({ actor, weapon, amount })` makes the actor's
-Luck check for Burn in the same way, with the weapon as its callback, and
-returns whether the check was made or asked of the Keeper; with no weapon there
-is no check.
+click and no dialog, through a check whose callback is the weapon, rolled at
+once for a target no player owns and, for one a player owns, held on its card
+for a player's Roll button, which the Keeper can also press; a failure sets the
+target alight with Foundry's `burning` status, and it burns at the start of each
+of its turns. Its rules and how they are built are in
+`.hh/docs/flame-pistol.md`. Burn's Luck rolls call the weapon back too, with a
+context of Burn's own, so a weapon script acts only on a `callbackContext` it
+made itself. Whether a target can burn is the Keeper's call, who removes Burning
+from one that cannot. Two `game.CoC7` helpers give scripts the same fire:
+`setAlight(actor, amount)` lights an actor not already burning, its first burn
+`amount`, and returns whether it did;
+`requestBurnLuck({ actor, weapon, amount })` makes the actor's Luck check for
+Burn in the same way, with the weapon as its callback, and returns whether the
+check was made or asked of the Keeper; with no weapon there is no check.
 
 <!--
 (diary decision 2026-12-06: Burn's Luck rolled at once)
@@ -77,6 +77,7 @@ is no check.
 (diary decision 2026-12-06: flammability left to the Keeper)
 (diary decision 2026-12-10: Burn's Luck on a player's investigator held for
 the player's Roll)
+(diary decision 2026-12-11: Burn's Luck held by player ownership in the docs)
 -->
 
 The No ammunition weapon property, `noAmmo`, is the fork's own: a ranged attack
@@ -91,6 +92,20 @@ its own sheet hides the magazine field.
 <!--
 (diary decision 2026-12-07: a saved property, not a weapon effect)
 (diary decision 2026-12-07: disregard ammo's bursts stated as built)
+-->
+
+A weapon's own Active Effects, enabled and with "apply to actor" unchecked,
+apply to the weapon itself: an Add to `system.bonusDice` gives its attacks bonus
+or penalty dice, and an Override of `system.attackCost.<key>`, `<key>` one of
+the costs the spell cost picker lists, to a formula sets a cost each attack roll
+spends before its d100: each ranged shot, a burst and a full-auto volley once
+each, and the melee attacker's roll, never the defender's. A cost not spent
+stops that shot and those after it. The weapon sheet has an Effects tab to add
+one.
+
+<!--
+(diary decision 2026-11-23: a weapon's own Active Effects)
+(diary decision 2026-12-05: weapon costs set by weapon effects)
 -->
 
 A skill's own Active Effects, with "apply to actor" unchecked, set a cost that
@@ -142,11 +157,11 @@ damage and ranged cards, a rolled value applied to hit points, Burn and a chase
 obstacle do, and every Sanity loss through `loseSanity` is, the Sanity check
 card's, a tome's and a rolled value applied to Sanity; a cost paid, a Sanity
 cost passing `taken: false` to `loseSanity`, and an edit of the value on the
-sheet or the token bar, which calls `setSan` alone, keep the dialog as it was,
-leaving the budget alone. A loss before the talent was invoked is never reduced.
-A Sanity loss is counted as the actor took it, after any talent reduced it: the
-Sanity check card asks the INT roll for temporary insanity on it, and `loseSan`
-records it against the loss's reason.
+sheet or the token bar, which calls `setSan` alone, are dealt with as without
+the option, leaving the budget alone. A loss before the talent was invoked is
+never reduced. A Sanity loss is counted as the actor took it, after any talent
+reduced it: the Sanity check card asks the INT roll for temporary insanity on
+it, and `loseSan` records it against the loss's reason.
 
 <!--
 (diary decision 2026-12-09: Tough Guy's budget once per combat round)
@@ -191,9 +206,14 @@ on a change of its result, so a condition the Keeper removes by hand stays
 removed. A card with no record, one saved by an earlier release, acts on
 nothing.
 
+<!--
+(diary decision 2026-12-09: the CON card's conditions follow its shown result)
+(diary decision 2026-12-09: the death roll's success sets back what Dead cleared)
+-->
+
 Three of Pulp Cthulhu's Luck spends, pp. 60-61, are offered on the cards at the
 moment of what they answer, each where its world setting is on and the hero is
-an investigator with the Luck for it, and the sheet's buttons stay: Avoid
+an investigator with the Luck for it, as well as on the sheet's buttons: Avoid
 Unconsciousness, its cost doubling with each spend, on the damage card or a
 ranged card's damage result whose hit set Unconscious, and on a CON card whose
 shown failure set it, removing that Unconscious, leaving Dying, and setting
@@ -241,7 +261,7 @@ public card offering the hero's owners and the Keeper the current cost, its
 button one more Pulp Luck spend made as the cards' are, which doubles the cost.
 An Avoid Unconsciousness spend on another card while that card is unpaid pays
 it, and the card records that spend. The sheet's button pays that card while it
-is unpaid, and otherwise spends and doubles the cost as it always did, setting
+is unpaid, and otherwise spends and doubles the cost as upstream's does, setting
 no Hanging On and removing no Unconscious, so a hero who let go is never offered
 Hanging On again there; knockouts are answered on the cards. A card left unpaid
 when the hero's turn passes lapses: the card says so, Hanging On goes and
@@ -276,11 +296,6 @@ Hanging On)
 (diary decision 2026-12-09: a dead hero lets go of Hanging On)
 (diary decision 2026-12-09: a combat never begun leaves Hanging On)
 (diary decision 2026-12-06: the turn-start burn in the Combat document)
--->
-
-<!--
-(diary decision 2026-12-09: the CON card's conditions follow its shown result)
-(diary decision 2026-12-09: the death roll's success sets back what Dead cleared)
 -->
 
 Sanity follows the Keeper Rulebook, pp. 154-158. Every Sanity loss goes through
@@ -402,10 +417,20 @@ own cost)
 (diary decision 2026-11-14: upstream releases merged into hh-main)
 -->
 
-- The fork's `develop` and `master` mirror upstream and are never changed.
+- The fork's `develop` and `master` are copies of upstream's that the fork never
+  changes, so they fall behind upstream's own.
 - A pull request to upstream targets `develop`, so a branch going into one
-  carries only its own commits, rebased onto `develop`. `actor-importer-types`
-  is such a candidate: the importer commits alone on the 8.16 release.
+  carries only its own commits, rebased onto upstream's `develop`.
+  `actor-importer-types` is such a candidate: the importer commits alone on the
+  8.16 release.
+
+<!--
+(diary decision 2026-12-11: the fork's develop and master stated as copies
+behind upstream)
+(diary decision 2026-12-11: the importer candidate stated without a pending
+rebase)
+-->
+
 - A pushed branch is never rewritten in place: rename it on GitHub, or push its
   tip as a new branch, then push the replacement under the old name.
 
@@ -483,6 +508,10 @@ The tests are `test/**/*.js`: `node:test` files run by `npm test`, and the
 helpers they share; and `test-live/`, the live tests, their helpers, their base
 files and their export script. Everything else is mainline code.
 
+<!--
+(diary decision 2026-11-14: test file globs)
+-->
+
 The live tests run the rules that a player or the Keeper meets in ordinary play,
 of the fork's features and of upstream's the operator has asked to have tested,
 in real Foundry, on the test server, through a test player's page beside the
@@ -496,45 +525,19 @@ beside it; a rule of the fork's own takes them from where this file, the
 a rule neither book states, or a book the code disagrees with, is a finding for
 the operator. Such a rule added to this file or those docs gets its live test in
 the round that adds it. `npm run test-live` runs them, as `.hh/docs/releases.md`
-says: before a release and in any round that changes a feature they cover, never
-as a commit check, since they need a running server. Each file makes one
-`fvtt js` call that runs all its scenarios, but for the one for a world without
-Effect Macro, which makes more, since a module switched off takes a reload of
-the page, which ends a call, and those for no Keeper connected, which make three
-for the whole file: a Keeper's call runs each scenario's setup, a call with the
-players and no Keeper, which refuses to start where a Gamemaster is connected,
-runs each one's play, and a Keeper's call, made whatever the play call did,
-reads what a player cannot and removes what the scenarios made. `node:test`
-asserts what each scenario saw. A scenario acts as a person does, on the sheet
-control or card button: a click, typing and a key are the browser's own input,
-through `fvtt js`'s `clickAs`, `fillAs` and `pressAs`, never forced and never an
-input made in page code; a choice in a dropdown and a file go through its
-`selectAs` and `setFilesAs`, whose `input` and `change` events Playwright sends
-from script, untrusted, which the fork's handlers read at once. A scenario
-enters below the control only where the file or `test-live/lib/page.js` says
-why. The pages `fvtt js` opens do not draw the canvas, as foundry-dev's `fvtt`
-arranges for every call, and the tests add no stop of their own: canvas
-animations, such as a token's movement, still run, and a scenario whose rule is
-about something drawn calls `canvas.app.render()` itself.
+describes, before a release and in any round that changes a feature they cover,
+never as a commit check, since they need a running server. How a live test file
+is built is in the fork's own path-scoped rule
+`.claude/rules/coc7-foundryvtt-live-tests.md`, which loads when a file under
+`test-live/` is read or edited; read it before writing a live test.
 
 <!--
 (diary decision 2026-12-07: every rule of the fork's features tested live)
 (diary decision 2026-12-07: live tests run before a release, not at each commit)
-(diary decision 2026-12-07: one fvtt js call for each live test file)
-(diary decision 2026-12-07: where a live test reaches below the control)
-(diary decision 2026-12-07: the live tests leave the canvas's drawing to fvtt js)
-(diary decision 2026-12-07: targeting left as setTarget in the live tests)
-(diary decision 2026-12-07: the live tests click through clickAs)
-(diary decision 2026-12-10: the live tests type, choose and pick files through
-fvtt js)
-(diary decision 2026-12-07: three fvtt js calls for a no-Keeper file)
 (diary decision 2026-12-07: the live tests' rules taken from the rulebooks)
+(diary decision 2026-12-11: live test mechanics in a path-scoped rule)
 (diary decision 2026-12-07: the live tests kept to rules met in ordinary play)
 (diary decision 2026-12-09: upstream's rules the operator asks for tested live)
--->
-
-<!--
-(diary decision 2026-11-14: test file globs)
 -->
 
 ## Glossary
