@@ -33,9 +33,11 @@
               <a class="item-control" data-action="redo-full-study" data-tooltip="CoC7.RedoFullStudy"><i class="fa-solid fa-redo fa-fw"></i></a>
             {{/if}}
           </div>
-          <div class="flexrow">
-            <button class="item-control" data-action="attemptReference">{{localize 'CoC7.ReferenceTome'}}</button>
-          </div>
+          {{#if fullStudies}}
+            <div class="flexrow">
+              <button class="item-control" data-action="attemptReference">{{localize 'CoC7.ReferenceTome'}}</button>
+            </div>
+          {{/if}}
         {{/if}}
       {{else if (and isEmbedded (or isKeeper isOwner))}}
         <button class="item-control" data-action="attemptInitialReading">{{localize 'CoC7.InitialReading'}}</button>

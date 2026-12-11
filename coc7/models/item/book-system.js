@@ -139,6 +139,11 @@ export default class CoC7ModelsItemBookSystem extends CoC7ModelsItemGlobalSystem
    * Use tome as a Mythos Reference
    */
   async attemptReference () {
+    // Keeper Rulebook p. 175: a tome is a Mythos reference once a full study of it is completed
+    const knownBook = this.parent.actor?.system.getBook(this.parent)
+    if (!(knownBook?.fullStudies > 0)) {
+      return
+    }
     const roll = await new Roll('1D4').roll()
     const config = {
       cardType: CoC7RollNormalize.CARD_TYPE.NORMAL,

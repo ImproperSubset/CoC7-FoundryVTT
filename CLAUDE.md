@@ -335,6 +335,25 @@ temporary insanity)
 (diary decision 2026-12-10: Mythos Hardened left the Keeper's tick)
 -->
 
+Development, ticks and tomes follow the Keeper Rulebook too. A development roll
+improves a skill only where it is higher than the skill or over 95 (p. 94), so a
+roll of 95 improves no skill of 95 or more. A successful roll earns its skill's
+tick unless it used a bonus die (p. 94) or Luck altered it (p. 99); a penalty
+die stops no tick, the book naming only the bonus die, and a bonus die is one
+the result keeps, so on a combined card another roll's bonus die stops none. A
+tome is a Mythos reference only once a full study of it is completed (p. 175):
+the reader's record of the tome counts its full studies, `fullStudies`, and the
+tome sheet offers Reference, and `attemptReference` acts, only where it counts
+one or more, so a further study under way, which sets the progress back, keeps
+the tome a reference.
+
+<!--
+(diary decision 2026-12-11: development, ticks and tomes brought to the Keeper
+Rulebook)
+(diary decision 2026-12-11: a tick's bonus die read from the dice the result
+keeps)
+-->
+
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the
 fork's own, a list of skill CoC IDs separated by commas, `config.cocids`, for a
 talent the rules limit to some weapons, as Rapid Fire's "no penalty die for

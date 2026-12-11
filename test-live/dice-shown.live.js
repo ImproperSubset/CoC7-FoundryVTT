@@ -23,12 +23,12 @@ const results = await runScenarios([
     await t.inPage('Test Player 1', () => globalThis.liveTest.closeSheets())
     return { history: game.actors.get(reader.id).items.get(history.id).system.value, rolls: t.rollsOf(gains.id), gain: await t.anchorDice('Test Player 1', gains.id, 0) }
   }],
-  // Keeper Rulebook v1.9, p. 175, Mythos Rating—Books as References, and p. 419's summary, using a tome as a reference book: 1D4 hours, rolled 3, and a roll at or under the book's Mythos Rating, 30, rolled 25 (diary decision 2026-12-10: dice behind every result as core's inline result)
+  // Keeper Rulebook v1.9, p. 175, Mythos Rating—Books as References, and p. 419's summary, using a tome as a reference book: once a full study of it is completed, 1D4 hours, rolled 3, and a roll at or under the book's Mythos Rating, 30, rolled 25 (diary decision 2026-12-10: dice behind every result as core's inline result) (diary decision 2026-12-11: development, ticks and tomes brought to the Keeper Rulebook)
   ['a tome used as a reference shows its hours as their roll', async t => {
     const reader = await t.investigator({ name: 'Researcher' })
-    const [tome] = await game.actors.get(reader.id).createEmbeddedDocuments('Item', [{ name: 'Liber Ivonis', type: 'book', system: { sanityLoss: '0', mythosRating: 30, type: { mythos: true } } }])
-    // Read before, as an earlier session's initial reading leaves it
-    await game.actors.get(reader.id).system.updateBook(tome, { initialReading: true })
+    const [tome] = await game.actors.get(reader.id).createEmbeddedDocuments('Item', [{ name: 'Liber Ivonis', type: 'book', system: { sanityLoss: '0', mythosRating: 30, study: { necessary: 1, units: 'CoC7.weeks' }, type: { mythos: true } } }])
+    // Read and fully studied before, as earlier sessions' initial reading and full study leave it
+    await game.actors.get(reader.id).system.updateBook(tome, { initialReading: true, fullStudies: 1 })
     const before = new Set(game.messages.map(m => m.id))
     // The hours' 1D4 is rolled first, then the d100
     await t.dice('Test Player 1', [[4, 3], [10, 2], [10, 5]])

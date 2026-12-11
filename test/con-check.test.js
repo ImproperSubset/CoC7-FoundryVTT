@@ -1,4 +1,4 @@
-import { settings } from './foundry-stubs.js'
+import { settings, unrolledPoolData } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7ConCheck from '../coc7/apps/con-check.js'
@@ -40,9 +40,7 @@ globalThis.Roll = class {
    * @returns {object}
    */
   toJSON () {
-    return {
-      terms: this.formula.split('+').filter(part => part !== '').map(part => ({ class: (part.endsWith('d10') ? 'Die' : 'CoC7DecaderDie'), number: parseInt(part, 10), results: [] }))
-    }
+    return unrolledPoolData(this.formula)
   }
 
   /**
