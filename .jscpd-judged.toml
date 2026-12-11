@@ -172,7 +172,7 @@ copies = [
 
 [[set]]
 verdict = "kept"
-reason = "upstream's item sheet pattern for the description, Effects and Keeper tabs, which the armor and status sheets hold whole; the fork's lines in the skill and weapon sheets only add the Effects tab to it, and sharing it would rewrite upstream's sheets and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+reason = "upstream's item sheet pattern for the description, Effects and Keeper tabs, which the armor and status sheets hold whole; the fork's lines in the skill and weapon sheets only add the Effects tab to it, and sharing it would rewrite upstream's sheets and conflict at every merge; kept by the operator"
 copies = [
   { file = "coc7/models/item/armor-sheet.js", text = "sha256:737c622e5e2e87dc5a88d5586cffc5970495d133fb42223ffacce69bcd142577" },
   { file = "coc7/models/item/skill-sheet.js", text = "sha256:150292adf91dc05a4b803208d9a907684f02577643c388367af4137ca5e11b76" },
@@ -183,7 +183,7 @@ copies = [
 
 [[set]]
 verdict = "kept"
-reason = "upstream's own updateMessage, copied across upstream's cards; the fork's lines are only at its edges, the line before it in the melee, combined and opposed cards and the await before the callback in check.js, so sharing it would rewrite five upstream files and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+reason = "upstream's own updateMessage, copied across upstream's cards; the fork's lines are only at its edges, the line before it in the melee, combined and opposed cards and the await before the callback in check.js, so sharing it would rewrite five upstream files and conflict at every merge; kept by the operator"
 copies = [
   { file = "coc7/apps/chat-chase-obstacle.js", text = "sha256:fc9a9c32ef5f70dbda5bf0fb924cfb16d7c5baf26ae24a8d1fa2554447b49a46" },
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:5e85be74b37ec0c910609d20e7135668aec357b2540328fb30b6b0649dddf4a8" },
@@ -194,7 +194,7 @@ copies = [
 
 [[set]]
 verdict = "kept"
-reason = "upstream's own overflowable measuring block in the ranged and damage cards, reached only by the fork's added call line for the Pulp Luck spends; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+reason = "upstream's own overflowable measuring block in the ranged and damage cards, reached only by the fork's added call line for the Pulp Luck spends; sharing it would rewrite upstream's lines and conflict at every merge; kept by the operator"
 copies = [
   { file = "coc7/apps/chat-combat-ranged.js", text = "sha256:2559572e438748ceb2c6a388b505aaed1dac5d424deed1a01420410199a2e7bd" },
   { file = "coc7/apps/chat-damage.js", text = "sha256:07e4ec20387797cb0d3d59548814de55f64a1c7f4ed3328fa308216b27ea66e2" },
@@ -202,7 +202,7 @@ copies = [
 
 [[set]]
 verdict = "kept"
-reason = "upstream's own modifier-parsing tail in the melee and combined cards, reached only by the fork's two lines before it in the melee card; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
+reason = "upstream's own modifier-parsing tail in the melee and combined cards, reached only by the fork's two lines before it in the melee card; sharing it would rewrite upstream's lines and conflict at every merge; kept by the operator"
 copies = [
   { file = "coc7/apps/chat-combat-melee.js", text = "sha256:47fcc0ef6340c3618e9b785c33363c2f30f746d7d29d62989020b78146f9c844" },
   { file = "coc7/apps/chat-combined-message.js", text = "sha256:4c5da1a2c4cd13ec3d20961c3e3af8848b401d528853915082cbfa507e972bcc" },
