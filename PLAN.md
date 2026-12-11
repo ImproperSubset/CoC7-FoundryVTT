@@ -136,3 +136,14 @@
       and live tests read it.
     - Changes: diary/2026-12-06.md, an hh-items pack shipped with the fork's
       release: the pack leaves the release; the file and its build stay.
+
+## Later
+
+- **A tome's full study counted again on later updates**: `updateBook` in
+  `coc7/models/actor/global-system.js` adds a full study and grants its Cthulhu
+  Mythos on every update of the reader's record while its progress equals what
+  the study needs, not only on the update that completes it, so a later update
+  of a fully studied tome, such as a spell learned from it, counts another study
+  and grants the Mythos again. Upstream's code; found by the code review of pull
+  request #55 and read by the advisor in the code, not yet tried in play. Waits
+  on the operator: fix it in the fork, with a test shown failing first?
