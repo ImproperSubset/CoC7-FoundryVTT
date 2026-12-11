@@ -1,15 +1,5 @@
 # Plan
 
-- **The talent budget's sheet edit tested live**: a live scenario in
-  `test-live/talent-round.live.js` in which, in a started combat, an
-  investigator holding a per-round "taking Sanity loss" talent loses Sanity and
-  invokes the talent, then the Keeper types its Sanity lower on the sheet with
-  `fillAs` and leaves the field with Tab. It asserts that the edit's dialog
-  offers the talent as without the per-round option, taking nothing from what is
-  left of the round's budget, and that the budget on the actor is as it was, as
-  `CLAUDE.md`'s talent paragraph says. Shown failing with the sheet edit counted
-  as taken. Checked by: `talent-round.live.js` passing.
-
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
