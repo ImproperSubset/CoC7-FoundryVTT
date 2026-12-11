@@ -1018,7 +1018,7 @@
   "CoC7.DevelopmentPhaseAwardReason": "Reason",
   "CoC7.DevelopmentPhaseAwardFormula": "Dice, such as 1D6 or -1D6",
   "CoC7.DevelopmentPhaseConfirm": "Begin the development phase",
-  "CoC7.DevelopmentPhaseAwardInvalid": "Not dice that can be rolled: {formula}",
+  "CoC7.DevelopmentPhaseAwardInvalid": "Not a formula that can be rolled: {formula}",
   "CoC7.DevelopmentPhaseBegun": "The development phase has begun.",
   "CoC7.DevelopmentPhaseAwardLine": "Sanity award, {formula}: {reason}",
   "CoC7.DevelopmentCardIntro": "Development rolls for {name}",

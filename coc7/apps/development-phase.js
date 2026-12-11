@@ -54,7 +54,7 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
-   * The awards the Keeper entered: a row left empty is dropped, and a row whose formula is not dice Foundry can roll is refused
+   * The awards the Keeper entered: a row left empty is dropped, and a row whose formula Foundry cannot roll is refused; a constant such as 5 is a fixed award
    * @param {Array<object>} rows [{ reason, formula }]
    * @returns {object} { awards, invalid } the awards, and each refused row's formula, or its reason where it has no formula
    */
@@ -77,7 +77,7 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
-   * The Keeper's dialog: each player's assigned character with its ticked skills, the Sanity awards, a plus button adding one, and the confirmation; a formula that is not dice is refused, and the dialog opened again with what was entered
+   * The Keeper's dialog: each player's assigned character with its ticked skills, the Sanity awards, a plus button adding one, and the confirmation; a formula Foundry cannot roll is refused, and the dialog opened again with what was entered
    * @param {Array<object>} entered the award rows to show, [{ reason, formula }]
    */
   static async open (entered = []) {
@@ -334,26 +334,28 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollAward (actor, row) {
-    await CoC7DevelopmentPhase.#adjustSanity(actor, row.formula, roll => '<div class="coc7-chat-gap">' + game.i18n.format((roll.total < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
+    await CoC7DevelopmentPhase.#adjustSanity(actor, row.formula, (roll, amount) => '<div class="coc7-chat-gap">' + game.i18n.format((amount < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
       name: foundry.utils.escapeHTML(actor.name),
       reason: foundry.utils.escapeHTML(row.name),
-      amount: CoC7Utilities.rollAnchor(roll, Math.abs(roll.total), { shown: Math.abs(roll.total) })
+      amount: CoC7Utilities.rollAnchor(roll, Math.abs(amount), { shown: Math.abs(amount) })
     }) + '</div>')
   }
 
   /**
-   * Roll a formula, change Sanity by its total through setSan's plain adjustment, and post the result to everyone with its roll
+   * Roll a formula, change Sanity by its total, its fraction dropped, through setSan's plain adjustment, and post the result to everyone with its roll
    * @param {Document} actor
    * @param {string} formula
-   * @param {Function} content given the roll, the message's content
+   * @param {Function} content given the roll and the whole points applied, the message's content
    */
   static async #adjustSanity (actor, formula, content) {
     const roll = await new Roll(formula).evaluate()
-    await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + roll.total, { adjust: true })
+    // Sanity is whole points: a formula that divides, such as 1D6/2, has its amount rounded down (diary decision 2026-12-11: a development award rounded down to whole points)
+    const amount = Math.sign(roll.total) * Math.floor(Math.abs(roll.total))
+    await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + amount, { adjust: true })
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       rolls: [roll],
-      content: content(roll)
+      content: content(roll, amount)
     })
   }
 }
