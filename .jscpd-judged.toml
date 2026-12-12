@@ -167,7 +167,7 @@ verdict = "kept"
 reason = "upstream's own block saving a development's actor and item updates, in developmentPhase and developSkill, newly matched by the fork's lines around it; sharing it would rewrite upstream's lines and conflict at every merge; kept by hh-advise-CoC7-FoundryVTT while it supervised"
 copies = [
   { file = "coc7/models/actor/document-class.js", text = "sha256:d60d3cbdb016dfe51e6782507125707b68ed9acaa7ea98a95f0de0217c63fc9e" },
-  { file = "coc7/models/actor/document-class.js", text = "sha256:7ec2a66e4b1c5832158fe26819c7c12cc5421e18a07da1d25540d915c77ac870" },
+  { file = "coc7/models/actor/document-class.js", text = "sha256:64e8dad703bfab8373435da1eba76ed0f43a35f3e1bf260a908058f08a7c7df7" },
 ]
 
 [[set]]

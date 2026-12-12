@@ -406,11 +406,13 @@ fraction rounded down, as the Sanity paragraph says; each posts its line and its
 dice in Foundry's dice block. Where Dice So Nice is active, the improvement
 dice, which are the 1D10, the 2D6 and Luck recovery's gain, take the colour of a
 client setting of their own, `dieImprovement`, beside those of the bonus and
-penalty dice; an award's dice are the player's usual ones. Each row is rolled
-once, the roll, its effect and the card's record made whole by one client that
-can update the card: the pressing user's where it can, otherwise the Keeper's,
-sent there by the system socket; with no Keeper connected nothing is rolled, and
-the player is told a Keeper is missing.
+penalty dice, as the client that makes the roll has it set, so a roll the
+Keeper's client makes for a player shows everyone the Keeper's choice; an
+award's dice are the player's usual ones. Each row is rolled once, the roll, its
+effect and the card's record made whole by one client that can update the card:
+the pressing user's where it can, otherwise the Keeper's, sent there by the
+system socket; with no Keeper connected nothing is rolled, and the player is
+told a Keeper is missing.
 
 <!--
 (diary decision 2026-12-11: the development phase rolled on chat cards)
