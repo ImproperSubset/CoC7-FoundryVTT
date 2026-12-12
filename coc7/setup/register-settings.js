@@ -489,6 +489,14 @@ export default function () {
       default: 'bloodmoon',
       type: String
     })
+    game.settings.register(FOLDER_ID, 'dieImprovement', {
+      name: 'SETTINGS.DieImprovement',
+      hint: 'SETTINGS.DieImprovementHint',
+      scope: 'client',
+      config: true,
+      default: 'toxic',
+      type: String
+    })
   }
 
   /**

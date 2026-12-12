@@ -1,4 +1,5 @@
 import { FOLDER_ID } from '../constants.js'
+import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 
@@ -192,6 +193,18 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
+   * A row's button, which begins with Roll as the system's other roll buttons do (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
+   * @param {object} row
+   * @returns {string}
+   */
+  static #button (row) {
+    if (row.kind === 'skill') {
+      return game.i18n.format('CoC7.AskRoll', { name: row.name, value: row.value })
+    }
+    return game.i18n.format('CoC7.DevelopmentRoll', { roll: CoC7DevelopmentPhase.#label(row) })
+  }
+
+  /**
    * The card's content, drawn from its saved rows
    * @param {Document|null} actor
    * @param {object} load
@@ -201,7 +214,7 @@ export default class CoC7DevelopmentPhase {
     return await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/development-card.hbs', {
       actorUuid: load.actorUuid,
       intro: game.i18n.format('CoC7.DevelopmentCardIntro', { name: actor?.name ?? '' }),
-      rows: load.rows.map(row => ({ key: row.key, rolled: row.rolled, label: CoC7DevelopmentPhase.#label(row) }))
+      rows: load.rows.map(row => ({ key: row.key, rolled: row.rolled, label: (row.rolled ? CoC7DevelopmentPhase.#label(row) : CoC7DevelopmentPhase.#button(row)) }))
     })
   }
 
@@ -304,7 +317,7 @@ export default class CoC7DevelopmentPhase {
     if (!messageRow) {
       return null
     }
-    await ChatMessage.create(actor.developSkillMessageData(messageRow, development.rolls))
+    await ChatMessage.create(await actor.developSkillMessageData(messageRow, development.rolls))
     if (development.updateEmbeddedItems.length > 0) {
       await actor.updateEmbeddedDocuments('Item', development.updateEmbeddedItems)
     }
@@ -320,9 +333,9 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollMastery (actor, row) {
-    await CoC7DevelopmentPhase.#adjustSanity(actor, '2D6', roll => '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+    await CoC7DevelopmentPhase.#adjustSanity(actor, await CoC7DicePool.rollImprovement('2D6'), roll => '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
       results: roll.dice[0].values.join(' + '),
-      sanGained: CoC7Utilities.rollAnchor(roll, roll.total),
+      sanGained: roll.total,
       skill: row.name,
       skillValue: row.value
     }) + '</div>')
@@ -334,28 +347,27 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollAward (actor, row) {
-    await CoC7DevelopmentPhase.#adjustSanity(actor, row.formula, (roll, amount) => '<div class="coc7-chat-gap">' + game.i18n.format((amount < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
+    await CoC7DevelopmentPhase.#adjustSanity(actor, await new Roll(row.formula).evaluate(), (roll, amount) => '<div class="coc7-chat-gap">' + game.i18n.format((amount < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
       name: foundry.utils.escapeHTML(actor.name),
       reason: foundry.utils.escapeHTML(row.name),
-      amount: CoC7Utilities.rollAnchor(roll, Math.abs(amount), { shown: Math.abs(amount) })
+      amount: Math.abs(amount)
     }) + '</div>')
   }
 
   /**
-   * Roll a formula, change Sanity by its total, its fraction dropped, through setSan's plain adjustment, and post the result to everyone with its roll
+   * Change Sanity by a roll's total, its fraction dropped, through setSan's plain adjustment, and post the result to everyone with its roll, its dice in Foundry's block, a constant having none (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
    * @param {Document} actor
-   * @param {string} formula
+   * @param {Roll} roll evaluated
    * @param {Function} content given the roll and the whole points applied, the message's content
    */
-  static async #adjustSanity (actor, formula, content) {
-    const roll = await new Roll(formula).evaluate()
+  static async #adjustSanity (actor, roll, content) {
     // Sanity is whole points: a formula that divides, such as 1D6/2, has its amount rounded down (diary decision 2026-12-11: a development award rounded down to whole points)
     const amount = Math.sign(roll.total) * Math.floor(Math.abs(roll.total))
     await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + amount, { adjust: true })
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       rolls: [roll],
-      content: content(roll, amount)
+      content: content(roll, amount) + (roll.isDeterministic ? '' : await roll.render())
     })
   }
 }

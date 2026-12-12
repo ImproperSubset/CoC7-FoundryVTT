@@ -1,8 +1,10 @@
 // The development phase rolled on chat cards, the fork's own (diary decision 2026-12-11: the development phase rolled on chat cards): the Keeper's dialog lists each player's assigned character and its ticked skills, an award's formula Foundry cannot roll is refused, a card's row is rolled once and its Sanity changed by whole points, a player's Roll with no Keeper connected rolls nothing, and the sheets offer upstream's phase only where it is rolled from the sheets
-import { settings } from './foundry-stubs.js'
+import { settings, unrolledPoolData } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7DevelopmentPhase from '../coc7/apps/development-phase.js'
+import CoC7DicePool from '../coc7/apps/dice-pool.js'
+import CoC7ModelsActorDocumentClass from '../coc7/models/actor/document-class.js'
 import CoC7Utilities from '../coc7/apps/utilities.js'
 import { investigator } from './investigators.js'
 
@@ -64,15 +66,15 @@ test('the sheets offer upstream\'s development controls only where the phase is 
  * @param {number} options.total what the award's formula rolls
  * @param {object} options.user the user pressing Roll
  * @param {Array} options.users the users connected
+ * @param {object} options.row the card's one row in place of the award of 1D6
  * @returns {object} { message, press, sanSets, created, errors, emitted }: the card's message, press() which presses its Roll, each setSan call, the messages created, the errors shown and the socket messages sent
  */
-function awardCard (t, { total = 3, user = { isGM: true }, users = [] } = {}) {
+function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} } = {}) {
   const actor = investigator([], { san: { value: 40 } })
   const sanSets = []
   actor.setSan = async (value, options) => sanSets.push([value, options])
   actor.name = 'Harvey'
   t.mock.method(CoC7Utilities, 'getActorFromUuid', async () => actor)
-  t.mock.method(CoC7Utilities, 'rollAnchor', (...args) => String(args[1]))
   globalThis.Roll = class {
     /**
      * Keep the formula
@@ -88,7 +90,16 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [] } = {}) {
      */
     async evaluate () {
       this.total = total
+      this.isDeterministic = !/d/i.test(this.formula)
       return this
+    }
+
+    /**
+     * Foundry's dice block, named by its formula
+     * @returns {string}
+     */
+    async render () {
+      return '<roll>' + this.formula + '</roll>'
     }
   }
   const created = []
@@ -99,7 +110,7 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [] } = {}) {
   game.user = user
   game.users = users
   game.socket = { emit: (name, data) => emitted.push(data) }
-  const load = { as: 'CoC7DevelopmentCard', actorUuid: 'Actor.investigator', rows: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6', rolled: false }] }
+  const load = { as: 'CoC7DevelopmentCard', actorUuid: 'Actor.investigator', rows: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6', rolled: false, ...row }] }
   const message = {
     id: 'card',
     flags: { CoC7: { load } },
@@ -150,6 +161,144 @@ test('a player\'s Roll with a Keeper connected is sent to the Keeper\'s client, 
   assert.deepEqual(sanSets, [])
   assert.deepEqual(emitted, [{ type: 'developmentRoll', messageId: 'card', key: 'award.0', listener: 'keeper' }])
   assert.deepEqual(errors, [])
+})
+
+/**
+ * Give each string as its key and the values it was given, until the test ends
+ * @param {object} t
+ */
+function keyedStrings (t) {
+  t.mock.method(game.i18n, 'format', (key, data) => key + ' ' + Object.values(data).join(' '))
+}
+
+// The operator's words: "it has to look and behave like the standard card" (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
+test('a card\'s unrolled rows are buttons that begin with Roll, the skill\'s through the system\'s own string, and a rolled row does not', async (t) => {
+  keyedStrings(t)
+  const { press, message } = awardCard(t)
+  message.flags.CoC7.load.rows.push({ key: 'skill.library', kind: 'skill', name: 'Library Use', value: 15, rolled: false }, { key: 'mastery.skill.library', kind: 'mastery', name: 'Library Use', value: 92, rolled: false })
+  let labels
+  t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, data) => {
+    labels = data.rows.map(row => row.label)
+    return ''
+  })
+  await press()
+  assert.deepEqual(labels, ['CoC7.DevelopmentRollAward Saved the town 1D6', 'CoC7.AskRoll Library Use 15', 'CoC7.DevelopmentRoll CoC7.DevelopmentRollMastery Library Use'])
+})
+
+test('an award\'s result is its line, then its dice in Foundry\'s block, and a constant award has no block', async (t) => {
+  keyedStrings(t)
+  const rolled = awardCard(t)
+  await rolled.press()
+  assert.equal(rolled.created[0].content, '<div class="coc7-chat-gap">CoC7.DevelopmentAwardRaised Harvey Saved the town 3</div><roll>1D6</roll>')
+  assert.equal(rolled.created[0].rolls.length, 1)
+  const fixed = awardCard(t, { row: { formula: '3' } })
+  await fixed.press()
+  assert.equal(fixed.created[0].content, '<div class="coc7-chat-gap">CoC7.DevelopmentAwardRaised Harvey Saved the town 3</div>')
+})
+
+/**
+ * Roll an improvement with Dice So Nice active or not and the client's colour setting given
+ * @param {object} t
+ * @param {boolean} active
+ * @param {string} colorset
+ * @returns {Promise<Array>} each die's options
+ */
+async function improvementDice (t, active, colorset) {
+  game.modules = { get: () => ({ active }) }
+  settings.dieImprovement = colorset
+  globalThis.Roll = class {
+    dice = [{ options: {} }, { options: {} }]
+
+    /**
+     * The roll as it is
+     * @returns {object}
+     */
+    async evaluate () {
+      return this
+    }
+  }
+  return (await CoC7DicePool.rollImprovement('1D10+1D10')).dice.map(die => die.options)
+}
+
+// The operator's words: "We should roll the check and the improvement amount checks with different colored dice." (diary decision 2026-12-11: the improvement dice in a colour of their own)
+test('improvement dice take the colour the client\'s setting names where Dice So Nice is active, and none where the setting is blank or it is not', async (t) => {
+  assert.deepEqual(await improvementDice(t, true, 'toxic'), [{ colorset: 'toxic' }, { colorset: 'toxic' }])
+  assert.deepEqual(await improvementDice(t, true, ''), [{}, {}])
+  assert.deepEqual(await improvementDice(t, false, 'toxic'), [{}, {}])
+})
+
+/**
+ * One skill's development message, its d100 and skill given, the check card's block named by its result
+ * @param {object} t
+ * @param {object} options
+ * @param {integer} options.tens the tens die
+ * @param {integer} options.units the units die
+ * @param {integer} options.value the skill
+ * @param {integer|null} options.augment what the 1D10 rolled, null for no improvement
+ * @returns {Promise<object>} { path, data, message }: the template rendered and its data, and the message's data
+ */
+async function skillMessage (t, { tens, units, value, augment = null }) {
+  keyedStrings(t)
+  CONFIG.Dice = { fulfillment: { methods: {} } }
+  settings.displayResultType = true
+  settings.displayCheckSuccessLevel = true
+  globalThis.Roll = class {
+    /**
+     * Keep the formula
+     * @param {string} formula
+     */
+    constructor (formula) {
+      this.formula = formula
+    }
+
+    /**
+     * The formula's terms unrolled, as the pool reads a rolled d100 back
+     * @returns {object}
+     */
+    toJSON () {
+      return unrolledPoolData(this.formula)
+    }
+
+    /**
+     * The roll its data describes
+     * @param {object} data
+     * @returns {object}
+     */
+    static fromData (data) {
+      return data
+    }
+  }
+  game.modules = { get: () => undefined }
+  globalThis.ChatMessage = { getSpeaker: ({ actor }) => ({ actor: actor.id, alias: actor.name }) }
+  const pool = CoC7DicePool.newPool({ threshold: value }).toObject()
+  pool.rolledDice = [{ rolled: true, baseDie: tens, penaltyDice: [], bonusDice: [], unitDie: units }]
+  const render = t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, data) => '<block>' + data.diceGroups[0].resultType + '</block>')
+  const actor = { id: 'harvey', name: 'Harvey' }
+  const message = await CoC7ModelsActorDocumentClass.prototype.developSkillMessageData.call(actor, {
+    name: 'Library Use',
+    value,
+    success: augment !== null,
+    dicePool: CoC7DicePool.fromObject(pool),
+    ...(augment !== null ? { augment, augmentRoll: { render: async () => '<roll>1D10</roll>' } } : {})
+  }, [])
+  const [path, data] = render.mock.calls[0].arguments
+  return { path, data, message }
+}
+
+test('a skill\'s development result is a check card\'s title and roll block, then what it means, then the 1D10 in Foundry\'s block, with no button', async (t) => {
+  // 97 against 15 is the standard block's Fumble, Keeper Rulebook p. 90, 96-100 below 50, and improves the skill, p. 94
+  const { path, data, message } = await skillMessage(t, { tens: 9, units: 7, value: 15, augment: 5 })
+  assert.equal(path, 'systems/CoC7/templates/chat/roll-result.hbs')
+  assert.equal(data.diceGroups[0].total, 97)
+  assert.equal(data.buttons, undefined)
+  assert.equal(message.flavor, 'CoC7.CheckResult Library Use 15 CoC7.RegularDifficulty')
+  assert.deepEqual(message.speaker, { actor: 'harvey', alias: 'Harvey' })
+  assert.equal(message.content, '<block>CoC7.Fumble</block><div class="coc7-upgrade-success">CoC7.DevSuccessDetails Library Use 5</div><roll>1D10</roll>')
+})
+
+test('a development roll not over the skill shows its block and that the skill is not improved, with no other dice', async (t) => {
+  const { message } = await skillMessage(t, { tens: 3, units: 5, value: 70 })
+  assert.equal(message.content, '<block>CoC7.HardSuccess</block><div class="coc7-upgrade-failed">CoC7.DevFailureDetails Library Use</div>')
 })
 
 // Keeper Rulebook p. 169: each development phase lowers the limit of Sanity lost to a kind of monster by 1; the records come back new, so the actor's own are left for the update to change (diary decision 2026-12-11: the monster records reduced in new records)

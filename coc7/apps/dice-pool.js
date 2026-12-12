@@ -109,6 +109,22 @@ export default class CoC7DicePool {
   }
 
   /**
+   * Roll an improvement, a development roll's 1D10, a first mastery's 2D6 or Luck recovery's gain, its dice in a colour of their own where Dice So Nice shows them, set as each die's option and not its flavor, which Foundry's dice block would print (diary decision 2026-12-11: the improvement dice in a colour of their own)
+   * @param {string} formula
+   * @returns {Promise<Roll>}
+   */
+  static async rollImprovement (formula) {
+    const roll = await new Roll(formula).evaluate()
+    const colorset = (game.modules.get('dice-so-nice')?.active ? game.settings.get(FOLDER_ID, 'dieImprovement') : '')
+    if (colorset !== '') {
+      for (const die of roll.dice) {
+        die.options.colorset = colorset
+      }
+    }
+    return roll
+  }
+
+  /**
    * Roll pool (initial)
    */
   async roll () {

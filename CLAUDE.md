@@ -395,19 +395,30 @@ listed investigator's records of Sanity lost to a kind of monster as upstream's
 phase does (p. 169), and whispers each one card, to its owners and the Keeper,
 with a Roll button for each ticked skill and each award, which the Keeper and
 the users who can update the investigator see. A skill's Roll is the development
-roll above, which clears its tick and posts its result to everyone with its
-dice; a skill it takes to 90% for the first time adds a Roll for its 2D6 Sanity
-(p. 167); an award's Roll changes Sanity by its total, a fraction rounded down,
-as the Sanity paragraph says. Each row is rolled once, the roll, its effect and
-the card's record made whole by one client that can update the card: the
-pressing user's where it can, otherwise the Keeper's, sent there by the system
-socket; with no Keeper connected nothing is rolled, and the player is told a
-Keeper is missing.
+roll above, which clears its tick and posts its result to everyone: a check
+card's title and roll block for the d100 against the skill, with none of its
+buttons, so a development roll of 97 against 15 reads Fumble there though it
+improves the skill; then the line saying whether and by how much the skill
+improved; then the 1D10 in Foundry's dice block. The sheets' click on one ticked
+skill posts the same message. A skill it takes to 90% for the first time adds a
+Roll for its 2D6 Sanity (p. 167); an award's Roll changes Sanity by its total, a
+fraction rounded down, as the Sanity paragraph says; each posts its line and its
+dice in Foundry's dice block. Where Dice So Nice is active, the improvement
+dice, which are the 1D10, the 2D6 and Luck recovery's gain, take the colour of a
+client setting of their own, `dieImprovement`, beside those of the bonus and
+penalty dice; an award's dice are the player's usual ones. Each row is rolled
+once, the roll, its effect and the card's record made whole by one client that
+can update the card: the pressing user's where it can, otherwise the Keeper's,
+sent there by the system socket; with no Keeper connected nothing is rolled, and
+the player is told a Keeper is missing.
 
 <!--
 (diary decision 2026-12-11: the development phase rolled on chat cards)
 (diary decision 2026-12-11: a development award rounded down to whole points)
 (diary decision 2026-12-11: a constant development award allowed)
+(diary decision 2026-12-11: the development card's results shown as the standard
+cards show theirs)
+(diary decision 2026-12-11: the improvement dice in a colour of their own)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the
@@ -523,6 +534,17 @@ Versions, releases and taking a new upstream release are in
 
 <!--
 (diary decision 2026-12-10: dice behind every result as core's inline result)
+-->
+
+- A roll's result is shown the way the system's standard cards show one, and a
+  card of the fork's own looks and behaves like them: a d100 in the check card's
+  roll block, `roll-result.hbs`, other dice in Foundry's dice block,
+  `roll.render()`, and a button that rolls begins with "Roll". A roll shown in
+  its block is not shown as `rollAnchor` too.
+
+<!--
+(diary decision 2026-12-11: the development card's results shown as the standard
+cards show theirs)
 -->
 
 - The fork guards against a player's mistakes, not against a player who sets out

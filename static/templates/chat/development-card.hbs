@@ -1,6 +1,6 @@
 <div class="development-card" data-actor-uuid="{{actorUuid}}">
   <div class="coc7-chat-gap">{{intro}}</div>
-  <div class="coc7-card-buttons flexcol">
+  <div class="coc7-card-buttons flexrow">
     {{#each rows as |row|}}
       {{#if row.rolled}}
         <div class="coc7-chat-gap development-rolled" data-development-key="{{row.key}}"><i class="fa-solid fa-check"></i> {{row.label}}</div>

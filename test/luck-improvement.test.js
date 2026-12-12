@@ -51,6 +51,7 @@ class TestRoll {
 globalThis.Roll = TestRoll
 globalThis.ChatMessage = { create: () => {} }
 game.user = { isGM: true }
+game.modules = { get: () => undefined }
 settings.defaultCheckDifficulty = 'regular'
 settings.rollMode = 'public'
 

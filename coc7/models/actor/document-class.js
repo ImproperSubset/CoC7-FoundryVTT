@@ -3739,7 +3739,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
         const luckRecovery = this.system.config.luckRecovery.trim()
         augmentRoll = augmentRoll + (luckRecovery.match(/^[+-]/) ? '' : '+') + luckRecovery
       }
-      const augmentValue = await new Roll(augmentRoll).evaluate()
+      const augmentValue = await CoC7DicePool.rollImprovement(augmentRoll)
       rolls.push(augmentValue)
       const newValue = await this.setLuck(currentLuck + parseInt(augmentValue.total, 10))
       message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.LuckIncreased', {
@@ -3777,7 +3777,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   async developSkill (skillId, fastForward = false) {
     const development = await this.developSkills([skillId], fastForward)
     if (development.messageRows[0]?.success === true || development.messageRows[0]?.success === false) {
-      ChatMessage.create(this.developSkillMessageData(development.messageRows[0], development.rolls))
+      ChatMessage.create(await this.developSkillMessageData(development.messageRows[0], development.rolls))
     }
     if (Object.keys(development.actorUpdate).length > 0) {
       await this.update(development.actorUpdate)
@@ -3788,42 +3788,44 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
   }
 
   /**
-   * The chat message of one skill's development roll, shared by the sheet's click on a ticked skill and the development card's Roll (diary decision 2026-12-11: the development phase rolled on chat cards)
+   * The chat message of one skill's development roll, shared by the sheet's click on a ticked skill and the development card's Roll (diary decision 2026-12-11: the development phase rolled on chat cards): the d100 against the skill in a check card's own roll block, with a check card's title and none of its buttons, then what it means, then the improvement's dice in Foundry's block (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
    * @param {object} messageRow the skill's row developSkills gives
    * @param {Array} rolls the rolls the development made
-   * @returns {object} the message's data
+   * @returns {Promise<object>} the message's data
    */
-  developSkillMessageData (messageRow, rolls) {
-    let message = ''
+  async developSkillMessageData (messageRow, rolls) {
+    let message = await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/roll-result.hbs', {
+      diceGroups: messageRow.dicePool.diceGroups,
+      displayResultType: game.settings.get(FOLDER_ID, 'displayResultType'),
+      displayCheckSuccessLevel: game.settings.get(FOLDER_ID, 'displayCheckSuccessLevel'),
+      foundryGeneration: game.release.generation
+    })
     if (messageRow.success) {
-      message = '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
+      message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.DevSuccessDetails', {
         item: messageRow.name,
-        augment: CoC7Utilities.rollAnchor(messageRow.augmentRoll, messageRow.augment)
-      }) + '</div>'
+        augment: messageRow.augment
+      }) + '</div>' + await messageRow.augmentRoll.render()
       // A mastery whose 2D6 is left to its own roll has no Sanity here
       if (messageRow.master && typeof messageRow.sanityRoll !== 'undefined') {
         message += '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
           results: messageRow.dieOne + ' + ' + messageRow.dieTwo,
-          sanGained: CoC7Utilities.rollAnchor(messageRow.sanityRoll, messageRow.sanity),
+          sanGained: messageRow.sanity,
           skill: messageRow.name,
           skillValue: messageRow.value + messageRow.augment
-        }) + '</div>'
+        }) + '</div>' + await messageRow.sanityRoll.render()
       }
     } else {
-      message = '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
+      message += '<div class="coc7-upgrade-failed">' + game.i18n.format('CoC7.DevFailureDetails', {
         item: messageRow.name
       }) + '</div>'
     }
-    const title = game.i18n.format('CoC7.DevRollTitle', {
-      item: messageRow.name,
-      die: CoC7Utilities.rollAnchor(messageRow.upgradeRoll, messageRow.roll, { shown: messageRow.roll }),
-      score: messageRow.value
-    })
     return {
-      flavor: title,
-      speaker: {
-        actor: this.id
-      },
+      flavor: game.i18n.format('CoC7.CheckResult', {
+        name: messageRow.name,
+        value: messageRow.dicePool.thresholdString,
+        difficulty: CoC7DicePool.difficultyString(messageRow.dicePool.difficulty)
+      }),
+      speaker: ChatMessage.getSpeaker({ actor: this }),
       // The rolls the development made, so Dice So Nice shows them (diary decision 2026-12-10: the development phase's rolls carried on its messages)
       rolls,
       content: message
@@ -3849,7 +3851,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
     for (const uuid of uuids) {
       const item = await fromUuid(uuid)
       if (item && item.type === 'skill' && item.system.flags.developement) {
-        const upgradeRoll = await CoC7DicePool.rollNewPool({ })
+        const upgradeRoll = await CoC7DicePool.rollNewPool({ threshold: item.system.value })
         if (!fastForward) {
           rolls.push(...upgradeRoll.newRolls)
         }
@@ -3859,12 +3861,12 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           name: item.name,
           roll: upgradeRoll.total,
           value: item.system.value,
-          // Each number's roll, so the message shows it opening to its dice
-          upgradeRoll: upgradeRoll.newRolls[0]
+          // The d100 against the skill, so the message shows it as a check card does
+          dicePool: upgradeRoll
         }
         // Keeper Rulebook p. 94: higher than the skill or over 95, so 95 fails for a skill of 95 or more
         if (upgradeRoll.total > item.system.value || upgradeRoll.total > alwaysSuccessThreshold) {
-          const augmentRoll = await new Roll('1D10').evaluate()
+          const augmentRoll = await CoC7DicePool.rollImprovement('1D10')
           if (!fastForward) {
             rolls.push(augmentRoll)
           }
@@ -3879,7 +3881,7 @@ export default class CoC7ModelsActorDocumentClass extends Actor {
           if (!rollMastery && item.system.value < skillMasteringThreshold && item.system.value + augmentRoll.total >= skillMasteringThreshold) {
             messageRow.master = true
           } else if (item.system.value < skillMasteringThreshold && item.system.value + augmentRoll.total >= skillMasteringThreshold) {
-            const sanityRoll = await new Roll('2D6').evaluate()
+            const sanityRoll = await CoC7DicePool.rollImprovement('2D6')
             if (!fastForward) {
               rolls.push(sanityRoll)
             }
