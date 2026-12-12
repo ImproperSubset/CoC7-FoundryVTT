@@ -49,9 +49,9 @@ export default class CoC7SystemSocket {
             CoC7ChatOpposedMessage.newGroupMessage(data.config)
             break
           case 'developmentRoll':
-            // A player's Roll on a development card, made whole on the Keeper's client, which can save the card (diary decision 2026-12-11: the development phase rolled on chat cards)
-            if (typeof data.messageId === 'string' && typeof data.key === 'string' && game.messages.get(data.messageId)) {
-              await CoC7DevelopmentPhase.once(data.messageId, data.key)
+            // A player's Roll on a development card or a skill's result, made whole on the Keeper's client, which can save the message (diary decision 2026-12-11: the development phase rolled on chat cards); the card may have been posted again since the press, so once finds it
+            if (['messageId', 'actorUuid', 'key'].every(k => typeof data[k] === 'string')) {
+              await CoC7DevelopmentPhase.once({ messageId: data.messageId, actorUuid: data.actorUuid, key: data.key })
             }
             break
           case 'gmTradeItemTo':

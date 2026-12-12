@@ -3,15 +3,15 @@ import CoC7DicePool from './dice-pool.js'
 import CoC7SystemSocket from './system-socket.js'
 import CoC7Utilities from './utilities.js'
 
-// The development phase rolled on chat cards: the Keeper's dialog lists each player's assigned character with its ticked skills and takes Sanity awards, and confirming posts a public message and whispers each investigator one card, a Roll button for each ticked skill and award, which its owners or the Keeper press; each roll is made whole, once, by one client that can update the card (diary decision 2026-12-11: the development phase rolled on chat cards)
+// The development phase rolled on chat cards: the Keeper's dialog lists each player's assigned character with its ticked skills and takes Sanity awards, and confirming posts a public message and whispers each investigator one card, a Roll button for each ticked skill and award, which its owners or the Keeper press; each roll is made whole, once, by one client that can update the card (diary decision 2026-12-11: the development phase rolled on chat cards); a skill's result carries the buttons for its improvement and its mastery's Sanity, and after each row's result the card is posted again below it with the rows left (diary decision 2026-12-11: the improvement rolled by its own button and the card kept last)
 export default class CoC7DevelopmentPhase {
   /**
-   * The rows started on this client and not yet saved, so a doubled click or request rolls once
+   * The rolls started on this client and not yet saved, so a doubled click or request rolls once
    */
   static #pending = new Set()
 
   /**
-   * The cards being rolled on this client, keyed by message id, each the end of that card's queue
+   * The investigators whose cards and results are being rolled on this client, keyed by the actor's uuid, each the end of that investigator's queue, so two rolls that raise its Sanity or one skill each start from what the other left
    */
   static #queues = new Map()
 
@@ -163,8 +163,8 @@ export default class CoC7DevelopmentPhase {
    */
   static async post (actor, awards) {
     const rows = [
-      ...CoC7DevelopmentPhase.ticked(actor).map(skill => ({ key: 'skill.' + skill.id, kind: 'skill', uuid: skill.uuid, name: skill.name, value: skill.value, rolled: false })),
-      ...awards.map((award, index) => ({ key: 'award.' + index, kind: 'award', name: award.reason, formula: award.formula, rolled: false }))
+      ...CoC7DevelopmentPhase.ticked(actor).map(skill => ({ key: 'skill.' + skill.id, kind: 'skill', uuid: skill.uuid, name: skill.name, value: skill.value })),
+      ...awards.map((award, index) => ({ key: 'award.' + index, kind: 'award', name: award.reason, formula: award.formula }))
     ]
     const load = { as: 'CoC7DevelopmentCard', actorUuid: CoC7Utilities.getActorUuid(actor), rows }
     await ChatMessage.create({
@@ -176,36 +176,24 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
-   * A row's label
-   * @param {object} row
-   * @returns {string}
-   */
-  static #label (row) {
-    switch (row.kind) {
-      case 'skill':
-        return game.i18n.format('CoC7.DevelopmentRollSkill', { skill: row.name, value: row.value })
-      case 'mastery':
-        return game.i18n.format('CoC7.DevelopmentRollMastery', { skill: row.name })
-      case 'award':
-        return game.i18n.format('CoC7.DevelopmentRollAward', { reason: row.name, formula: row.formula })
-    }
-    return row.name
-  }
-
-  /**
    * A row's button, which begins with Roll as the system's other roll buttons do (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
    * @param {object} row
    * @returns {string}
    */
   static #button (row) {
-    if (row.kind === 'skill') {
-      return game.i18n.format('CoC7.AskRoll', { name: row.name, value: row.value })
+    switch (row.kind) {
+      case 'skill':
+        return game.i18n.format('CoC7.AskRoll', { name: row.name, value: row.value })
+      case 'mastery':
+        return game.i18n.format('CoC7.DevelopmentRoll', { roll: game.i18n.format('CoC7.DevelopmentRollMastery', { skill: row.name }) })
+      case 'award':
+        return game.i18n.format('CoC7.DevelopmentRoll', { roll: game.i18n.format('CoC7.DevelopmentRollAward', { reason: row.name, formula: row.formula }) })
     }
-    return game.i18n.format('CoC7.DevelopmentRoll', { roll: CoC7DevelopmentPhase.#label(row) })
+    return row.name
   }
 
   /**
-   * The card's content, drawn from its saved rows
+   * The card's content, a button for each of its rows
    * @param {Document|null} actor
    * @param {object} load
    * @returns {Promise<string>}
@@ -214,12 +202,35 @@ export default class CoC7DevelopmentPhase {
     return await foundry.applications.handlebars.renderTemplate('systems/' + FOLDER_ID + '/templates/chat/development-card.hbs', {
       actorUuid: load.actorUuid,
       intro: game.i18n.format('CoC7.DevelopmentCardIntro', { name: actor?.name ?? '' }),
-      rows: load.rows.map(row => ({ key: row.key, rolled: row.rolled, label: (row.rolled ? CoC7DevelopmentPhase.#label(row) : CoC7DevelopmentPhase.#button(row)) }))
+      rows: load.rows.map(row => ({ key: row.key, label: CoC7DevelopmentPhase.#button(row) }))
     })
   }
 
   /**
-   * Render Chat Message: the Roll buttons kept for the Keeper and the users who can update the investigator, and removed for any other
+   * The data of a skill's result message: what developSkillMessageData gives for the roll as far as it has gone, then the button of the roll due next, laid out as the Sanity check card lays out its own
+   * @param {Document} actor
+   * @param {object} load { as, actorUuid, uuid, row, due }: the skill's uuid, the skill's row as developSkills gives it with no roll in it and its dice pool as an object, and the roll due next, improvement, mastery or none
+   * @param {Array} rolls the message's, the improvement's and the mastery's each marked with its reason
+   * @returns {Promise<object>}
+   */
+  static async #resultData (actor, load, rolls) {
+    const rolled = reason => rolls.find(roll => roll.options?.reason === reason)
+    const data = await actor.developSkillMessageData({
+      ...load.row,
+      dicePool: CoC7DicePool.fromObject(load.row.dicePool),
+      augmentRoll: rolled('improvement'),
+      sanityRoll: rolled('mastery')
+    }, rolls)
+    if (load.due) {
+      const label = (load.due === 'improvement' ? game.i18n.localize('CoC7.RollDevImprovement') : CoC7DevelopmentPhase.#button({ kind: 'mastery', name: load.row.name }))
+      data.content += '<div class="owner-and-keeper-block coc7-card-buttons flexrow" data-actor-uuid="' + load.actorUuid + '"><button type="button" data-development-row="' + load.due + '">' + foundry.utils.escapeHTML(label) + '</button></div>'
+    }
+    data.flags = { [FOLDER_ID]: { load } }
+    return data
+  }
+
+  /**
+   * Render Chat Message: the Roll buttons of a card or a skill's result kept for the Keeper and the users who can update the investigator, and removed for any other
    * @param {Document} message
    * @param {HTMLElement} html
    */
@@ -229,102 +240,162 @@ export default class CoC7DevelopmentPhase {
     if (actor && (game.user.isGM || actor.canUserModify(game.user, 'update'))) {
       buttons.forEach(button => button.addEventListener('click', event => CoC7DevelopmentPhase.request(message, event.currentTarget.dataset.developmentRow)))
     } else {
-      buttons.forEach(button => button.remove())
+      buttons.forEach(button => (button.closest('.owner-and-keeper-block') ?? button).remove())
     }
   }
 
   /**
-   * Ask for a row's roll: a user who can update the card makes it whole, the roll, its effect on the investigator and the card's record; any other has the Keeper make it, and with no Keeper connected nothing is rolled
+   * What names a card or a result however often it is posted again: the id of the message it was first posted as
    * @param {Document} message
-   * @param {string} key the row's
+   * @returns {string}
+   */
+  static #id (message) {
+    return message.flags[FOLDER_ID]?.load?.id ?? message.id
+  }
+
+  /**
+   * Ask for a roll: a user who can update the message makes it whole, the roll, its effect on the investigator and the message's record; any other has the Keeper make it, and with no Keeper connected nothing is rolled
+   * @param {Document} message the card, or a skill's result
+   * @param {string} key the card's row, or the result's improvement or mastery
    */
   static async request (message, key) {
+    const messageId = CoC7DevelopmentPhase.#id(message)
+    const { actorUuid } = message.flags[FOLDER_ID].load
     if (message.canUserModify(game.user, 'update')) {
-      await CoC7DevelopmentPhase.once(message.id, key)
+      await CoC7DevelopmentPhase.once({ messageId, actorUuid, key })
     } else {
-      CoC7SystemSocket.requestKeeperAction({ type: 'developmentRoll', messageId: message.id, key })
+      CoC7SystemSocket.requestKeeperAction({ type: 'developmentRoll', messageId, actorUuid, key })
     }
   }
 
   /**
-   * Roll a card's row once: a request for a row already under way on this client is dropped, and the card's record of the row rolled stops any later one
-   * @param {string} messageId
-   * @param {string} key
+   * Make a roll once: a request for one already under way on this client is dropped, and what the message records stops any later one; a card posted again since the press is found by the id it was first posted as, once the rolls before it are done
+   * @param {object} options
+   * @param {string} options.messageId the id the card or result was first posted as
+   * @param {string} options.actorUuid the investigator's
+   * @param {string} options.key
    */
-  static async once (messageId, key) {
+  static async once ({ messageId, actorUuid, key }) {
     const pending = messageId + '|' + key
     if (CoC7DevelopmentPhase.#pending.has(pending)) {
       return
     }
     CoC7DevelopmentPhase.#pending.add(pending)
     try {
-      await CoC7Utilities.queued(CoC7DevelopmentPhase.#queues, messageId, () => CoC7DevelopmentPhase.#roll(messageId, key))
+      await CoC7Utilities.queued(CoC7DevelopmentPhase.#queues, actorUuid, async () => {
+        const message = game.messages.find(message => CoC7DevelopmentPhase.#id(message) === messageId)
+        switch (message?.flags[FOLDER_ID]?.load?.as) {
+          case 'CoC7DevelopmentCard':
+            await CoC7DevelopmentPhase.#rollRow(message, key)
+            break
+          case 'CoC7DevelopmentResult':
+            await CoC7DevelopmentPhase.#rollDue(message, key)
+            break
+        }
+      })
     } finally {
       CoC7DevelopmentPhase.#pending.delete(pending)
     }
   }
 
   /**
-   * Roll a row not yet rolled, and save the card with it rolled and any mastery row it brings
-   * @param {string} messageId
+   * Roll a card's row, its result posted to everyone, then post the card again below it with the rows left, or not at all where none is
+   * @param {Document} message
    * @param {string} key
    */
-  static async #roll (messageId, key) {
-    const message = game.messages.get(messageId)
-    const load = message?.flags[FOLDER_ID]?.load
-    if (load?.as !== 'CoC7DevelopmentCard') {
-      return
-    }
+  static async #rollRow (message, key) {
+    const load = message.flags[FOLDER_ID].load
     const row = load.rows.find(row => row.key === key)
     const actor = await CoC7Utilities.getActorFromUuid(load.actorUuid)
+    // A card of an earlier release kept its rolled rows, marked rolled
     if (!row || row.rolled || !actor) {
       return
     }
-    const rows = load.rows.map(other => (other.key === key ? { ...other, rolled: true } : other))
     switch (row.kind) {
       case 'skill':
-        {
-          const mastery = await CoC7DevelopmentPhase.#rollSkill(actor, row)
-          if (mastery) {
-            rows.push(mastery)
-          }
-        }
+        await CoC7DevelopmentPhase.#rollSkill(actor, row)
         break
       case 'mastery':
+        // On a card of an earlier release only
         await CoC7DevelopmentPhase.#rollMastery(actor, row)
         break
       case 'award':
         await CoC7DevelopmentPhase.#rollAward(actor, row)
         break
     }
-    const saved = { ...load, rows }
-    await message.update({
-      content: await CoC7DevelopmentPhase.#content(actor, saved),
-      flags: { [FOLDER_ID]: { load: saved } }
-    })
+    const left = { ...load, id: CoC7DevelopmentPhase.#id(message), rows: load.rows.filter(other => other.key !== key && !other.rolled) }
+    const content = await CoC7DevelopmentPhase.#content(actor, left)
+    // The old card goes first, so an investigator never has two
+    await message.delete()
+    if (left.rows.length) {
+      await ChatMessage.create({
+        speaker: message.speaker,
+        whisper: message.whisper,
+        content,
+        flags: { [FOLDER_ID]: { load: left } }
+      })
+    }
   }
 
   /**
-   * A ticked skill's development roll, the Keeper Rulebook's, p. 94, as developSkills makes it, its 2D6 Sanity for a first mastery left to a row of its own, and its result posted to everyone with its rolls
+   * A ticked skill's development roll, the Keeper Rulebook's, p. 94, as developSkills makes it, its d100 alone, its tick cleared and its result posted to everyone, a success's with the button for its improvement
    * @param {Document} actor
    * @param {object} row
-   * @returns {Promise<object|null>} the mastery row it brings
    */
   static async #rollSkill (actor, row) {
-    const development = await actor.developSkills([row.uuid], false, { rollMastery: false })
+    const development = await actor.developSkills([row.uuid], false, { rollImprovement: false })
     const messageRow = development.messageRows[0]
     // The tick taken off by hand since the card was sent: nothing to roll
     if (!messageRow) {
-      return null
+      return
     }
-    await ChatMessage.create(await actor.developSkillMessageData(messageRow, development.rolls))
-    if (development.updateEmbeddedItems.length > 0) {
-      await actor.updateEmbeddedDocuments('Item', development.updateEmbeddedItems)
+    await ChatMessage.create(await CoC7DevelopmentPhase.#resultData(actor, {
+      as: 'CoC7DevelopmentResult',
+      actorUuid: CoC7Utilities.getActorUuid(actor),
+      uuid: row.uuid,
+      row: { ...messageRow, dicePool: messageRow.dicePool.toObject() },
+      due: (messageRow.success ? 'improvement' : '')
+    }, development.rolls))
+    await actor.updateEmbeddedDocuments('Item', development.updateEmbeddedItems)
+  }
+
+  /**
+   * Make the roll a skill's result has due, its improvement's 1D10 added to the skill as it stands now, or its first mastery's 2D6 Sanity, Keeper Rulebook p. 167, and update the same result with it, the next roll due where the improvement takes the skill to 90% for the first time
+   * @param {Document} message
+   * @param {string} key improvement or mastery
+   */
+  static async #rollDue (message, key) {
+    const load = message.flags[FOLDER_ID].load
+    const actor = await CoC7Utilities.getActorFromUuid(load.actorUuid)
+    if (load.due !== key || !actor) {
+      return
     }
-    if (messageRow.master) {
-      return { key: 'mastery.' + row.key, kind: 'mastery', name: messageRow.name, value: messageRow.value + messageRow.augment, rolled: false }
+    const row = { ...load.row }
+    let due = ''
+    let roll
+    if (key === 'improvement') {
+      const skill = await fromUuid(load.uuid)
+      // The skill deleted since its check: nothing to raise
+      if (!skill) {
+        return
+      }
+      const improvement = await CoC7DicePool.rollSkillImprovement(skill)
+      roll = improvement.roll
+      row.value = skill.system.value
+      row.augment = roll.total
+      row.master = improvement.master
+      due = (improvement.master ? 'mastery' : '')
+      await actor.updateEmbeddedDocuments('Item', [{ _id: skill.id, 'system.adjustments.experience': improvement.experience }])
+    } else {
+      roll = await CoC7DicePool.rollImprovement('2D6')
+      row.dieOne = roll.dice[0].values[0]
+      row.dieTwo = roll.dice[0].values[1]
+      row.sanity = roll.total
+      await CoC7DevelopmentPhase.#adjustSanity(actor, roll)
     }
-    return null
+    roll.options.reason = key
+    const { content, rolls, flags } = await CoC7DevelopmentPhase.#resultData(actor, { ...load, row, due }, [...message.rolls, roll])
+    await message.update({ content, rolls, flags })
   }
 
   /**
@@ -333,7 +404,9 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollMastery (actor, row) {
-    await CoC7DevelopmentPhase.#adjustSanity(actor, await CoC7DicePool.rollImprovement('2D6'), roll => '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
+    const roll = await CoC7DicePool.rollImprovement('2D6')
+    await CoC7DevelopmentPhase.#adjustSanity(actor, roll)
+    await CoC7DevelopmentPhase.#postSanity(actor, roll, '<div class="coc7-upgrade-success">' + game.i18n.format('CoC7.SanGained', {
       results: roll.dice[0].values.join(' + '),
       sanGained: roll.total,
       skill: row.name,
@@ -347,7 +420,9 @@ export default class CoC7DevelopmentPhase {
    * @param {object} row
    */
   static async #rollAward (actor, row) {
-    await CoC7DevelopmentPhase.#adjustSanity(actor, await new Roll(row.formula).evaluate(), (roll, amount) => '<div class="coc7-chat-gap">' + game.i18n.format((amount < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
+    const roll = await new Roll(row.formula).evaluate()
+    const amount = await CoC7DevelopmentPhase.#adjustSanity(actor, roll)
+    await CoC7DevelopmentPhase.#postSanity(actor, roll, '<div class="coc7-chat-gap">' + game.i18n.format((amount < 0 ? 'CoC7.DevelopmentAwardLowered' : 'CoC7.DevelopmentAwardRaised'), {
       name: foundry.utils.escapeHTML(actor.name),
       reason: foundry.utils.escapeHTML(row.name),
       amount: Math.abs(amount)
@@ -355,19 +430,29 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
-   * Change Sanity by a roll's total, its fraction dropped, through setSan's plain adjustment, and post the result to everyone with its roll, its dice in Foundry's block, a constant having none (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
+   * Change Sanity by a roll's total, its fraction dropped, through setSan's plain adjustment
    * @param {Document} actor
    * @param {Roll} roll evaluated
-   * @param {Function} content given the roll and the whole points applied, the message's content
+   * @returns {Promise<integer>} the whole points applied
    */
-  static async #adjustSanity (actor, roll, content) {
+  static async #adjustSanity (actor, roll) {
     // Sanity is whole points: a formula that divides, such as 1D6/2, has its amount rounded down (diary decision 2026-12-11: a development award rounded down to whole points)
     const amount = Math.sign(roll.total) * Math.floor(Math.abs(roll.total))
     await actor.setSan(parseInt(actor.system.attribs.san.value ?? 0, 10) + amount, { adjust: true })
+    return amount
+  }
+
+  /**
+   * Post a change of Sanity to everyone with its roll, its dice in Foundry's block, a constant having none (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
+   * @param {Document} actor
+   * @param {Roll} roll evaluated
+   * @param {string} line
+   */
+  static async #postSanity (actor, roll, line) {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       rolls: [roll],
-      content: content(roll, amount) + (roll.isDeterministic ? '' : await roll.render())
+      content: line + (roll.isDeterministic ? '' : await roll.render())
     })
   }
 }

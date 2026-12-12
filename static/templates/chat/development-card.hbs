@@ -2,11 +2,7 @@
   <div class="coc7-chat-gap">{{intro}}</div>
   <div class="coc7-card-buttons flexrow">
     {{#each rows as |row|}}
-      {{#if row.rolled}}
-        <div class="coc7-chat-gap development-rolled" data-development-key="{{row.key}}"><i class="fa-solid fa-check"></i> {{row.label}}</div>
-      {{else}}
-        <button type="button" data-development-row="{{row.key}}">{{row.label}}</button>
-      {{/if}}
+      <button type="button" data-development-row="{{row.key}}">{{row.label}}</button>
     {{/each}}
   </div>
 </div>

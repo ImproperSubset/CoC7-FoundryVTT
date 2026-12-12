@@ -125,6 +125,21 @@ export default class CoC7DicePool {
   }
 
   /**
+   * Roll a successful development's 1D10 for a skill, changing nothing: what it makes of the skill's value as it stands, shared by developSkills and the development card's improvement button
+   * @param {Document} item
+   * @returns {Promise<object>} { roll, experience, master }: the 1D10, the skill's experience with it added, and whether it takes the skill to 90% for the first time, Keeper Rulebook p. 167
+   */
+  static async rollSkillImprovement (item) {
+    const skillMasteringThreshold = 90
+    const roll = await CoC7DicePool.rollImprovement('1D10')
+    return {
+      roll,
+      experience: item.system.adjustments.experience + roll.total,
+      master: item.system.value < skillMasteringThreshold && item.system.value + roll.total >= skillMasteringThreshold
+    }
+  }
+
+  /**
    * Roll pool (initial)
    */
   async roll () {
