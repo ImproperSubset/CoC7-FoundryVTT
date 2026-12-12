@@ -407,18 +407,19 @@ the first time, the same result then offers its 2D6 Sanity (p. 167), whose line
 and dice it shows once rolled. An award's Roll changes Sanity by its total, a
 fraction rounded down, as the Sanity paragraph says, and posts its line and its
 dice in Foundry's dice block. Once a row's result is posted, the investigator's
-card is removed and whispered again to the same users below it, with the rows
-still to roll alone, so they stay last in the chat, and after the last row no
-card is left. A phase begun while an earlier phase's card has rows left leaves
-that card and whispers one of its own, so no unrolled award is lost. The sheets'
-click on one ticked skill rolls the d100, the 1D10 and any 2D6 at once, its
-message the card's result with all of them. Where Dice So Nice is active, the
-improvement dice, which are the 1D10, the 2D6 and Luck recovery's gain, take the
-colour of a client setting of their own, `dieImprovement`, beside those of the
-bonus and penalty dice, as the client that makes the roll has it set, so a roll
-the Keeper's client makes for a player shows everyone the Keeper's choice; an
-award's dice are the player's usual ones. Each button rolls once, the roll, its
-effect and the message's record made whole by one client that can update the
+card is whispered again to the same users below it, with the rows still to roll
+alone, so they stay last in the chat, and only then is the old card removed, so
+no unrolled award is lost where the client stops between the two; after the last
+row no card is left. A phase begun while an earlier phase's card has rows left
+leaves that card and whispers one of its own, so no unrolled award is lost. The
+sheets' click on one ticked skill rolls the d100, the 1D10 and any 2D6 at once,
+its message the card's result with all of them. Where Dice So Nice is active,
+the improvement dice, which are the 1D10, the 2D6 and Luck recovery's gain, take
+the colour of a client setting of their own, `dieImprovement`, beside those of
+the bonus and penalty dice, as the client that makes the roll has it set, so a
+roll the Keeper's client makes for a player shows everyone the Keeper's choice;
+an award's dice are the player's usual ones. Each button rolls once, the roll,
+its effect and the message's record made whole by one client that can update the
 message: the pressing user's where it can, otherwise the Keeper's, sent there by
 the system socket; with no Keeper connected nothing is rolled, and the player is
 told a Keeper is missing.
@@ -432,6 +433,8 @@ cards show theirs)
 (diary decision 2026-12-11: the improvement dice in a colour of their own)
 (diary decision 2026-12-11: the improvement rolled by its own button and the card
 kept last)
+(diary decision 2026-12-11: the new development card created before the old is
+deleted)
 -->
 
 The talent adjustment "Disable Combat Pool Modifiers" has an option of the

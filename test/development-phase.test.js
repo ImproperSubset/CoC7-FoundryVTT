@@ -74,6 +74,8 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {},
   const actor = investigator([], { san: { value: 40 } })
   const sanSets = []
   actor.setSan = async (value, options) => {
+    // Saved on the server, so the actor's value changes later
+    await new Promise(resolve => setImmediate(resolve))
     sanSets.push([value, options])
     actor.system.attribs.san.value = value
   }
@@ -112,6 +114,7 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {},
   const addMessage = (id, data) => {
     const message = {
       id,
+      timestamp: chat.length,
       flags: {},
       ...data,
       canUserModify: () => user.isGM,
@@ -162,6 +165,37 @@ test('after a row\'s result the card stands last with the rows left, whispered t
   await press('award.1', chat.at(-1))
   assert.deepEqual(cards(), [])
   assert.equal(chat.length, 2)
+})
+
+// (diary decision 2026-12-11: the new development card created before the old is deleted)
+test('a card whose next posting fails stays with its unrolled rows, and one left behind is passed over for the newest and removed with it', async (t) => {
+  const { message, cards, press, sanSets } = awardCard(t, { others: [{ key: 'award.1', kind: 'award', name: 'Saw too much', formula: '1D4' }, { key: 'award.2', kind: 'award', name: 'Slept well', formula: '1D4' }] })
+  const create = ChatMessage.create
+  ChatMessage.create = async data => {
+    if (data.flags) {
+      throw new Error('The card not posted')
+    }
+    await create(data)
+  }
+  await assert.rejects(press('award.0'), /The card not posted/)
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.0', 'award.1', 'award.2']])
+  ChatMessage.create = create
+  // The next card posted and the old one's removal failing
+  const remove = message.delete
+  message.delete = async () => {
+    throw new Error('The card not removed')
+  }
+  await assert.rejects(press('award.1'), /The card not removed/)
+  assert.equal(cards().length, 2)
+  message.delete = remove
+  // 40 + 3 + 3, then a row the newest card no longer holds, then one it does
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46])
+  await press('award.1')
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46])
+  await press('award.2')
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46, 49])
+  // One card, its one row the award whose own result was posted when the posting failed
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.0']])
 })
 
 test('two rows of one card pressed at once are both rolled, each from the Sanity the other left, and a row pressed on the card since replaced is rolled', async (t) => {
@@ -356,12 +390,13 @@ test('the improvement\'s button raises the skill as it stands by 1D10 in the imp
   keyedStrings(t)
   const { press, created, skill, result } = masteringCard(t, { value: 40, d100: 65, total: 4 })
   await press('skill.library')
-  // The Keeper's own edit since the check: 40 to 45
+  // 5 points of experience given since the check: 40 to 45
   skill.system.value = 45
+  skill.system.adjustments.experience = 5
   await Promise.all([press('improvement', result()), press('improvement', result())])
   await press('improvement', result())
-  // 45 + 4
-  assert.equal(skill.system.value, 49)
+  // 45 + 4, of them 5 + 4 experience
+  assert.deepEqual([skill.system.value, skill.system.adjustments.experience], [49, 9])
   assert.equal(created.length, 1)
   assert.deepEqual(posted(result()), { whisper: [], rolls: [['d100', null], ['1D10', 'toxic']] })
   assert.equal(result().content, '<div class="coc7-upgrade-success">CoC7.DevSuccessDetails Library Use 4</div><roll>1D10</roll>')
@@ -382,6 +417,22 @@ test('a first mastery\'s 2D6 is offered on the same result and shown there, rais
   assert.deepEqual(posted(result()), { whisper: [], rolls: [['d100', null], ['1D10', 'toxic'], ['2D6', 'toxic']] })
   assert.equal(result().content, '<div class="coc7-upgrade-success">CoC7.DevSuccessDetails Library Use 7</div><roll>1D10</roll><div class="coc7-upgrade-success">CoC7.SanGained 3 + 4 7 Library Use 92</div><roll>2D6</roll>')
 })
+
+// Keeper Rulebook p. 167: a skill increased to 90% or more, here from what it is when the improvement is rolled
+for (const { name, value, since, improved, offered } of [
+  { name: 'a skill of 80 at its check and 85 since is mastered by a 7', value: 80, since: 85, improved: 92, offered: ['mastery'] },
+  { name: 'a skill of 85 at its check and 91 since, mastered already, is not mastered again by a 7', value: 85, since: 91, improved: 98, offered: [] }
+]) {
+  test(name + ', decided from the skill as it stands when the improvement is rolled', async (t) => {
+    const { press, skill, result } = masteringCard(t, { value })
+    await press('skill.library')
+    skill.system.value = since
+    skill.system.adjustments.experience = since - value
+    await press('improvement', result())
+    assert.equal(skill.system.value, improved)
+    assert.deepEqual(buttonsOf(result()).map(([key]) => key), offered)
+  })
+}
 
 test('a mastery\'s 2D6 and an award pressed at once each raise Sanity from what the other left', async (t) => {
   const { press, cards, sanSets, result } = masteringCard(t, { others: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6' }] })

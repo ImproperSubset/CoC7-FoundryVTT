@@ -254,6 +254,15 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
+   * The messages in chat that are the card or result of an id, the newest last: more than one only where a client stopped between posting a card again and removing the one before
+   * @param {string} id
+   * @returns {Array<Document>}
+   */
+  static #posted (id) {
+    return game.messages.filter(message => CoC7DevelopmentPhase.#id(message) === id).sort((a, b) => a.timestamp - b.timestamp)
+  }
+
+  /**
    * Ask for a roll: a user who can update the message makes it whole, the roll, its effect on the investigator and the message's record; any other has the Keeper make it, and with no Keeper connected nothing is rolled
    * @param {Document} message the card, or a skill's result
    * @param {string} key the card's row, or the result's improvement or mastery
@@ -269,7 +278,7 @@ export default class CoC7DevelopmentPhase {
   }
 
   /**
-   * Make a roll once: a request for one already under way on this client is dropped, and what the message records stops any later one; a card posted again since the press is found by the id it was first posted as, once the rolls before it are done
+   * Make a roll once: a request for one already under way on this client is dropped, and what the message records stops any later one; a card posted again since the press is found by the id it was first posted as, once the rolls before it are done, the newest where the one it replaces is still there
    * @param {object} options
    * @param {string} options.messageId the id the card or result was first posted as
    * @param {string} options.actorUuid the investigator's
@@ -283,7 +292,7 @@ export default class CoC7DevelopmentPhase {
     CoC7DevelopmentPhase.#pending.add(pending)
     try {
       await CoC7Utilities.queued(CoC7DevelopmentPhase.#queues, actorUuid, async () => {
-        const message = game.messages.find(message => CoC7DevelopmentPhase.#id(message) === messageId)
+        const message = CoC7DevelopmentPhase.#posted(messageId).at(-1)
         switch (message?.flags[FOLDER_ID]?.load?.as) {
           case 'CoC7DevelopmentCard':
             await CoC7DevelopmentPhase.#rollRow(message, key)
@@ -324,16 +333,18 @@ export default class CoC7DevelopmentPhase {
         break
     }
     const left = { ...load, id: CoC7DevelopmentPhase.#id(message), rows: load.rows.filter(other => other.key !== key && !other.rolled) }
-    const content = await CoC7DevelopmentPhase.#content(actor, left)
-    // The old card goes first, so an investigator never has two
-    await message.delete()
+    const old = CoC7DevelopmentPhase.#posted(left.id)
+    // The old card goes last, so a client stopped between the two loses no unrolled award, and with it any such stop left, whose rows may be rolled since (diary decision 2026-12-11: the new development card created before the old is deleted)
     if (left.rows.length) {
       await ChatMessage.create({
         speaker: message.speaker,
         whisper: message.whisper,
-        content,
+        content: await CoC7DevelopmentPhase.#content(actor, left),
         flags: { [FOLDER_ID]: { load: left } }
       })
+    }
+    for (const card of old) {
+      await card.delete()
     }
   }
 
