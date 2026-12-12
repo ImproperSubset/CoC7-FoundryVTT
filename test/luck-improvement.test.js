@@ -19,6 +19,7 @@ class TestRoll {
    */
   constructor (formula) {
     this.formula = formula
+    this.dice = [{ options: {} }]
     TestRoll.formulas.push(formula)
   }
 
@@ -51,6 +52,7 @@ class TestRoll {
 globalThis.Roll = TestRoll
 globalThis.ChatMessage = { create: () => {} }
 game.user = { isGM: true }
+game.modules = { get: () => undefined }
 settings.defaultCheckDifficulty = 'regular'
 settings.rollMode = 'public'
 
@@ -108,6 +110,14 @@ test('a rolled d100 above Luck adds 1D10 without rolling a second d100', async (
   assert.match(message.content, /coc7-upgrade-success/)
   assert.match(message.content, /<roll>1D10<\/roll>/)
   assert.equal(message.rolls.length, 1)
+})
+
+// The operator's words: "We should roll the check and the improvement amount checks with different colored dice." (diary decision 2026-12-11: the improvement dice in a colour of their own)
+test('a Luck improvement\'s dice take the colour the client\'s setting names', async (t) => {
+  t.mock.method(game.modules, 'get', () => ({ active: true }))
+  settings.dieImprovement = 'toxic'
+  const { message } = await developLuck(t, { d100: 70, gain: 6, luck: 50 })
+  assert.deepEqual(message.rolls.map(roll => roll.dice.map(die => die.options)), [[{ colorset: 'toxic' }]])
 })
 
 test('a rolled d100 not above Luck adds nothing', async (t) => {

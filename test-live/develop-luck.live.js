@@ -1,4 +1,4 @@
-// Live tests of game.CoC7.developLuck, CLAUDE.md's sentence on it: it applies actor.developLuck()'s gain to a rolled Luck check card's d100, at most once per card, and returns whether it did; and of the development phase's messages, which carry their rolls and show each number opening to its dice
+// Live tests of game.CoC7.developLuck, CLAUDE.md's sentence on it: it applies actor.developLuck()'s gain to a rolled Luck check card's d100, at most once per card, and returns whether it did; and of the development phase's messages, which carry their rolls and show each number opening to its dice, the sheet's click on one skill in the blocks the development card's result has (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
 // Entered below the control: developLuck is a helper the operator's modules call, with no control of its own, so each scenario calls it in a page as a module's script would; and the scenarios that click the sheet's development controls choose the phase rolled from the sheets as setup, the rule under test being the sheets' controls and not the Game Rules choice (diary decision 2026-12-11: the development phase rolled on chat cards)
 // Base numbers, from test-live/fixtures: Live Shooter, owned by Test Player 1, Luck 50, Firearms (Handgun) 60
 // Dice: [faces, face]; a d100 is a tens die, face n for n0 and 10 for 00, then a d10 for the units, 10 for 0 on a check's card; the d100 a development or a Luck recovery rolls itself, the dice pool's 1dt+1d10, counts a units face of 10 as 10, so 9 and 10 make 100. A Luck improvement rolls 1D10 where the d100 is over the Luck
@@ -93,7 +93,7 @@ const results = await runScenarios([
       augment: await t.anchorDice('Test Player 1', message.id, 0)
     }
   }],
-  ['a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice', async t => {
+  ['a single skill developed to mastery carries its rolls, and shows its d100, gain and Sanity in blocks that open to their dice', async t => {
     await t.setting('developmentEnabled', true)
     await t.setting('developmentPhase', 'sheets')
     const developer = await t.spawn('Live Shooter', { name: 'Master', at: { x: 2, y: 2 } })
@@ -110,16 +110,13 @@ const results = await runScenarios([
     const message = await t.waitFor(() => game.messages.find(m => !before.has(m.id) && m.speaker.actor === developer.id))
     await t.rolled('Test Player 1')
     await t.waitFor(() => game.actors.get(developer.id).system.attribs.san.value !== san)
-    const anchors = []
-    for (let nth = 0; nth < 3; nth++) {
-      anchors.push(await t.anchorDice('Test Player 1', message.id, nth))
-    }
+    const shown = await t.resultShown('Test Player 1', message.id)
     return {
       value,
       after: game.actors.get(developer.id).items.get(skill.id).system.value,
       sanGained: game.actors.get(developer.id).system.attribs.san.value - san,
       rolls: t.rollsOf(message.id),
-      anchors
+      shown
     }
   }]
 ], { players: ['Test Player 1'] })
@@ -169,18 +166,18 @@ test('the development phase message carries its rolls, and its gains open to the
   assert.deepEqual(v.augment, { shown: '4', formula: ['1d10'], faces: ['4'] })
 })
 
-test('a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice', () => {
-  const v = scenarioValue(results['a single skill developed to mastery carries its rolls, and its d100, gain and Sanity open to their dice'])
+test('a single skill developed to mastery carries its rolls, and shows its d100, gain and Sanity in blocks that open to their dice', () => {
+  const v = scenarioValue(results['a single skill developed to mastery carries its rolls, and shows its d100, gain and Sanity in blocks that open to their dice'])
   assert.equal(v.value, 85)
   // 85 + 7
   assert.equal(v.after, 92)
   // 3 + 4
   assert.equal(v.sanGained, 7)
   assert.deepEqual(v.rolls, ['1dt+1d10=95', '1d10=7', '2d6=7'])
-  // The flavor's d100 first, then the gain and the Sanity in the content
-  assert.deepEqual(v.anchors, [
-    { shown: '95', formula: ['1dt', '1d10'], faces: ['9', '5'] },
-    { shown: '7', formula: ['1d10'], faces: ['7'] },
-    { shown: '7', formula: ['2d6'], faces: ['3', '4'] }
+  assert.deepEqual(v.shown.lines, ['Firearms (Handgun) upgraded by 7%', 'Gained 2d6 (3 + 4 = 7) Sanity after mastering Firearms (Handgun) with a 92%'])
+  assert.deepEqual(v.shown.blocks, [
+    { shown: '95', kind: 'failure', formula: ['1 tens die', '1 unit die'], faces: ['90', '5'] },
+    { shown: '7', kind: '', formula: ['1d10'], faces: ['7'] },
+    { shown: '7', kind: '', formula: ['2d6'], faces: ['3', '4'] }
   ])
 })

@@ -429,6 +429,43 @@ export function installLiveTest () {
         rollsOf: messageId => game.messages.get(messageId).rolls.map(roll => roll.formula.toLowerCase().replace(/\s+/g, '') + '=' + roll.total),
 
         /**
+         * What a page shows of a development result: its title, the lines that say what it means, and each dice block, a check card's or Foundry's, opened with a click on its total, as a person opens it, and closed again
+         * @param {string} page
+         * @param {string} messageId
+         * @returns {Promise<object>} { title, lines, blocks }, each block { shown, kind, formula, faces }: its total, its total's colour classes, and the formula and each die's face the opened block shows
+         */
+        resultShown: async (page, messageId) => {
+          const card = '#chat .chat-message[data-message-id="' + messageId + '"] '
+          await t.drawn(page, messageId)
+          const { title, lines, count } = await inPage(page, card => ({
+            title: document.querySelector(card + '.flavor-text')?.textContent.trim() ?? '',
+            lines: [...document.querySelectorAll(card + ':is(.coc7-upgrade-success, .coc7-upgrade-failed, .message-content > .coc7-chat-gap)')].map(line => line.textContent.trim()),
+            count: document.querySelectorAll(card + '.dice-roll').length
+          }), card)
+          const blocks = []
+          for (let nth = 0; nth < count; nth++) {
+            const total = card + '.dice-roll >> nth=' + nth + ' >> .dice-total'
+            await click(page, total)
+            blocks.push(await inPage(page, ([card, nth]) => globalThis.liveTest.waitFor(() => {
+              const block = document.querySelectorAll(card + '.dice-roll')[nth]
+              if (!block?.classList.contains('expanded')) {
+                return null
+              }
+              const total = block.querySelector('.dice-total')
+              return {
+                shown: total.textContent.trim(),
+                kind: [...total.classList].filter(name => name !== 'dice-total').join(' '),
+                formula: [...block.querySelectorAll('.part-formula')].map(element => element.textContent.trim()),
+                faces: [...block.querySelectorAll('.dice-rolls .roll')].map(element => element.textContent.trim())
+              }
+            }), [card, nth]))
+            await click(page, total)
+            await inPage(page, ([card, nth]) => globalThis.liveTest.waitFor(() => !document.querySelectorAll(card + '.dice-roll')[nth]?.classList.contains('expanded')), [card, nth])
+          }
+          return { title, lines, blocks }
+        },
+
+        /**
          * Click a number shown as core's inline result of its roll in a chat message, as a person clicks it to see its dice, and read what it then shows
          * @param {string} page
          * @param {string} messageId

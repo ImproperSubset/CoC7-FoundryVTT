@@ -9,7 +9,7 @@ import { runScenarios, scenarioValue } from './lib/scenarios.js'
 
 const SCENARIOS = {
   begin: 'the dialog lists the assigned character and its ticks, and confirming posts the awards publicly, reduces the monster records and whispers one card',
-  skills: 'a skill\'s Roll improves it on a success and clears its tick either way, its result public with its rolls',
+  skills: 'a skill\'s Roll improves it on a success and clears its tick either way, its result public with its rolls, shown as a check card shows one',
   mastery: 'a skill first reaching 90% adds a 2D6 row whose Roll raises Sanity',
   once: 'a Roll pressed twice in haste rolls once',
   awards: 'an award raises or lowers Sanity as an adjustment: no day\'s loss, no INT roll and no talent dialog',
@@ -29,15 +29,17 @@ const results = await runScenarios([
     const lines = [...document.querySelectorAll('#chat .chat-message[data-message-id="' + begun.id + '"] .development-award-line')].map(line => line.textContent.trim())
     const card = cards[0]
     const buttons = { first: 'button[data-development-row]' }
+    const labels = await t.inPage('Test Player 1', id => [...document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] button[data-development-row]')].map(button => button.textContent.trim()), card.id)
     return {
       listed,
       begun: { whisper: begun.whisper.length, lines },
       cards: cards.map(c => ({ actor: c.speaker.actor === harvey.id, to: c.whisper.map(id => ({ name: game.users.get(id).name, isGM: game.users.get(id).isGM })), rows: c.flags.CoC7.load.rows.map(row => [row.kind, row.name]) })),
       shown: { player: await t.controls('Test Player 1', card.id, buttons), keeper: await t.controls('Keeper', card.id, buttons) },
+      labels,
       events: t.sanity(harvey).events
     }
   }],
-  // p. 94: a development roll higher than the skill improves it by 1D10, and the tick is cleared whatever the roll; Library Use 40 rolls 65, a success, and gains 4; Spot Hidden 70 rolls 35, a failure. The result is public, carrying its rolls (diary decision 2026-12-11: the development phase rolled on chat cards)
+  // p. 94: a development roll higher than the skill improves it by 1D10, and the tick is cleared whatever the roll; Library Use 40 rolls 65, a success, and gains 4; Spot Hidden 70 rolls 35, a failure. The result is public, carrying its rolls (diary decision 2026-12-11: the development phase rolled on chat cards), and the player's page shows it as a check card shows one, the d100's block coloured by its plain result against the skill, 65 over 40 a failure and 35 at half of 70 a hard success, then the line, then the 1D10's block (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
   [SCENARIOS.skills, async t => {
     const harvey = await t.investigator({ name: 'Harvey Rolled' })
     const library = await t.skill(harvey, { name: 'Library Use', value: 40, developement: true })
@@ -46,11 +48,18 @@ const results = await runScenarios([
     const { cards: [card] } = await t.beginDevelopment()
     const item = skill => game.actors.get(harvey.id).items.get(skill.id).system
     const posted = messages => messages.filter(m => m.id !== card.id).map(m => ({ whisper: m.whisper.length, rolls: t.rollsOf(m.id) }))
-    const success = posted(await t.rollDevelopment('Test Player 1', card, 'skill.' + library.id, [[10, 6], [10, 5], [10, 4]]))
-    const failure = posted(await t.rollDevelopment('Test Player 1', card, 'skill.' + spot.id, [[10, 3], [10, 5]]))
+    const shown = messages => t.resultShown('Test Player 1', messages.find(m => m.id !== card.id).id)
+    const improved = await t.rollDevelopment('Test Player 1', card, 'skill.' + library.id, [[10, 6], [10, 5], [10, 4]])
+    const success = posted(improved)
+    const successShown = await shown(improved)
+    const unimproved = await t.rollDevelopment('Test Player 1', card, 'skill.' + spot.id, [[10, 3], [10, 5]])
+    const failure = posted(unimproved)
+    const failureShown = await shown(unimproved)
     return {
       success,
+      successShown,
       failure,
+      failureShown,
       library: { value: item(library).value, ticked: item(library).flags.developement },
       spot: { value: item(spot).value, ticked: item(spot).flags.developement },
       buttons: await t.controls('Test Player 1', card.id, { any: 'button[data-development-row]' })
@@ -72,7 +81,8 @@ const results = await runScenarios([
       rows,
       sanBefore,
       sanAfter: t.sanity(harvey).san,
-      rolls: posted.filter(m => m.id !== card.id).map(m => ({ whisper: m.whisper.length, rolls: t.rollsOf(m.id) }))
+      rolls: posted.filter(m => m.id !== card.id).map(m => ({ whisper: m.whisper.length, rolls: t.rollsOf(m.id) })),
+      shown: await t.resultShown('Test Player 1', posted.find(m => m.id !== card.id).id)
     }
   }],
   // The fork's own: each row is rolled once (diary decision 2026-12-11: the development phase rolled on chat cards); a double click on Library Use 40's Roll, 65 and 4, rolls one development
@@ -105,6 +115,7 @@ const results = await runScenarios([
     const dialog = page => t.inPage(page, () => !!document.querySelector('.talent-order'))
     return {
       raised: { san: raised.san, dailyLoss: raised.dailyLoss },
+      shown: await t.resultShown('Test Player 1', lowered.find(m => m.id !== card.id).id),
       lowered: { ...t.sanity(harvey), rolls: lowered.filter(m => m.id !== card.id).map(m => ({ whisper: m.whisper.length, rolls: t.rollsOf(m.id) })) },
       sanCards: t.newMessages(m => m.flags.CoC7?.load?.as === 'CoC7SanCheckCard').length,
       talentDialog: { keeper: await dialog('Keeper'), player: await dialog('Test Player 1') }
@@ -144,6 +155,8 @@ test(SCENARIOS.begin, () => {
   assert.ok(v.cards[0].to.every(user => user.isGM || user.name === 'Test Player 1'))
   assert.deepEqual(v.cards[0].rows, [['skill', 'Library Use'], ['skill', 'Spot Hidden'], ['award', 'Saved the town'], ['award', 'Lost a friend']])
   assert.deepEqual(v.shown, { player: { first: 'open' }, keeper: { first: 'open' } })
+  // The system's own "Roll {name} ({value}%)", and Roll before an award
+  assert.deepEqual(v.labels, ['Roll Library Use (40%)', 'Roll Spot Hidden (70%)', 'Roll 1D6 Sanity: Saved the town', 'Roll -1D4 Sanity: Lost a friend'])
   assert.deepEqual(v.events, [{ type: 'Ghoul', totalLoss: 2 }, { type: 'Byakhee', totalLoss: 5 }])
 })
 
@@ -151,6 +164,16 @@ test(SCENARIOS.skills, () => {
   const v = scenarioValue(results[SCENARIOS.skills])
   assert.deepEqual(v.success, [{ whisper: 0, rolls: ['1dt+1d10=65', '1d10=4'] }])
   assert.deepEqual(v.failure, [{ whisper: 0, rolls: ['1dt+1d10=35'] }])
+  assert.deepEqual(v.successShown, {
+    title: 'Library Use check (40%) - regular difficulty',
+    lines: ['Library Use upgraded by 4%'],
+    blocks: [{ shown: '65', kind: 'failure', formula: ['1 tens die', '1 unit die'], faces: ['60', '5'] }, { shown: '4', kind: '', formula: ['1d10'], faces: ['4'] }]
+  })
+  assert.deepEqual(v.failureShown, {
+    title: 'Spot Hidden check (70%) - regular difficulty',
+    lines: ['Spot Hidden NOT upgraded'],
+    blocks: [{ shown: '35', kind: 'success-hard', formula: ['1 tens die', '1 unit die'], faces: ['30', '5'] }]
+  })
   // 40 + 4
   assert.deepEqual(v.library, { value: 44, ticked: false })
   assert.deepEqual(v.spot, { value: 70, ticked: false })
@@ -166,6 +189,8 @@ test(SCENARIOS.mastery, () => {
   // 45 + 3 + 4
   assert.equal(v.sanAfter, 52)
   assert.deepEqual(v.rolls, [{ whisper: 0, rolls: ['2d6=7'] }])
+  assert.deepEqual(v.shown.lines, ['Gained 2d6 (3 + 4 = 7) Sanity after mastering Library Use with a 92%'])
+  assert.deepEqual(v.shown.blocks, [{ shown: '7', kind: '', formula: ['2d6'], faces: ['3', '4'] }])
 })
 
 test(SCENARIOS.once, () => {
@@ -181,6 +206,8 @@ test(SCENARIOS.awards, () => {
   assert.equal(v.lowered.dailyLoss, 0)
   assert.deepEqual(v.lowered.statuses, [])
   assert.deepEqual(v.lowered.rolls, [{ whisper: 0, rolls: ['(1d6*-1)=-5'] }])
+  assert.deepEqual(v.shown.lines, ['Harvey Awarded loses 5 Sanity: Saw the horror'])
+  assert.deepEqual(v.shown.blocks.map(block => block.faces), [['5']])
   assert.equal(v.sanCards, 0)
   assert.deepEqual(v.talentDialog, { keeper: false, player: false })
 })
