@@ -107,6 +107,7 @@ export default async function (message, html, context) {
         CoC7HangingOn._onRenderMessage(message, html)
         break
       case 'CoC7DevelopmentCard':
+      case 'CoC7DevelopmentResult':
         CoC7DevelopmentPhase._onRenderMessage(message, html)
         break
     }

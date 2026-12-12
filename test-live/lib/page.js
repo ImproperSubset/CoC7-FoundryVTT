@@ -879,23 +879,69 @@ export function installLiveTest () {
         },
 
         /**
-         * A user presses a development card's Roll for a row, the Keeper's page fixed to the dice given, since a player cannot save the Keeper's card and the Keeper's client makes the roll; waits until the card records the row rolled
+         * An investigator's development cards in chat
+         * @param {Document|object} actor anything with the actor's id
+         * @returns {Array}
+         */
+        developmentCards: actor => game.messages.filter(m => m.flags.CoC7?.load?.as === 'CoC7DevelopmentCard' && m.speaker.actor === actor.id),
+
+        /**
+         * A user presses Roll for a row of an investigator's development card, the Keeper's page fixed to the dice given, since a player cannot save the Keeper's card and the Keeper's client makes the roll; waits until the row's result is posted, and no card offers the row, the card with the rows left, where any is, posted again
          * @param {string} page 'Keeper' or a player's name, the one pressing
-         * @param {Document} card
+         * @param {Document|object} actor anything with the actor's id
          * @param {string} key the row's
          * @param {Array} dice
          * @param {object} options
          * @param {boolean} options.double pressed twice in haste
-         * @returns {Promise<Array>} the messages the roll posted, other than the card
+         * @returns {Promise<Document>} the result
          */
-        rollDevelopment: async (page, card, key, dice, { double = false } = {}) => {
+        rollDevelopment: async (page, actor, key, dice, { double = false } = {}) => {
           const before = new Set(game.messages.map(m => m.id))
+          const [card] = t.developmentCards(actor)
+          const left = card.flags.CoC7.load.rows.filter(row => row.key !== key && !row.rolled).length
           await t.dice('Keeper', dice)
           await t.clickCard(page, card.id, 'button[data-development-row="' + key + '"]', { double })
-          await waitFor(() => game.messages.get(card.id).flags.CoC7.load.rows.find(row => row.key === key)?.rolled)
+          const result = await t.newMessage(m => !before.has(m.id) && m.flags.CoC7?.load?.as !== 'CoC7DevelopmentCard')
+          await waitFor(() => {
+            const rows = t.developmentCards(actor).flatMap(card => card.flags.CoC7.load.rows).filter(row => !row.rolled)
+            return rows.length === left && !rows.some(row => row.key === key)
+          })
+          // A chat log takes a moment to fold a deleted message away, and one whose neighbours are deleted meanwhile, as the scenario's end deletes them, draws its messages twice from then on
+          if (!game.messages.has(card.id)) {
+            await Promise.all(['Keeper', ...t.players].map(name => inPage(name, id => globalThis.liveTest.waitFor(() => !document.querySelector('#chat .chat-message[data-message-id="' + id + '"]')), card.id)))
+          }
           await release('Keeper')
-          return game.messages.filter(m => !before.has(m.id)).sort((a, b) => a.timestamp - b.timestamp)
+          return result
         },
+
+        /**
+         * A user presses the Roll a skill's development result offers, the Keeper's page fixed to the dice given, as the card's rows are rolled; waits until the result carries the roll
+         * @param {string} page 'Keeper' or a player's name, the one pressing
+         * @param {Document} result
+         * @param {string} key improvement or mastery
+         * @param {Array} dice
+         * @param {object} options
+         * @param {boolean} options.double pressed twice in haste
+         * @returns {Promise}
+         */
+        rollDevelopmentResult: async (page, result, key, dice, { double = false } = {}) => {
+          const rolls = game.messages.get(result.id).rolls.length
+          await t.dice('Keeper', dice)
+          await t.clickCard(page, result.id, 'button[data-development-row="' + key + '"]', { double })
+          await waitFor(() => game.messages.get(result.id).rolls.length > rolls)
+          await release('Keeper')
+        },
+
+        /**
+         * The last message a page's chat log shows, once it shows the newest message the page's user can see, and the labels of its buttons
+         * @param {string} page
+         * @returns {Promise<object>} { id, buttons }
+         */
+        lastInChat: page => inPage(page, () => globalThis.liveTest.waitFor(() => {
+          const newest = game.messages.contents.filter(m => m.visible).sort((a, b) => a.timestamp - b.timestamp).at(-1)
+          const last = [...document.querySelectorAll('#chat .chat-message[data-message-id]')].at(-1)
+          return (last?.dataset.messageId === newest?.id ? { id: newest.id, buttons: [...last.querySelectorAll('button[data-development-row]')].map(button => button.textContent.trim()) } : null)
+        })),
 
         /**
          * Give an actor an item from a compendium, as a drop on its sheet adds it

@@ -60,19 +60,25 @@ test('the sheets offer upstream\'s development controls only where the phase is 
 })
 
 /**
- * A card of one award row for an investigator of Sanity 40, its formula rolling the total given, pressed by the user given with the users given connected
+ * A card of one award row for an investigator of Sanity 40, every roll giving the total given, pressed by the user given with the users given connected; the chat keeps the messages posted, updated and deleted
  * @param {object} t the test's context, for its mocks
  * @param {object} options
  * @param {number} options.total what the award's formula rolls
  * @param {object} options.user the user pressing Roll
  * @param {Array} options.users the users connected
- * @param {object} options.row the card's one row in place of the award of 1D6
- * @returns {object} { actor, message, press, sanSets, created, errors, emitted }: the investigator, the card's message, press() which presses a row's Roll, the award's unless given another's key, each setSan call, the messages created, the errors shown and the socket messages sent
+ * @param {object} options.row fields of the card's first row over the award of 1D6
+ * @param {Array} options.others the card's further rows
+ * @returns {object} { actor, message, chat, cards, press, sanSets, created, errors, emitted }: the investigator, the card's message, the messages in chat in order, cards() those that are development cards, press() which presses a Roll, the award's on the first card unless given another's key and message, each setSan call, the messages created, the errors shown and the socket messages sent
  */
-function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} } = {}) {
+function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {}, others = [] } = {}) {
   const actor = investigator([], { san: { value: 40 } })
   const sanSets = []
-  actor.setSan = async (value, options) => sanSets.push([value, options])
+  actor.setSan = async (value, options) => {
+    // Saved on the server, so the actor's value changes later
+    await new Promise(resolve => setImmediate(resolve))
+    sanSets.push([value, options])
+    actor.system.attribs.san.value = value
+  }
   actor.name = 'Harvey'
   t.mock.method(CoC7Utilities, 'getActorFromUuid', async () => actor)
   globalThis.Roll = class {
@@ -82,6 +88,7 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} 
      */
     constructor (formula) {
       this.formula = formula
+      this.options = {}
       this.dice = (/d/i.test(formula) ? [{ options: {}, values: [3, 4] }] : [])
     }
 
@@ -103,53 +110,131 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} 
       return '<roll>' + this.formula + '</roll>'
     }
   }
+  const chat = Object.assign([], { get: id => chat.find(message => message.id === id) })
+  const addMessage = (id, data) => {
+    const message = {
+      id,
+      timestamp: chat.length,
+      flags: {},
+      ...data,
+      canUserModify: () => user.isGM,
+      update: async changes => Object.assign(message, changes),
+      delete: async () => chat.splice(chat.indexOf(message), 1)
+    }
+    chat.push(message)
+    return message
+  }
   const created = []
-  globalThis.ChatMessage = { create: async data => created.push(data), getSpeaker: () => ({}) }
+  globalThis.ChatMessage = {
+    create: async data => {
+      created.push(data)
+      addMessage('posted' + created.length, data)
+    },
+    getSpeaker: () => ({})
+  }
   const errors = []
   globalThis.ui = { notifications: { error: key => errors.push(key) } }
   const emitted = []
   game.user = user
   game.users = users
   game.socket = { emit: (name, data) => emitted.push(data) }
-  const load = { as: 'CoC7DevelopmentCard', actorUuid: 'Actor.investigator', rows: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6', rolled: false, ...row }] }
-  const message = {
-    id: 'card',
-    flags: { CoC7: { load } },
-    canUserModify: () => user.isGM,
-    update: async function (changes) {
-      this.flags = changes.flags
-    }
-  }
-  game.messages = { get: () => message }
-  return { actor, message, press: (key = 'award.0') => CoC7DevelopmentPhase.request(message, key), sanSets, created, errors, emitted }
+  const load = { as: 'CoC7DevelopmentCard', actorUuid: 'Actor.investigator', rows: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6', ...row }, ...others] }
+  const message = addMessage('card', { speaker: { alias: 'Harvey' }, whisper: ['keeper', 'player'], flags: { CoC7: { load } } })
+  game.messages = chat
+  const cards = () => chat.filter(message => message.flags.CoC7?.load.as === 'CoC7DevelopmentCard')
+  return { actor, message, chat, cards, press: (key = 'award.0', on = message) => CoC7DevelopmentPhase.request(on, key), sanSets, created, errors, emitted }
 }
 
 test('a card\'s award row is rolled once, whether pressed twice at once or again after it is saved, and adjusts Sanity with no talent or Luck', async (t) => {
-  const { message, sanSets, created } = awardCard(t)
-  await Promise.all([CoC7DevelopmentPhase.once('card', 'award.0'), CoC7DevelopmentPhase.once('card', 'award.0')])
-  await CoC7DevelopmentPhase.once('card', 'award.0')
+  const { press, sanSets, created } = awardCard(t)
+  await Promise.all([press(), press()])
+  await press()
   // 40 + 3, as an adjustment
   assert.deepEqual(sanSets, [[43, { adjust: true }]])
   assert.equal(created.length, 1)
-  assert.equal(message.flags.CoC7.load.rows[0].rolled, true)
+})
+
+// The operator's words: "the remaining checks should be presented at the bottom of chat. Otherwise they get lost." (diary decision 2026-12-11: the improvement rolled by its own button and the card kept last)
+test('after a row\'s result the card stands last with the rows left, whispered to the same users, and after the last row no card is left', async (t) => {
+  const { chat, cards, press } = awardCard(t, { others: [{ key: 'award.1', kind: 'award', name: 'Saw too much', formula: '1D4' }] })
+  await press('award.0')
+  assert.equal(cards().length, 1)
+  assert.equal(chat.at(-1), cards()[0])
+  assert.deepEqual(chat.at(-1).flags.CoC7.load.rows.map(row => row.key), ['award.1'])
+  assert.deepEqual([chat.at(-1).whisper, chat.at(-1).speaker], [['keeper', 'player'], { alias: 'Harvey' }])
+  await press('award.1', chat.at(-1))
+  assert.deepEqual(cards(), [])
+  assert.equal(chat.length, 2)
+})
+
+// (diary decision 2026-12-11: the new development card created before the old is deleted)
+test('a card whose next posting fails stays with its unrolled rows, and one left behind is passed over for the newest and removed with it', async (t) => {
+  const { message, cards, press, sanSets } = awardCard(t, { others: [{ key: 'award.1', kind: 'award', name: 'Saw too much', formula: '1D4' }, { key: 'award.2', kind: 'award', name: 'Slept well', formula: '1D4' }] })
+  const create = ChatMessage.create
+  ChatMessage.create = async data => {
+    if (data.flags) {
+      throw new Error('The card not posted')
+    }
+    await create(data)
+  }
+  await assert.rejects(press('award.0'), /The card not posted/)
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.0', 'award.1', 'award.2']])
+  ChatMessage.create = create
+  // The next card posted and the old one's removal failing
+  const remove = message.delete
+  message.delete = async () => {
+    throw new Error('The card not removed')
+  }
+  await assert.rejects(press('award.1'), /The card not removed/)
+  assert.equal(cards().length, 2)
+  message.delete = remove
+  // 40 + 3 + 3, then a row the newest card no longer holds, then one it does
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46])
+  await press('award.1')
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46])
+  await press('award.2')
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46, 49])
+  // One card, its one row the award whose own result was posted when the posting failed
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.0']])
+})
+
+test('two rows of one card pressed at once are both rolled, each from the Sanity the other left, and a row pressed on the card since replaced is rolled', async (t) => {
+  const award = (key, name) => ({ key, kind: 'award', name, formula: '1D4' })
+  const { cards, press, sanSets } = awardCard(t, { others: [award('award.1', 'Saw too much'), award('award.2', 'Slept well')] })
+  await Promise.all([press('award.0'), press('award.1')])
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.2']])
+  await press('award.2')
+  // 40 + 3 + 3 + 3
+  assert.deepEqual(sanSets.map(([value]) => value), [43, 46, 49])
+  assert.deepEqual(cards(), [])
+})
+
+test('a card of the earlier build, its rolled rows still on it and a mastery among the others, rolls what is left and drops what was rolled', async (t) => {
+  game.modules = { get: () => undefined }
+  const { cards, press, sanSets } = awardCard(t, { total: 7, row: { rolled: true }, others: [{ key: 'mastery.skill.library', kind: 'mastery', name: 'Library Use', value: 92, rolled: false }, { key: 'award.1', kind: 'award', name: 'Saw too much', formula: '1D4', rolled: false }] })
+  await press('award.0')
+  assert.deepEqual(sanSets, [])
+  await press('mastery.skill.library')
+  assert.deepEqual(sanSets, [[47, { adjust: true }]])
+  assert.deepEqual(cards().map(card => card.flags.CoC7.load.rows.map(row => row.key)), [['award.1']])
 })
 
 test('an award whose formula divides changes Sanity by whole points, its fraction dropped either way', async (t) => {
   const raised = awardCard(t, { total: 1.5 })
-  await CoC7DevelopmentPhase.once('card', 'award.0')
+  await raised.press()
   const lowered = awardCard(t, { total: -2.5 })
-  await CoC7DevelopmentPhase.once('card', 'award.0')
+  await lowered.press()
   // 40 + 1, and 40 - 2
   assert.deepEqual([raised.sanSets, lowered.sanSets], [[[41, { adjust: true }]], [[38, { adjust: true }]]])
 })
 
 test('a player\'s Roll with no Keeper connected rolls nothing, saves nothing and tells the player a Keeper is missing', async (t) => {
   const player = { isGM: false, active: true }
-  const { message, press, sanSets, created, errors, emitted } = awardCard(t, { user: player, users: [player] })
+  const { message, chat, press, sanSets, created, errors, emitted } = awardCard(t, { user: player, users: [player] })
   await press()
   assert.deepEqual(sanSets, [])
   assert.equal(created.length, 0)
-  assert.equal(message.flags.CoC7.load.rows[0].rolled, false)
+  assert.deepEqual([...chat], [message])
   assert.deepEqual(emitted, [])
   assert.deepEqual(errors, ['CoC7.ErrorMissingKeeperUser'])
 })
@@ -160,7 +245,7 @@ test('a player\'s Roll with a Keeper connected is sent to the Keeper\'s client, 
   const { press, sanSets, errors, emitted } = awardCard(t, { user: player, users: [keeper, player] })
   await press()
   assert.deepEqual(sanSets, [])
-  assert.deepEqual(emitted, [{ type: 'developmentRoll', messageId: 'card', key: 'award.0', listener: 'keeper' }])
+  assert.deepEqual(emitted, [{ type: 'developmentRoll', messageId: 'card', actorUuid: 'Actor.investigator', key: 'award.0', listener: 'keeper' }])
   assert.deepEqual(errors, [])
 })
 
@@ -173,17 +258,16 @@ function keyedStrings (t) {
 }
 
 // The operator's words: "it has to look and behave like the standard card" (diary decision 2026-12-11: the development card's results shown as the standard cards show theirs)
-test('a card\'s unrolled rows are buttons that begin with Roll, the skill\'s through the system\'s own string, and a rolled row does not', async (t) => {
+test('a card\'s rows are buttons that begin with Roll, the skill\'s through the system\'s own string', async (t) => {
   keyedStrings(t)
-  const { press, message } = awardCard(t)
-  message.flags.CoC7.load.rows.push({ key: 'skill.library', kind: 'skill', name: 'Library Use', value: 15, rolled: false }, { key: 'mastery.skill.library', kind: 'mastery', name: 'Library Use', value: 92, rolled: false })
+  const { press } = awardCard(t, { others: [{ key: 'skill.library', kind: 'skill', name: 'Library Use', value: 15 }, { key: 'award.1', kind: 'award', name: 'Saw too much', formula: '-1D4' }] })
   let labels
   t.mock.method(foundry.applications.handlebars, 'renderTemplate', async (path, data) => {
     labels = data.rows.map(row => row.label)
     return ''
   })
   await press()
-  assert.deepEqual(labels, ['CoC7.DevelopmentRollAward Saved the town 1D6', 'CoC7.AskRoll Library Use 15', 'CoC7.DevelopmentRoll CoC7.DevelopmentRollMastery Library Use'])
+  assert.deepEqual(labels, ['CoC7.AskRoll Library Use 15', 'CoC7.DevelopmentRoll CoC7.DevelopmentRollAward Saw too much -1D4'])
 })
 
 test('an award\'s result is its line, then its dice in Foundry\'s block, and a constant award has no block', async (t) => {
@@ -229,20 +313,48 @@ test('improvement dice take the colour the client\'s setting names where Dice So
 })
 
 /**
- * A card of Library Use 85's row, its development roll 95, over it, and its 1D10 a 7, to 92, a first mastery, with Dice So Nice active and the improvement dice's colour setting toxic
+ * A card of Library Use's row, its d100 and 1D10 given, with Dice So Nice active and the improvement dice's colour setting toxic; unless given, Library Use 85 rolls 95, over it, and 7, to 92, a first mastery
  * @param {object} t
- * @returns {object} what awardCard returns
+ * @param {object} options
+ * @param {integer} options.value the skill
+ * @param {integer} options.d100
+ * @param {integer} options.total what the 1D10 and the 2D6 roll
+ * @param {Array} options.others the card's further rows
+ * @param {object} options.user the user pressing
+ * @returns {object} what awardCard returns, with skill, the Library Use item, and result(), the skill's result as it stands in chat
  */
-function masteringCard (t) {
+function masteringCard (t, { value = 85, d100 = 95, total = 7, others = [], user = { isGM: true } } = {}) {
   game.modules = { get: () => ({ active: true }) }
   settings.dieImprovement = 'toxic'
   settings.displayResultType = false
   settings.displayCheckSuccessLevel = true
-  t.mock.method(CoC7DicePool, 'rollNewPool', async () => ({ total: 95, newRolls: [{ formula: 'd100', dice: [{ options: {} }] }], diceGroups: [], thresholdString: '85', difficulty: 1 }))
-  documents['Actor.investigator.Item.library'] = { id: 'library', name: 'Library Use', type: 'skill', system: { value: 85, flags: { developement: true }, adjustments: { experience: 0 } } }
-  const card = awardCard(t, { total: 7, row: { key: 'skill.library', kind: 'skill', name: 'Library Use', value: 85, uuid: 'Actor.investigator.Item.library' } })
-  card.actor.updateEmbeddedDocuments = async () => []
-  return card
+  t.mock.method(CoC7DicePool, 'rollNewPool', async () => ({ total: d100, newRolls: [{ formula: 'd100', options: {}, dice: [{ options: {} }] }], diceGroups: [], thresholdString: String(value), difficulty: 1, toObject: () => ({ kept: true }) }))
+  t.mock.method(CoC7DicePool, 'fromObject', () => ({ diceGroups: [], thresholdString: String(value), difficulty: 1 }))
+  const skill = { id: 'library', name: 'Library Use', type: 'skill', system: { value, flags: { developement: true }, adjustments: { experience: 0 } } }
+  documents['Actor.investigator.Item.library'] = skill
+  const card = awardCard(t, { total, user, others, row: { key: 'skill.library', kind: 'skill', name: 'Library Use', value, uuid: 'Actor.investigator.Item.library' } })
+  card.actor.updateEmbeddedDocuments = async (type, changes) => {
+    for (const change of changes) {
+      // A skill's value is its other points and its experience
+      if ('system.adjustments.experience' in change) {
+        skill.system.value += change['system.adjustments.experience'] - skill.system.adjustments.experience
+        skill.system.adjustments.experience = change['system.adjustments.experience']
+      }
+      if ('system.flags.developement' in change) {
+        skill.system.flags.developement = change['system.flags.developement']
+      }
+    }
+  }
+  return { ...card, skill, result: () => card.chat.find(message => message.rolls?.[0].formula === 'd100') }
+}
+
+/**
+ * The buttons a message's content shows, each [key, label]
+ * @param {object} message
+ * @returns {Array}
+ */
+function buttonsOf (message) {
+  return [...message.content.matchAll(/<button [^>]*data-development-row="([^"]+)"[^>]*>([^<]*)<\/button>/g)].map(match => [match[1], match[2]])
 }
 
 /**
@@ -255,17 +367,93 @@ function posted (data) {
 }
 
 // Each result is public (diary decision 2026-12-11: the development phase rolled on chat cards), and the improvement dice alone take the colour (diary decision 2026-12-11: the improvement dice in a colour of their own)
-test('a skill\'s result on the card is public and carries its d100 in the roller\'s colour and its 1D10 in the improvement colour', async (t) => {
-  const { press, created } = masteringCard(t)
+test('a skill\'s Roll on the card throws its d100 alone in the roller\'s colour, clears the tick and raises nothing, its public result offering the improvement\'s button', async (t) => {
+  keyedStrings(t)
+  const { press, created, skill, result } = masteringCard(t)
   await press('skill.library')
-  assert.deepEqual(created.map(posted), [{ whisper: [], rolls: [['d100', null], ['1D10', 'toxic']] }])
+  assert.deepEqual(created.map(posted), [{ whisper: [], rolls: [['d100', null]] }])
+  assert.deepEqual([skill.system.value, skill.system.flags.developement], [85, false])
+  assert.match(result().content, /^<div class="coc7-upgrade-success">CoC7.DevSuccessImproves Library Use<\/div>/)
+  assert.deepEqual(buttonsOf(result()), [['improvement', 'CoC7.RollDevImprovement']])
 })
 
-test('a mastery\'s result on the card is public and carries its 2D6 in the improvement colour', async (t) => {
-  const { press, created } = masteringCard(t)
+test('a skill\'s Roll that fails clears the tick and its result offers no button', async (t) => {
+  keyedStrings(t)
+  const { press, skill, result } = masteringCard(t, { d100: 50 })
   await press('skill.library')
-  await press('mastery.skill.library')
-  assert.deepEqual(created.slice(1).map(posted), [{ whisper: [], rolls: [['2D6', 'toxic']] }])
+  assert.deepEqual([skill.system.value, skill.system.flags.developement], [85, false])
+  assert.equal(result().content, '<div class="coc7-upgrade-failed">CoC7.DevFailureDetails Library Use</div>')
+})
+
+// The operator's words: "the dice would roll for the check and then we'd have another button that rolls for the improvement" (diary decision 2026-12-11: the improvement rolled by its own button and the card kept last)
+test('the improvement\'s button raises the skill as it stands by 1D10 in the improvement colour, once, and updates the same result, its button gone', async (t) => {
+  keyedStrings(t)
+  const { press, created, skill, result } = masteringCard(t, { value: 40, d100: 65, total: 4 })
+  await press('skill.library')
+  // 5 points of experience given since the check: 40 to 45
+  skill.system.value = 45
+  skill.system.adjustments.experience = 5
+  await Promise.all([press('improvement', result()), press('improvement', result())])
+  await press('improvement', result())
+  // 45 + 4, of them 5 + 4 experience
+  assert.deepEqual([skill.system.value, skill.system.adjustments.experience], [49, 9])
+  assert.equal(created.length, 1)
+  assert.deepEqual(posted(result()), { whisper: [], rolls: [['d100', null], ['1D10', 'toxic']] })
+  assert.equal(result().content, '<div class="coc7-upgrade-success">CoC7.DevSuccessDetails Library Use 4</div><roll>1D10</roll>')
+})
+
+test('a first mastery\'s 2D6 is offered on the same result and shown there, raising Sanity once, in the improvement colour', async (t) => {
+  keyedStrings(t)
+  const { press, created, cards, sanSets, result } = masteringCard(t)
+  await press('skill.library')
+  await press('improvement', result())
+  assert.deepEqual(buttonsOf(result()), [['mastery', 'CoC7.DevelopmentRoll CoC7.DevelopmentRollMastery Library Use']])
+  assert.deepEqual(cards(), [])
+  await press('mastery', result())
+  await press('mastery', result())
+  // 40 + 7, an adjustment
+  assert.deepEqual(sanSets, [[47, { adjust: true }]])
+  assert.equal(created.length, 1)
+  assert.deepEqual(posted(result()), { whisper: [], rolls: [['d100', null], ['1D10', 'toxic'], ['2D6', 'toxic']] })
+  assert.equal(result().content, '<div class="coc7-upgrade-success">CoC7.DevSuccessDetails Library Use 7</div><roll>1D10</roll><div class="coc7-upgrade-success">CoC7.SanGained 3 + 4 7 Library Use 92</div><roll>2D6</roll>')
+})
+
+// Keeper Rulebook p. 167: a skill increased to 90% or more, here from what it is when the improvement is rolled
+for (const { name, value, since, improved, offered } of [
+  { name: 'a skill of 80 at its check and 85 since is mastered by a 7', value: 80, since: 85, improved: 92, offered: ['mastery'] },
+  { name: 'a skill of 85 at its check and 91 since, mastered already, is not mastered again by a 7', value: 85, since: 91, improved: 98, offered: [] }
+]) {
+  test(name + ', decided from the skill as it stands when the improvement is rolled', async (t) => {
+    const { press, skill, result } = masteringCard(t, { value })
+    await press('skill.library')
+    skill.system.value = since
+    skill.system.adjustments.experience = since - value
+    await press('improvement', result())
+    assert.equal(skill.system.value, improved)
+    assert.deepEqual(buttonsOf(result()).map(([key]) => key), offered)
+  })
+}
+
+test('a mastery\'s 2D6 and an award pressed at once each raise Sanity from what the other left', async (t) => {
+  const { press, cards, sanSets, result } = masteringCard(t, { others: [{ key: 'award.0', kind: 'award', name: 'Saved the town', formula: '1D6' }] })
+  await press('skill.library')
+  await press('improvement', result())
+  await Promise.all([press('mastery', result()), press('award.0', cards()[0])])
+  // 40 + 7 + 7
+  assert.deepEqual(sanSets.map(([value]) => value), [47, 54])
+})
+
+test('a player\'s press on a result is sent to the Keeper\'s client, and with no Keeper connected rolls nothing and tells the player', async (t) => {
+  const player = { isGM: false, active: true }
+  const { press, skill, result, errors, emitted } = masteringCard(t, { user: player })
+  // The result as the Keeper's client posted it
+  await ChatMessage.create({ rolls: [{ formula: 'd100' }], flags: { CoC7: { load: { as: 'CoC7DevelopmentResult', actorUuid: 'Actor.investigator', uuid: 'Actor.investigator.Item.library', due: 'improvement' } } } })
+  await press('improvement', result())
+  assert.deepEqual(errors, ['CoC7.ErrorMissingKeeperUser'])
+  game.users = [{ id: 'keeper', isGM: true, active: true }, player]
+  await press('improvement', result())
+  assert.deepEqual(emitted, [{ type: 'developmentRoll', messageId: 'posted1', actorUuid: 'Actor.investigator', key: 'improvement', listener: 'keeper' }])
+  assert.equal(skill.system.value, 85)
 })
 
 test('an award\'s result on the card is public and carries its dice in the roller\'s colour', async (t) => {
