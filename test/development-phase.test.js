@@ -1,5 +1,5 @@
 // The development phase rolled on chat cards, the fork's own (diary decision 2026-12-11: the development phase rolled on chat cards): the Keeper's dialog lists each player's assigned character and its ticked skills, an award's formula Foundry cannot roll is refused, a card's row is rolled once and its Sanity changed by whole points, a player's Roll with no Keeper connected rolls nothing, and the sheets offer upstream's phase only where it is rolled from the sheets
-import { settings, unrolledPoolData } from './foundry-stubs.js'
+import { documents, settings, unrolledPoolData } from './foundry-stubs.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import CoC7DevelopmentPhase from '../coc7/apps/development-phase.js'
@@ -67,7 +67,7 @@ test('the sheets offer upstream\'s development controls only where the phase is 
  * @param {object} options.user the user pressing Roll
  * @param {Array} options.users the users connected
  * @param {object} options.row the card's one row in place of the award of 1D6
- * @returns {object} { message, press, sanSets, created, errors, emitted }: the card's message, press() which presses its Roll, each setSan call, the messages created, the errors shown and the socket messages sent
+ * @returns {object} { actor, message, press, sanSets, created, errors, emitted }: the investigator, the card's message, press() which presses a row's Roll, the award's unless given another's key, each setSan call, the messages created, the errors shown and the socket messages sent
  */
 function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} } = {}) {
   const actor = investigator([], { san: { value: 40 } })
@@ -82,6 +82,7 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} 
      */
     constructor (formula) {
       this.formula = formula
+      this.dice = (/d/i.test(formula) ? [{ options: {}, values: [3, 4] }] : [])
     }
 
     /**
@@ -120,7 +121,7 @@ function awardCard (t, { total = 3, user = { isGM: true }, users = [], row = {} 
     }
   }
   game.messages = { get: () => message }
-  return { message, press: () => CoC7DevelopmentPhase.request(message, 'award.0'), sanSets, created, errors, emitted }
+  return { actor, message, press: (key = 'award.0') => CoC7DevelopmentPhase.request(message, key), sanSets, created, errors, emitted }
 }
 
 test('a card\'s award row is rolled once, whether pressed twice at once or again after it is saved, and adjusts Sanity with no talent or Luck', async (t) => {
@@ -228,6 +229,60 @@ test('improvement dice take the colour the client\'s setting names where Dice So
 })
 
 /**
+ * A card of Library Use 85's row, its development roll 95, over it, and its 1D10 a 7, to 92, a first mastery, with Dice So Nice active and the improvement dice's colour setting toxic
+ * @param {object} t
+ * @returns {object} what awardCard returns
+ */
+function masteringCard (t) {
+  game.modules = { get: () => ({ active: true }) }
+  settings.dieImprovement = 'toxic'
+  settings.displayResultType = false
+  settings.displayCheckSuccessLevel = true
+  t.mock.method(CoC7DicePool, 'rollNewPool', async () => ({ total: 95, newRolls: [{ formula: 'd100', dice: [{ options: {} }] }], diceGroups: [], thresholdString: '85', difficulty: 1 }))
+  documents['Actor.investigator.Item.library'] = { id: 'library', name: 'Library Use', type: 'skill', system: { value: 85, flags: { developement: true }, adjustments: { experience: 0 } } }
+  const card = awardCard(t, { total: 7, row: { key: 'skill.library', kind: 'skill', name: 'Library Use', value: 85, uuid: 'Actor.investigator.Item.library' } })
+  card.actor.updateEmbeddedDocuments = async () => []
+  return card
+}
+
+/**
+ * Whom a message is whispered to and the rolls it carries
+ * @param {object} data the message's data
+ * @returns {object} { whisper, rolls }, each roll its formula and its dice's colour sets, null for the roller's own dice
+ */
+function posted (data) {
+  return { whisper: data.whisper ?? [], rolls: data.rolls?.map(roll => [roll.formula, ...roll.dice.map(die => die.options.colorset ?? null)]) }
+}
+
+// Each result is public (diary decision 2026-12-11: the development phase rolled on chat cards), and the improvement dice alone take the colour (diary decision 2026-12-11: the improvement dice in a colour of their own)
+test('a skill\'s result on the card is public and carries its d100 in the roller\'s colour and its 1D10 in the improvement colour', async (t) => {
+  const { press, created } = masteringCard(t)
+  await press('skill.library')
+  assert.deepEqual(created.map(posted), [{ whisper: [], rolls: [['d100', null], ['1D10', 'toxic']] }])
+})
+
+test('a mastery\'s result on the card is public and carries its 2D6 in the improvement colour', async (t) => {
+  const { press, created } = masteringCard(t)
+  await press('skill.library')
+  await press('mastery.skill.library')
+  assert.deepEqual(created.slice(1).map(posted), [{ whisper: [], rolls: [['2D6', 'toxic']] }])
+})
+
+test('an award\'s result on the card is public and carries its dice in the roller\'s colour', async (t) => {
+  game.modules = { get: () => ({ active: true }) }
+  settings.dieImprovement = 'toxic'
+  const { press, created } = awardCard(t)
+  await press()
+  assert.deepEqual(created.map(posted), [{ whisper: [], rolls: [['1D6', null]] }])
+})
+
+test('a ticked skill clicked on the sheet to a first mastery posts one public result, its 1D10 and its 2D6 in the improvement colour', async (t) => {
+  const { actor, created } = masteringCard(t)
+  await actor.developSkill('Actor.investigator.Item.library')
+  assert.deepEqual(created.map(posted), [{ whisper: [], rolls: [['d100', null], ['1D10', 'toxic'], ['2D6', 'toxic']] }])
+})
+
+/**
  * One skill's development message, its d100 and skill given, the check card's block named by its result
  * @param {object} t
  * @param {object} options
@@ -281,7 +336,8 @@ async function skillMessage (t, { tens, units, value, augment = null }) {
     dicePool: CoC7DicePool.fromObject(pool),
     ...(augment !== null ? { augment, augmentRoll: { render: async () => '<roll>1D10</roll>' } } : {})
   }, [])
-  const [path, data] = render.mock.calls[0].arguments
+  // Nothing rendered leaves path undefined, for the test to assert on
+  const [path, data] = render.mock.calls[0]?.arguments ?? []
   return { path, data, message }
 }
 

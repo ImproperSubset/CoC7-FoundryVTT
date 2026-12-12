@@ -525,24 +525,26 @@ Versions, releases and taking a new upstream release are in
 
 - A number dice make on a chat card can be traced to its dice: its roll is
   carried on the message's `rolls`, in the update that carries its result, so
-  Dice So Nice shows it, and the card shows the number as its roll,
+  Dice So Nice shows it, and the card shows the dice behind the number, in the
+  way the next bullet gives for a new roll. The cards built before that bullet
+  keep theirs: a number inside a line of text is its roll,
   `CoC7Utilities.rollAnchor`, core's inline result with the class
   `inline-dsn-hidden`, which opens to the dice on a click and which Dice So Nice
-  does not throw a second time. A number shown in a roll block that already
-  opens to its dice keeps the block, which the fork's stylesheet marks with the
-  same die. Two are left as they are: the ranged card's armour, a total inside
-  its line of damage armour absorbed, and the bout of madness table's roll,
-  which the Keeper's client makes on a table a player may not see.
+  does not throw a second time. `rollAnchor` is not used for a new roll's
+  result. Two are left as they are: the ranged card's armour, a total inside its
+  line of damage armour absorbed, and the bout of madness table's roll, which
+  the Keeper's client makes on a table a player may not see.
 
 <!--
 (diary decision 2026-12-10: dice behind every result as core's inline result)
 -->
 
-- A roll's result is shown the way the system's standard cards show one, and a
-  card of the fork's own looks and behaves like them: a d100 in the check card's
-  roll block, `roll-result.hbs`, other dice in Foundry's dice block,
-  `roll.render()`, and a button that rolls begins with "Roll". A roll shown in
-  its block is not shown as `rollAnchor` too.
+- A new roll's result is shown in the system's standard blocks, and a card of
+  the fork's own looks and behaves like the system's standard cards: a d100 in
+  the check card's roll block, `roll-result.hbs`, other dice in Foundry's dice
+  block, `roll.render()`, and a button that rolls begins with "Roll". A line of
+  text beside a block gives the number as plain text. The blocks open to their
+  dice on a click, and the fork's stylesheet marks them with core's die icon.
 
 <!--
 (diary decision 2026-12-11: the development card's results shown as the standard
