@@ -1,5 +1,46 @@
 # Plan
 
+- **The walkthrough, one situation at a time**: the operator tries the fork's
+  new features in `coc7e` on the dev server. The advisor sets up one situation
+  with `fvtt js`, says in a few lines what to press and what should happen, and
+  waits; the operator plays it, as Gamemaster in one window, and says what they
+  think; then the next. No guide and no list for the operator to work through. A
+  change the operator asks for is built, checked in screenshots by the advisor,
+  put on the dev server and played again before the next situation.
+
+  - Operator's words: "You set up the situation. I click through some stuff to
+    see it work. You set up the next situation."; "The goal is for you to
+    demonstrate the work you've done and convince me that it's functional and
+    that we're aligned."
+  - To start: the dev server runs a build of `hh-main`, with Dice So Nice on,
+    and the "Development phase" setting is "Rolled on chat cards". The
+    investigators are in the actor folders "Walkthrough: …", the Sanity ones
+    with tokens on the scene "Walkthrough".
+  - Played and accepted: the development phase on chat cards, with Harvey
+    Listed, its improvement rolled by a button of its own and the rolls still to
+    make last in the chat. Not yet seen by the operator on that card: a Sanity
+    award, a skill mastered at 90%, and an improvement button left unpressed
+    while other rolls are made, which scrolls up with its result; ask whether
+    the bottom card should list it too.
+  - Next: a Sanity loss that brings the INT roll and a bout of madness (Harvey
+    Insane and Insane Ghoul). Then indefinite insanity in a day (Harvey
+    Indefinite), an investigator already insane (Harvey Underlying Six), a
+    tome's loss and its Cthulhu Mythos award (Harvey Reader), a fumbled Sanity
+    roll (Harvey Fumble), getting used to a monster (Harvey Accustomed), and the
+    development phase rolled from the sheets, with its tick and tome reference
+    rules.
+  - To judge on the way: the Sanity card, the tome's reading and the
+    investigator wizard still show some numbers as core's small inline result
+    rather than in the standard dice blocks the operator asked for on the
+    development card.
+  - At the end, put back in `coc7e`: Player's character Percy Benning and Player
+    2's Thomas Edward Callahan, both unassigned for the walkthrough, and
+    Callahan's record of Sanity lost to "violence", 3, which a trial phase
+    lowered to 2.
+
+  Checked by: the operator having played each situation and said it works as
+  they want.
+
 ## Waiting
 
 - **The fork's examples in the private compendium module**: Trigger: the
